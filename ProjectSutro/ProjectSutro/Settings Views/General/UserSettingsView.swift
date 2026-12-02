@@ -91,7 +91,7 @@ struct GeneralSettingsView: View {
                                            onThisMac: Self.flowsUnreadable)) {
                     SettingsIconLabel("Record URL paths",
                                       detail: refusals[NetworkFlowEvent.urlPathsSubscriptionName]
-                                        ?? "A flow's URL keeps its path. A query is never recorded.",
+                                        ?? "A flow's URL keeps its path and query, as the process gave it.",
                                       symbol: "link", tint: .teal)
                 }
                 .disabled(!systemExtensionManager.hasEventSubscriptions || !recordsFlows.wrappedValue)
