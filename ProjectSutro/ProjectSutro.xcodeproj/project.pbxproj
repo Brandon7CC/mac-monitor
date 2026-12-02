@@ -333,6 +333,9 @@
 		5C4E00000000000000000049 /* TelemetrySchemaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4E00000000000000000048 /* TelemetrySchemaView.swift */; };
 		5C4E0000000000000000A002 /* ReadOnlyTextView+Syntax.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4E0000000000000000A001 /* ReadOnlyTextView+Syntax.swift */; };
 		5D1F7A000000000000000002 /* ScriptInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1F7A000000000000000001 /* ScriptInterpreter.swift */; };
+		1C0DE0000000000000000004 /* InlineCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0DE0000000000000000003 /* InlineCode.swift */; };
+		1C0DE0000000000000000002 /* ScriptInterpreter+InlineCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0DE0000000000000000001 /* ScriptInterpreter+InlineCode.swift */; };
+		1A26E0000000000000000002 /* ScriptInterpreter+Arguments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A26E0000000000000000001 /* ScriptInterpreter+Arguments.swift */; };
 		5D1F7A000000000000000004 /* ProcessHelpers+Scripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1F7A000000000000000003 /* ProcessHelpers+Scripts.swift */; };
 		5D1F7A000000000000000006 /* FileReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1F7A000000000000000005 /* FileReader.swift */; };
 		5D1F7A000000000000000008 /* FileIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1F7A000000000000000007 /* FileIdentity.swift */; };
@@ -1222,6 +1225,9 @@
 		5C4E00000000000000000048 /* TelemetrySchemaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetrySchemaView.swift; sourceTree = "<group>"; };
 		5C4E0000000000000000A001 /* ReadOnlyTextView+Syntax.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadOnlyTextView+Syntax.swift"; sourceTree = "<group>"; };
 		5D1F7A000000000000000001 /* ScriptInterpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptInterpreter.swift; sourceTree = "<group>"; };
+		1C0DE0000000000000000003 /* InlineCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineCode.swift; sourceTree = "<group>"; };
+		1C0DE0000000000000000001 /* ScriptInterpreter+InlineCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScriptInterpreter+InlineCode.swift"; sourceTree = "<group>"; };
+		1A26E0000000000000000001 /* ScriptInterpreter+Arguments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScriptInterpreter+Arguments.swift"; sourceTree = "<group>"; };
 		5D1F7A000000000000000003 /* ProcessHelpers+Scripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessHelpers+Scripts.swift"; sourceTree = "<group>"; };
 		5D1F7A000000000000000005 /* FileReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileReader.swift; sourceTree = "<group>"; };
 		5D1F7A000000000000000007 /* FileIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileIdentity.swift; sourceTree = "<group>"; };
@@ -4219,6 +4225,9 @@
 				B7D0BC000000000000000005 /* ProcessHelpers+ContainedFiles.swift */,
 				5D1F7A000000000000000003 /* ProcessHelpers+Scripts.swift */,
 				5D1F7A000000000000000001 /* ScriptInterpreter.swift */,
+				1C0DE0000000000000000001 /* ScriptInterpreter+InlineCode.swift */,
+				1A26E0000000000000000001 /* ScriptInterpreter+Arguments.swift */,
+				1C0DE0000000000000000003 /* InlineCode.swift */,
 				28B343A92D8769D2004127E8 /* AuditToken.swift */,
 				7E5A1C000000000000000005 /* AuditToken+Values.swift */,
 				28EF8F032D7E47D600223464 /* Process.swift */,
@@ -5573,6 +5582,9 @@
 				5D1F7A00000000000000000C /* AccessControlList.swift in Sources */,
 				5D1F7A000000000000000004 /* ProcessHelpers+Scripts.swift in Sources */,
 				5D1F7A000000000000000002 /* ScriptInterpreter.swift in Sources */,
+				1C0DE0000000000000000002 /* ScriptInterpreter+InlineCode.swift in Sources */,
+				1A26E0000000000000000002 /* ScriptInterpreter+Arguments.swift in Sources */,
+				1C0DE0000000000000000004 /* InlineCode.swift in Sources */,
 				282DFE0A2D9DE004006E0C94 /* EventType+ESMapping.swift in Sources */,
 				28A169DB2DAE12C300CA630B /* AuthResult.swift in Sources */,
 				2852BBA129D982B800AA833C /* ProcessSignalEvent.swift in Sources */,

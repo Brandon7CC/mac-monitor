@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import SutroESFramework
 
 
 // MARK: - Detecting the language
@@ -58,6 +59,21 @@ extension ReadOnlyTextView.Language {
     private static func shebangWords(of content: String) -> [String] {
         guard content.hasPrefix("#!") else { return [] }
         return content.dropFirst(2).prefix { $0 != "\n" }.split(separator: " ").map(String.init)
+    }
+
+    /// The language of code an interpreter got on its command line. Each is named here, so a language the framework
+    /// adds, or one renamed on either side, doesn't build until it's joined.
+    ///
+    /// - Parameter language: The code's language.
+    init(_ language: InlineCode.Language) {
+        self = switch language {
+        case .shell: .shell
+        case .python: .python
+        case .perl: .perl
+        case .ruby: .ruby
+        case .javascript: .javascript
+        case .applescript: .applescript
+        }
     }
 
     /// - Parameter program: A program's name, such as `zsh` or `python3.11`.

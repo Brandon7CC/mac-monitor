@@ -72,8 +72,12 @@ final class FileScannerScriptTests: XCTestCase {
         XCTAssertEqual(scanner.submit(scanJob((file.path, rewritten)), answer: { _ in XCTFail("Queued.") }),
                        .answered(.notScanned(YaraScan.busy)))
         blocked.signal()
+        /// The other job done, so the exec's scan is admitted rather than turned away busy.
+        scanner.drain()
         let exec = FileScanner.Job(bytes: Data(text.utf8), info: rewritten, files: [.xprotect])
-        XCTAssertEqual(scan(exec, with: scanner)?.rules, [], "Its own result, not the old version's")
+        let result = scan(exec, with: scanner)
+        XCTAssertEqual(result?.status, YaraScan.scanned, "A scan of its own")
+        XCTAssertEqual(result?.rules, [], "Its own result, not the old version's")
     }
 
     /// A job queued behind a scan that ran its rule files on its content is answered with that scan's result, without

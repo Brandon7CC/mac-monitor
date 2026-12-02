@@ -18,22 +18,27 @@ extension ProcessExecEvent {
     /// 3. An AppleScript or JXA applet's script (``AppletScript``).
     ///
     /// The first two get the rule files the exec's interpreter gets (``FileScanKind/ruleFiles(forInterpreter:)``),
-    /// and an applet's both, as `osascript`'s.
+    /// and an applet's both, as `osascript`'s. Nothing is worked out until a script is found, so an exec that runs
+    /// none allocates nothing here.
     ///
     /// - Parameters:
     ///   - read: What the lane read of the script (``scriptRead``).
     ///   - volumes: The lane's local volumes.
     /// - Returns: The job, or `nil` for an exec that runs no script Mac Monitor found.
     func scanJob(of read: ScriptRead?, volumes: LocalVolumes) -> FileScanner.Job? {
-        let files = FileScanKind.ruleFiles(forInterpreter: target.executable?.name)
-        let reader = target.audit_token.map(FileReader.init(token:))
         if let read {
+            let files = FileScanKind.ruleFiles(forInterpreter: target.executable?.name)
             if read.isWhole { return FileScanner.Job(bytes: read.bytes, info: read.info, files: files) }
-            guard let reader, volumes.isLocal(read.info.st_dev) else { return nil }
+            guard let reader = target.audit_token.map(FileReader.init(token:)),
+                  volumes.isLocal(read.info.st_dev) else { return nil }
             return FileScanner.Job(path: read.path, info: read.info, reader: reader, files: files, anyChangeTime: true)
         }
-        if let script { return FileScanner.Job(unread: FileScanVersion(script.stat), files: files) }
-        guard let reader, let applet = AppletScript.script(of: target.executable, volumes: volumes) else { return nil }
+        if let script {
+            return FileScanner.Job(unread: FileScanVersion(script.stat),
+                                   files: FileScanKind.ruleFiles(forInterpreter: target.executable?.name))
+        }
+        guard let applet = AppletScript.script(of: target.executable, volumes: volumes),
+              let reader = target.audit_token.map(FileReader.init(token:)) else { return nil }
         return FileScanner.Job(path: applet.path, info: applet.info, reader: reader, files: [.xprotect, .scripts],
                                anyChangeTime: true)
     }
@@ -56,8 +61,11 @@ public enum AppletScript {
     /// - Parameter executable: An exec's target executable's path.
     /// - Returns: Its bundle's main.scpt, or `nil` when it isn't in a bundle's Contents/MacOS.
     public static func path(ofBundleExecutable executable: String?) -> String? {
-        guard let executable, let slash = executable.utf8.lastIndex(of: UInt8(ascii: "/")),
-              executable[..<slash].hasSuffix(executables) else { return nil }
+        guard let executable, let slash = executable.utf8.lastIndex(of: UInt8(ascii: "/")) else { return nil }
+        /// Byte by byte, since `hasSuffix` on a substring allocates, and every exec on a scanning lane asks.
+        let folder = executable.utf8[..<slash]
+        guard folder.count >= executables.utf8.count,
+              folder.suffix(executables.utf8.count).elementsEqual(executables.utf8) else { return nil }
         return String(executable[..<slash].dropLast("MacOS".count)) + script
     }
 

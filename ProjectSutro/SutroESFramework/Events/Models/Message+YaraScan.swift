@@ -90,7 +90,8 @@ extension Message {
                                          path: rename.destination_path) != nil else { return nil }
             return .follow(FileScanVersion(message.pointee.event.rename.source.pointee.stat))
         case .exec(let exec):
-            return exec.scanJob(of: read, volumes: volumes).map(ScanRequest.submit)
+            guard let job = exec.scanJob(of: read, volumes: volumes) else { return nil }
+            return .submit(job)
         default:
             return nil
         }

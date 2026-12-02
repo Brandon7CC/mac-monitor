@@ -60,6 +60,12 @@ struct SystemEventFactsView : View {
         return (path, content)
     }
     
+    /// The code an interpreter got on its command line (`osascript -e`, `bash -c`), when there's no script Mac Monitor
+    /// read. The Script tab shows it then.
+    private var inlineCode: InlineCode? {
+        script == nil ? selectedMessage.event.exec?.inlineCode : nil
+    }
+    
     /// A launch item's property list, if Mac Monitor read it: an agent's or daemon's launchd plist, or a bundle item's
     /// Info.plist.
     private var plist: (path: String, content: String)? {
@@ -70,11 +76,11 @@ struct SystemEventFactsView : View {
     }
     
     var body: some View {
-        /// One lookup each per update (they query the store each time they're read).
-        let procGroup = self.procGroup, procSessionGroup = self.procSessionGroup
+        /// One lookup each per update (they query the store or parse the arguments each time they're read).
+        let procGroup = self.procGroup, procSessionGroup = self.procSessionGroup, inlineCode = self.inlineCode
         let tabs = FactsTab.allCases.filter { tab in
             switch tab {
-            case .script: return script != nil
+            case .script: return script != nil || inlineCode != nil
             case .plist: return plist != nil
             /// EXEC only. The enrichment view describes the exec target,
             /// and FORK events can have correlated events too.
@@ -94,7 +100,7 @@ struct SystemEventFactsView : View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            facts(shown, procGroup: procGroup, procSessionGroup: procSessionGroup)
+            facts(shown, procGroup: procGroup, procSessionGroup: procSessionGroup, inlineCode: inlineCode)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(.all)
@@ -143,9 +149,11 @@ struct SystemEventFactsView : View {
     ///   - tab: The tab.
     ///   - procGroup: The event's process group.
     ///   - procSessionGroup: The event's session.
+    ///   - inlineCode: The code the exec's interpreter got on its command line, shown when there's no script.
     /// - Returns: Its view.
     @ViewBuilder
-    private func facts(_ tab: FactsTab, procGroup: [ESMessage], procSessionGroup: [ESMessage]) -> some View {
+    private func facts(_ tab: FactsTab, procGroup: [ESMessage], procSessionGroup: [ESMessage],
+                       inlineCode: InlineCode?) -> some View {
         switch tab {
         case .metadata:
             SystemEventDetailsView(selectedMessage: selectedMessage).padding(.bottom)
@@ -157,6 +165,9 @@ struct SystemEventFactsView : View {
                                 source: selectedMessage.event.exec?.script?.path == script.path
                                     ? "Endpoint Security reported this script."
                                     : "Mac Monitor found this script in the command line's arguments.")
+            } else if let inlineCode {
+                FileContentView(title: "Inline script", content: inlineCode.text,
+                                language: ReadOnlyTextView.Language(inlineCode.language), source: inlineCode.source)
             }
         case .plist:
             if let plist {

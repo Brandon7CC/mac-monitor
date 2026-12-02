@@ -102,7 +102,14 @@ public class ESProcessExecEvent: NSManagedObject, Identifiable, LaunchedByParent
     /// The XPC service launchd started the process as: `XPC_SERVICE_NAME`'s value in ``env``, or `nil` without one
     /// (``ProcessExecEvent/xpcServiceName(in:)``).
     public var xpcServiceName: String? { ProcessExecEvent.xpcServiceName(in: env) }
-    
+
+    /// The code the exec's interpreter got on its command line, such as `osascript -e`'s (``InlineCode``). `nil` when
+    /// ES reported a script: the arguments are then the script's. ``args`` is decoded only for an interpreter.
+    public var inlineCode: InlineCode? {
+        guard script == nil, let name = target.executable?.name else { return nil }
+        return InlineCode(args: args, executableName: name)
+    }
+
     
     public var fds: [FileDescriptor] {
         get {
