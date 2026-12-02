@@ -85,6 +85,23 @@ extension ProcessLineage {
         }
     }
 
+    /// A process's command line, by its own key, never by another program of its pid. One the table hasn't been
+    /// told of is read from the system, with its parents, and waited for when it isn't running as that program, as
+    /// an ancestor is (``ancestors(of:parent:reading:at:chain:)``). Without a reader, as in a replay, the table's
+    /// own is answered at once.
+    ///
+    /// - Parameters:
+    ///   - key: The process.
+    ///   - time: The time of the event being looked up, on Endpoint Security's clock.
+    /// - Returns: Its command line, or `nil` when it isn't known.
+    public func commandLine(of key: ProcessKey, at time: UInt64) -> String? {
+        guard let reader, !key.isRoot, lock.withLock({ nodes[key]?.program.isKnown != true }) else {
+            return lock.withLock { nodes[key]?.program.commandLine }
+        }
+        discover(key, at: time, with: reader)
+        return program(key, toldUpTo: time)?.program.commandLine
+    }
+
     /// A program and the token it was told of, once the table's own client is told of an event as late as a
     /// flow's: a flow can come before its process's exec, which the table hears of about a quarter of a second late.
     ///

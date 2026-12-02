@@ -249,8 +249,9 @@ enum PredicateGuard {
         if IndicatorField(path: field)?.lineageOffset != nil {
             guard audience.readsLineage, variable == nil else {
                 throw CommandLineUsageError("""
-                    \(audience.name) can't use '\(keyPath)': a process's ancestors are read by indicators, as the \
-                    Security Extension captures an event. A record doesn't have them.
+                    \(audience.name) can't use '\(keyPath)': a process's ancestors, and its own command line under \
+                    lineage, are read by indicators, as the Security Extension captures an event. A record doesn't \
+                    have them.
                     """, command: audience.command)
             }
             guard field == keyPath else {
