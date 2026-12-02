@@ -11,9 +11,8 @@ import SutroESFramework
 
 // MARK: - XProtect scan
 /// What scanning a written file with Apple's XProtect rules found, as a section of its own below the file's facts,
-/// titled as Details is and drawn with the same facts: each rule that matched by XProtect's name beside its
-/// identifier, as File type shows a Mach-O's type, Apple's report-only rules marked, an arrow that shows the rule in
-/// Settings > XProtect Rules, and the XProtect version. A file that wasn't scanned says why.
+/// titled as Details is and drawn with the same facts: how many rules matched and how many of them XProtect only
+/// reports, a list of them (``XProtectMatchList``), and the XProtect version. A file that wasn't scanned says why.
 struct XProtectScanBox: View {
     /// The scan.
     let scan: YaraScan
@@ -30,33 +29,17 @@ struct XProtectScanBox: View {
             } else if scan.rules.isEmpty {
                 FactRow(name: "Rules matched", value: "None")
             } else {
-                ForEach(Array(zip(scan.rules, scan.names).enumerated()), id: \.offset) { _, rule in
-                    ruleRow(identifier: rule.0, name: rule.1)
+                FactRow {
+                    Fact("Rules matched", String(scan.rules.count))
+                    if !scan.report_only.isEmpty {
+                        Text("\(scan.report_only.count) report only").foregroundStyle(.secondary)
+                    }
                 }
+                XProtectMatchList(scan: scan)
             }
             if let version = scan.xprotect_version {
                 FactRow(name: "XProtect version", value: version)
             }
-        }
-    }
-
-    /// One rule that matched: XProtect's name for it, its identifier beside it when the two differ, a mark on a
-    /// rule XProtect only reports, and an arrow that shows the rule in Settings.
-    ///
-    /// - Parameters:
-    ///   - identifier: The rule's identifier.
-    ///   - name: XProtect's name for it.
-    /// - Returns: The row.
-    private func ruleRow(identifier: String, name: String) -> some View {
-        FactRow {
-            Fact("XProtect rule", name)
-            if name != identifier {
-                FactValue(identifier)
-            }
-            if scan.report_only.contains(identifier) {
-                CalloutBadge.reportOnly
-            }
-            ShowRuleButton(identifier: identifier, name: name)
         }
     }
 
@@ -77,6 +60,69 @@ struct XProtectScanBox: View {
         case YaraScan.tooManyMatches: return "So many strings matched that the scan stopped."
         default: return "The scan says \(status)."
         }
+    }
+}
+
+
+// MARK: - Matched rules
+/// The rules a scan matched, a row each, as Settings > XProtect Rules lists them: XProtect's name over the rule's
+/// identifier when the two differ, binoculars and a badge on a rule XProtect only reports, and an arrow that shows
+/// the rule in Settings. The rules XProtect acts on come first, each group in the scan's order.
+struct XProtectMatchList: View {
+    /// The scan.
+    let scan: YaraScan
+
+    /// A rule that matched.
+    private struct Match {
+        let identifier: String
+        let name: String
+        let isReportOnly: Bool
+    }
+
+    /// The matches, in the list's order.
+    private var matches: [Match] {
+        let all = zip(scan.rules, scan.names).map {
+            Match(identifier: $0, name: $1, isReportOnly: scan.report_only.contains($0))
+        }
+        return all.filter { !$0.isReportOnly } + all.filter(\.isReportOnly)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(matches.enumerated()), id: \.offset) { index, match in
+                if index > 0 { Divider() }
+                row(match)
+            }
+        }
+        .background(Color(nsColor: .controlBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.separator))
+    }
+
+    /// One rule's row.
+    ///
+    /// - Parameter match: The rule.
+    /// - Returns: The row.
+    private func row(_ match: Match) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: match.isReportOnly ? "binoculars.fill" : "xmark.shield.fill")
+                .foregroundStyle(match.isReportOnly ? CalloutBadge.reportOnly.color : Color.red)
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(match.name).font(.body.monospaced().weight(.semibold))
+                if match.name != match.identifier {
+                    Text(match.identifier).font(.callout.monospaced()).foregroundStyle(.secondary)
+                }
+            }
+            .textSelection(.enabled)
+            Spacer(minLength: 8)
+            if match.isReportOnly {
+                CalloutBadge.reportOnly
+            }
+            ShowRuleButton(identifier: match.identifier, name: match.name)
+        }
+        .padding(.vertical, 7)
+        .padding(.horizontal, 10)
     }
 }
 

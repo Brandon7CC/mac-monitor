@@ -108,7 +108,7 @@ struct MessageDetailsHeader<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        Label("**Message details**", systemImage: "envelope.badge.shield.half.filled")
+        Label("**Message details**", systemImage: "envelope")
             .font(.title2)
 
         GroupBox {
