@@ -124,19 +124,27 @@ struct FactsGrid<Row, ID: Hashable>: View {
     struct Column {
         /// The header.
         let title: String
-        /// Show the values monospaced, as code is?
-        var monospaced = true
         /// A row's value.
         let value: (Row) -> String
+        /// A row's value with its own styling, shown in place of ``value``.
+        let styled: ((Row) -> AttributedString)?
 
         /// - Parameters:
         ///   - title: The header.
-        ///   - monospaced: Show the values monospaced, as code is?
         ///   - value: A row's value.
-        init(_ title: String, monospaced: Bool = true, value: @escaping (Row) -> String) {
+        init(_ title: String, value: @escaping (Row) -> String) {
             self.title = title
-            self.monospaced = monospaced
             self.value = value
+            self.styled = nil
+        }
+
+        /// - Parameters:
+        ///   - title: The header.
+        ///   - styled: A row's value with its own styling.
+        init(_ title: String, styled: @escaping (Row) -> AttributedString) {
+            self.title = title
+            self.value = { String(styled($0).characters) }
+            self.styled = styled
         }
     }
 
@@ -146,6 +154,9 @@ struct FactsGrid<Row, ID: Hashable>: View {
     let id: KeyPath<Row, ID>
     /// The columns, in order.
     let columns: [Column]
+    /// Is every column but the last as wide as its values, leaving the last the rest of the width? Otherwise the
+    /// columns share the width.
+    var hugsValues = false
 
     /// - Parameters:
     ///   - rows: The rows.
@@ -157,24 +168,41 @@ struct FactsGrid<Row, ID: Hashable>: View {
         self.columns = columns
     }
 
+    /// The grid with every column but the last as wide as its values.
+    ///
+    /// - Returns: The grid.
+    func huggingValues() -> Self {
+        var grid = self
+        grid.hugsValues = true
+        return grid
+    }
+
     var body: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 18, verticalSpacing: 6) {
             GridRow {
                 ForEach(columns.indices, id: \.self) { index in
-                    Text(columns[index].title).bold()
+                    Text(columns[index].title).bold().modifier(ColumnWidth(hugs: hugs(index)))
                 }
             }
             ForEach(rows, id: id) { row in
                 Divider()
                 GridRow {
                     ForEach(columns.indices, id: \.self) { index in
-                        cell(columns[index], row)
+                        cell(columns[index], row).modifier(ColumnWidth(hugs: hugs(index)))
                     }
                 }
             }
         }
         .padding(4)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Is a column as wide as its values? `nil` when the columns share the width.
+    ///
+    /// - Parameter index: The column's place.
+    /// - Returns: Whether it hugs its values, for ``ColumnWidth``.
+    private func hugs(_ index: Int) -> Bool? {
+        hugsValues ? index < columns.count - 1 : nil
     }
 
     /// A row's value in a column, or a dash when it has none: an empty cell has no baseline to align its row by.
@@ -189,9 +217,24 @@ struct FactsGrid<Row, ID: Hashable>: View {
         if value.isEmpty {
             Text("\u{2014}").foregroundStyle(.secondary)
         } else {
-            Text(value)
-                .monospaced(column.monospaced)
+            Text(column.styled?(row) ?? AttributedString(value))
+                .monospaced()
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A cell's width in a ``FactsGrid`` whose columns hug their values: its value's own width, or, in the last column,
+/// the rest of the grid's.
+private struct ColumnWidth: ViewModifier {
+    /// Is the cell as wide as its value, or does it take the width that's left? `nil` leaves it as it is.
+    let hugs: Bool?
+
+    func body(content: Content) -> some View {
+        switch hugs {
+        case true?: content.fixedSize()
+        case false?: content.frame(maxWidth: .infinity, alignment: .leading)
+        case nil: content
         }
     }
 }

@@ -10,23 +10,25 @@ import SutroESFramework
 
 
 // MARK: - Exec event metadata
-/// What an `exec` event says: the new process image, its command line and XPC service, how it's signed, and what
-/// scanning the script it runs found. Its environment, code signing flags and file descriptors are in the card's
-/// Details box.
+/// What an `exec` event says: the new process image, its command line, file descriptors, XPC service and audit token,
+/// how it's signed, what scanning the script it runs found, and last its environment.
 struct SystemTargetExecProcMetadataView: View {
     var selectedMessage: ESMessage
 
     /// Nothing for an event that's gone, as a Clear's events are while the views let go of them.
     var body: some View {
         if let event = selectedMessage.event.exec {
-            EventFactsCard(message: selectedMessage, target: event.target) {
+            EventFactsCard(message: selectedMessage) {
                 processFacts(event)
-                /// What scanning the script the exec runs with Apple's XProtect rules found, when Mac Monitor scanned
-                /// it: below the facts that name the script.
-                if let scan = event.yara_scan {
-                    XProtectScanBox(scan: scan, isScript: true)
+                /// The XProtect rules that matched the script the exec runs, when any did: below the facts that name
+                /// the script.
+                if let scan = event.yara_scan, scan.matched {
+                    XProtectScanBox(scan: scan)
                 }
                 codeSigningFacts(event)
+                /// A new event starts its environment unfiltered, showing what differs.
+                EnvironmentSection(message: selectedMessage)
+                    .id(selectedMessage.objectID)
             }
         }
     }
@@ -50,7 +52,8 @@ struct SystemTargetExecProcMetadataView: View {
     }
 
     /// The new process image: when it started, its user, its name and IDs, its path, command line, executable age,
-    /// script, where it was downloaded from, working directory, TTY and XPC service name.
+    /// script, where it was downloaded from, working directory, TTY, file descriptors, XPC service name and audit
+    /// tokens.
     ///
     /// - Parameter event: The exec.
     /// - Returns: The facts, in two boxes.
@@ -106,10 +109,59 @@ struct SystemTargetExecProcMetadataView: View {
             if let serviceName = event.xpcServiceName {
                 FactRow(name: "XPC service name", value: serviceName)
             }
+            AuditTokenFacts(process: event.target)
+            fileDescriptorFacts(event)
         }
     }
 
-    /// How the new process image is signed: its code signing type and flags, signing ID, team ID, code directory hash
+    /// The exec's file descriptors in a table (``FileDescriptor/groups(_:)``): a line for each type and for each
+    /// pipe, with the standard streams named. A note follows when a higher descriptor is open than any listed.
+    ///
+    /// - Parameter event: The exec.
+    /// - Returns: The facts, or nothing before message version 4, which added the descriptors.
+    @ViewBuilder
+    private func fileDescriptorFacts(_ event: ESProcessExecEvent) -> some View {
+        if selectedMessage.version >= 4 {
+            let fds = event.fds
+            FactRow(stacked: !fds.isEmpty) {
+                if fds.isEmpty {
+                    Fact("File descriptors", "None")
+                } else {
+                    Text("\u{2022} **File descriptors:**")
+                    GroupBox {
+                        FactsGrid(FileDescriptor.groups(fds), columns:
+                            .init("Type") { $0.type },
+                            .init("Pipe ID") { $0.pipeID.map(String.init) ?? "" },
+                            .init("Descriptors", styled: Self.descriptorList))
+                            .huggingValues()
+                    }
+                }
+                if let highest = fds.map(\.fd).max(), event.last_fd > Int64(highest) {
+                    Text("not all listed, highest open fd \(event.last_fd)").foregroundStyle(.secondary)
+                }
+            }
+            .help("0 is standard input, 1 standard output, 2 standard error. Endpoint Security gives each "
+                  + "descriptor's type and a pipe's ID, no path or address, and may list only some.")
+        }
+    }
+
+    /// A group's descriptor numbers, with a standard stream's name after its number in the secondary color.
+    ///
+    /// - Parameter group: The group.
+    /// - Returns: The numbers, joined by ", ".
+    private static func descriptorList(_ group: FileDescriptorGroup) -> AttributedString {
+        var list = AttributedString()
+        for (index, number) in group.descriptors.enumerated() {
+            list += AttributedString((index == 0 ? "" : ", ") + String(number))
+            guard let stream = FileDescriptor.standardStreams[number] else { continue }
+            var name = AttributedString(" " + stream)
+            name.foregroundColor = .secondary
+            list += name
+        }
+        return list
+    }
+
+    /// How the new process image is signed: its code signing type, signing ID, code directory hash, flags, team ID
     /// and certificate chain.
     ///
     /// - Parameter event: The exec.
@@ -125,21 +177,15 @@ struct SystemTargetExecProcMetadataView: View {
                 FactRow(name: "Code signing type",
                         value: event.target.codeSigningTypeLabel(version: selectedMessage.version))
 
-                // MARK: Code signing flags
-                /// The value and how many are set: the Details box's Code signing flags tab lists them.
-                FactRow {
-                    Fact("Code signing flags",
-                         String(format: "0x%08X", UInt32(truncatingIfNeeded: event.target.codesigning_flags)))
-                    Text("\(ProcessHelpers.codeSigningFlags(event.target.codesigning_flags).count) set")
-                        .foregroundStyle(.secondary)
-                }
-
                 SigningIDFact(process: event.target)
-                if let teamID = event.target.team_id.nonEmpty {
-                    FactRow(name: "Team ID", value: teamID)
-                }
                 if event.target.signing_id.nonEmpty != nil {
                     CDHashFact(process: event.target)
+                }
+
+                CodeSigningFlagsFact(flags: event.target.codesigning_flags)
+
+                if let teamID = event.target.team_id.nonEmpty {
+                    FactRow(name: "Team ID", value: teamID)
                 }
 
                 // MARK: Cert chain

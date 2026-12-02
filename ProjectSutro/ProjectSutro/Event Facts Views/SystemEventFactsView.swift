@@ -9,11 +9,12 @@ import SwiftUI
 import SutroESFramework
 
 
+/// The Metadata tab: the event's facts, scrolling as a whole (``FactsScroll``).
 struct SystemEventDetailsView: View {
     var selectedMessage: ESMessage
     
     var body: some View {
-        List {
+        FactsScroll {
             SystemTargetProcessView(selectedMessage: selectedMessage)
         }
     }
