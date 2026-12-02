@@ -136,6 +136,7 @@ Look here before writing a helper of your own, and move one here once a second t
 |---|---|
 | `FileTypeSamples.swift` | The first bytes of each kind of file a file type check tells apart, made up byte by byte (`machO`, `universal`, `diskImageTrailer`, `tarHeader`), files and copies in a temporary folder whose path has no symbolic link, as Endpoint Security's paths don't (`resolvedTemporaryDirectory`, `temporaryFile(bytes:named:mode:)`, `temporaryCopy(of:named:)`), a file's `stat` as Endpoint Security gives it (`fileStat`), and this process's `FileReader` (`currentReader`) |
 | `XCTestCase+FIFO.swift` | A named pipe with no writer (`makeFIFO`), and `withoutBlocking(on:timeout:_:)`, which runs a read on another queue, fails the test if it blocks for 2 seconds, and then lets it go |
+| `XCTestCase+FileScanner.swift` | A scanner with stand-in rules for each rule file (`standInRules`, `makeScanner`), whose first load can wait for the test (`gate`) and is counted (`ScannerLoads`), a file written for it at a path with no symbolic link (`scannedFile`), a close's job for one (`scanJob`), and a job submitted and waited for (`scan(_:with:)`) |
 
 ### Indicators
 

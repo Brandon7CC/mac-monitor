@@ -35,6 +35,13 @@ final class FileScanKindTests: XCTestCase {
         XCTAssertEqual(files("public.plain-text", path: "/tmp/Run.APPLESCRIPT"), [.xprotect, .scripts])
     }
 
+    /// Plain text named .scpt is AppleScript too: osascript and Script Editor run it as one. Compiled .scpt is
+    /// typed by its header, so only text needs the extension.
+    func testAppleScriptTextNamedScpt() {
+        XCTAssertEqual(files("public.plain-text", path: "/tmp/Invoice.scpt"), [.xprotect, .scripts])
+        XCTAssertEqual(files("public.plain-text", path: "/tmp/Invoice.SCPT"), [.xprotect, .scripts])
+    }
+
     /// JXA as text is a #! script that osascript runs. Its type is the same as any JavaScript's, so its first line
     /// adds XPScripts.yr once it's read. A node script's, a line that isn't first, and a type that has it don't.
     func testJavaScriptForAutomationByItsFirstLine() {

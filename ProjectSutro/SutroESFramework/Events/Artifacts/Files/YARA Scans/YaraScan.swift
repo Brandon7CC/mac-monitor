@@ -83,6 +83,13 @@ public struct YaraScan: Codable, Hashable, Sendable {
     static func notScanned(_ reason: String, xprotectVersion: String? = nil) -> YaraScan {
         YaraScan(status: reason, xprotectVersion: xprotectVersion)
     }
+
+    /// Does the result say something of the file's content: scanned, or so many strings matched that libyara
+    /// stopped? Only such a result answers an exec that looks the file up by its content
+    /// (``FileScanMemory/result(for:covering:anyChangeTime:)``).
+    var describesContent: Bool {
+        status == Self.scanned || status == Self.tooManyMatches
+    }
 }
 
 

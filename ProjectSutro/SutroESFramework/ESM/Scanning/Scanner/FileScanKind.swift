@@ -18,7 +18,8 @@ import Foundation
 ///   `#!` line.
 /// - AppleScript, compiled or as text, and JavaScript for Automation, compiled or as a `#!` script, which also get
 ///   `XPScripts.yr`, as XProtect evaluates what `osascript` runs. A JXA script's type is the same as any other
-///   JavaScript's, so its first line tells, once the scanner has read it (``ruleFiles(_:reading:)``).
+///   JavaScript's, so its first line tells, once the scanner has read it (``ruleFiles(_:reading:)``). Text named
+///   `.scpt` is AppleScript too: compiled `.scpt` is typed by its header, so only text needs the extension.
 ///
 /// Everything gets `XProtect.yara`.
 enum FileScanKind {
@@ -31,7 +32,7 @@ enum FileScanKind {
 
     /// The extensions of plain text scanned as a script, and those `osascript` runs.
     static let scriptExtensions: Set<String> = ["sh", "zsh", "bash", "command"]
-    static let osascriptExtensions: Set<String> = ["applescript"]
+    static let osascriptExtensions: Set<String> = ["applescript", "scpt"]
 
     /// The rule files that apply to a file, or `nil` when it isn't scanned.
     ///

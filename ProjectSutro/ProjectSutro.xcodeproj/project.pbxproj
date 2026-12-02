@@ -696,6 +696,7 @@
 		E37F62F6DED6F297300503DA /* YaraScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8C91A799252CEADE3454FB /* YaraScan.swift */; };
 		AFC3A41911D68CC19C12335D /* FileScanKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD88937B5275AC6C9F75EBBF /* FileScanKind.swift */; };
 		18D85F994A4F274CC212549B /* FileScanTicket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C5017F01B7F17CDA0B0E24E /* FileScanTicket.swift */; };
+		4B345660751623A280DF57E1 /* FileScanJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD4A4A31A863836FAEE37AF2 /* FileScanJob.swift */; };
 		B75867850B89C517E09AE69C /* Message+YaraScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75775C82A135DCF2A6BF3E04 /* Message+YaraScan.swift */; };
 		1ABD20BEBB888D9A09B1DD8B /* XProtectScanBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABD3C2DA66DBF7970F9A2038 /* XProtectScanBox.swift */; };
 		982376326B20F4BADE2980C3 /* TextLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6909DD0DCEB3FA66B3F31B /* TextLines.swift */; };
@@ -1580,6 +1581,7 @@
 		DC8C91A799252CEADE3454FB /* YaraScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YaraScan.swift; sourceTree = "<group>"; };
 		AD88937B5275AC6C9F75EBBF /* FileScanKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileScanKind.swift; sourceTree = "<group>"; };
 		2C5017F01B7F17CDA0B0E24E /* FileScanTicket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileScanTicket.swift; sourceTree = "<group>"; };
+		BD4A4A31A863836FAEE37AF2 /* FileScanJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileScanJob.swift; sourceTree = "<group>"; };
 		75775C82A135DCF2A6BF3E04 /* Message+YaraScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Message+YaraScan.swift"; sourceTree = "<group>"; };
 		ABD3C2DA66DBF7970F9A2038 /* XProtectScanBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectScanBox.swift; sourceTree = "<group>"; };
 		BF6909DD0DCEB3FA66B3F31B /* TextLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextLines.swift; sourceTree = "<group>"; };
@@ -4874,6 +4876,7 @@
 				1C4D1E4283E268157B3937E0 /* FileScanVersion.swift */,
 				AD88937B5275AC6C9F75EBBF /* FileScanKind.swift */,
 				2C5017F01B7F17CDA0B0E24E /* FileScanTicket.swift */,
+				BD4A4A31A863836FAEE37AF2 /* FileScanJob.swift */,
 			);
 			path = Scanner;
 			sourceTree = "<group>";
@@ -5284,6 +5287,7 @@
 				8C39CB153E524A9DA75646F1 /* IndicatorChangeNotice.swift in Sources */,
 				B75867850B89C517E09AE69C /* Message+YaraScan.swift in Sources */,
 				18D85F994A4F274CC212549B /* FileScanTicket.swift in Sources */,
+				4B345660751623A280DF57E1 /* FileScanJob.swift in Sources */,
 				AFC3A41911D68CC19C12335D /* FileScanKind.swift in Sources */,
 				E37F62F6DED6F297300503DA /* YaraScan.swift in Sources */,
 				348FA4CD99DDB3CF269984C6 /* FileScanVersion.swift in Sources */,

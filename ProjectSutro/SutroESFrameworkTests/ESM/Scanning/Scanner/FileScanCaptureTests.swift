@@ -20,7 +20,7 @@ final class FileScanCaptureTests: XCTestCase {
     private static let marker = Array("mac-monitor-scan-marker".utf8)
 
     /// A scanner with the stand-in rule, loaded once a `gate` lets it.
-    private func makeScanner(gate: DispatchSemaphore? = nil) throws -> FileScanner {
+    private func markerScanner(gate: DispatchSemaphore? = nil) throws -> FileScanner {
         guard case .success(let library) = YaraLibrary.shared else { throw XCTSkip("No libyara here.") }
         let rules = try XCTUnwrap(YaraCompiler.compile("""
         rule Marker { meta: description = "TEST.MARKER" strings: $a = "mac-monitor-scan-marker" condition: $a }
@@ -91,7 +91,7 @@ final class FileScanCaptureTests: XCTestCase {
     func testAWrittenExecutableIsScannedInOrder() throws {
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let session = try makeSession(factory, scanner: try makeScanner(), emitted: emitted)
+        let session = try makeSession(factory, scanner: try markerScanner(), emitted: emitted)
         defer { session.stop() }
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "tool")
         let clean = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE), named: "clean")
@@ -119,7 +119,7 @@ final class FileScanCaptureTests: XCTestCase {
     func testARenameFollowsItsClose() throws {
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let session = try makeSession(factory, scanner: try makeScanner(), emitted: emitted)
+        let session = try makeSession(factory, scanner: try markerScanner(), emitted: emitted)
         defer { session.stop() }
         let temporary = try temporaryFile(bytes: FileTypeSamples.machO(MH_DYLIB) + Self.marker, named: ".lib.tmp")
         let destination = (temporary as NSString).deletingLastPathComponent + "/libscanned.dylib"
@@ -137,7 +137,7 @@ final class FileScanCaptureTests: XCTestCase {
         let emitted = EmittedEvents()
         let gate = DispatchSemaphore(value: 0)
         defer { gate.signal() }
-        let session = try makeSession(factory, scanner: try makeScanner(gate: gate), emitted: emitted)
+        let session = try makeSession(factory, scanner: try markerScanner(gate: gate), emitted: emitted)
         defer { session.stop() }
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "slow")
         factory.client(.file).deliver(try close(of: tool, global: 1))
@@ -152,7 +152,7 @@ final class FileScanCaptureTests: XCTestCase {
     /// The scanner is acquired only while the session subscribes to closes, and released when it stops.
     func testTheScannerFollowsTheCloseSubscription() throws {
         let factory = FakeEndpointSecurityClientFactory()
-        let scanner = try makeScanner()
+        let scanner = try markerScanner()
         let session = try makeSession(factory, scanner: scanner, events: [ES_EVENT_TYPE_NOTIFY_OPEN],
                                       emitted: EmittedEvents())
         XCTAssertFalse(scanner.isInUse)
@@ -175,7 +175,7 @@ final class FileScanCaptureTests: XCTestCase {
         XCTAssertFalse(CompiledIndicators([ownIndicator("Any close", "event.close != nil")]).readsYaraScan)
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let session = try makeSession(factory, scanner: try makeScanner(), indicators: indicators, emitted: emitted)
+        let session = try makeSession(factory, scanner: try markerScanner(), indicators: indicators, emitted: emitted)
         defer { session.stop() }
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "tool")
         let clean = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE), named: "clean")
@@ -193,7 +193,7 @@ final class FileScanCaptureTests: XCTestCase {
     func testScanningTurnsOnAndOff() throws {
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let scanner = try makeScanner()
+        let scanner = try markerScanner()
         var configuration = CaptureConfiguration(label: "Test")
         configuration.scanningCanChange = true
         let session = try CaptureSession(configuration, clients: factory, serializer: MessageSerializer(),
