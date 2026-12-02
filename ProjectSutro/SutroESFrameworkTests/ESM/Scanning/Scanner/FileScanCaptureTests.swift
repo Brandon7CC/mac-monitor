@@ -166,9 +166,9 @@ final class FileScanCaptureTests: XCTestCase {
     }
 
     /// A rule on what a scan found matches the close once its scan is done: the close is stamped again as it leaves
-    /// the hold. A set that reads no scan isn't evaluated again.
+    /// the hold, and its hit lists the rule that matched. A set that reads no scan isn't evaluated again.
     func testARuleOnTheScanMatches() throws {
-        let rule = ownIndicator("Matches the marker rule", #"event.close != nil AND ANY event.close.yara_scan.rules == "Marker""#)
+        let rule = ownIndicator("XProtect rule matched", Self.yaraRulePredicate)
         let indicators = CompiledIndicators([rule])
         XCTAssertTrue(indicators.problems.isEmpty, "\(indicators.problems.map(\.reason))")
         XCTAssertTrue(indicators.readsYaraScan)
@@ -183,6 +183,8 @@ final class FileScanCaptureTests: XCTestCase {
         factory.client(.file).deliver(try close(of: clean, global: 2))
         let events = try fileEvents(emitted, count: 2)
         XCTAssertEqual(events[0].indicators?.hits.map(\.id), [rule.id])
+        XCTAssertEqual(events[0].indicators?.hits.first?.matched,
+                       [IndicatorMatchedField(field: "event.close.yara_scan.rules", value: .string("Marker"))])
         XCTAssertEqual(events[1].indicators?.hits.map(\.id) ?? [], [])
     }
 

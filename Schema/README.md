@@ -40,6 +40,7 @@ integer) is untouched. The telemetry version is independent of the app's and fol
 | 1.0.0 | 3.0.0 | The first schema. |
 | 1.1.0 | 3.1.0 | Adds the keys below, and removes none. |
 | 1.2.0 | 3.2.0 | Adds ATT&CK v19's tactics to `tactic` and `tactic_id`, and removes nothing. |
+| 1.3.0 | 3.3.0 | Adds `yara_scan` to modified closes and renames, and removes nothing. |
 
 ### Added in 1.1.0
 
@@ -59,6 +60,17 @@ ATT&CK v19 split Defense Evasion into Stealth, which kept its identity, TA0005, 
 indicator's `tactic` can be `Stealth` or `Defense Impairment`, and its `tactic_id` `TA0112`. A record Mac Monitor 3.2
 or later writes never names Defense Evasion, and `TA0005` is Stealth in it. `Defense Evasion` stays a valid `tactic`,
 for records written before.
+
+### Added in 1.3.0
+
+| Where | Keys | What they hold |
+|---|---|---|
+| Modified `close`, `rename` | `yara_scan`: `status`, `xprotect_version`, `rules`, `names`, `report_only` | What scanning the written file with Apple's XProtect rules found: whether it was scanned, the XProtect version, the rules that matched with XProtect's names for them, and those XProtect only reports. |
+
+`yara_scan` is read from the recording Mac when the event is recorded, while scanning is on. A rename carries the
+scan of the close that wrote the file it moves. It's absent when the file isn't one that's scanned, scanning was off,
+or Mac Monitor 3.3.0 or later didn't record the event. An indicator's `matched` also lists the first string an
+`ANY ... !=` comparison found.
 
 Each key's `description` in the schema says how it's derived and when it's `null`. Three things hold across them:
 

@@ -99,6 +99,8 @@ public enum MessageValues {
         switch field {
         case .execCommandLine: IndicatorValue(exec.command_line ?? "")
         case .execEnv: .strings(exec.env)
+        case .execArgsCount: IndicatorValue(exec.args.count)
+        case .execEnvCount: IndicatorValue(exec.env.count)
         case .execScriptContent: IndicatorValue(exec.script_content)
         case .execExecutableAge: IndicatorValue(exec.executable_age_ms)
         case .execTargetSigningID: process(.signingID, of: exec.target)

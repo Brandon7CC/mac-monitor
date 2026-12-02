@@ -1681,7 +1681,7 @@
           "pattern": "^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$"
         },
         "matched": {
-          "description": "What made it match: the comparisons of its rule the event passed, at most 16. For a sequence, those of its steps this event matched, as it completed it. Only comparisons that say what the event has are listed, not a != a value or anything under NOT. null when none of its comparisons is one of those, and when evaluated_by is export. Since telemetry 1.2.0.",
+          "description": "What made it match: the comparisons of its rule the event passed, at most 16. For a sequence, those of its steps this event matched, as it completed it. Only comparisons that say what the event has are listed, not a != a value outside ANY, or anything under NOT. ANY lists the first string of the array that matched, with != too since telemetry 1.3.0. null when none of its comparisons is one of those, and when evaluated_by is export. Since telemetry 1.2.0.",
           "x-mac-monitor-origin": "mac-monitor",
           "anyOf": [
             {
@@ -1694,12 +1694,12 @@
                 "type": "object",
                 "properties": {
                   "field": {
-                    "description": "The key path the comparison read, as the rule names it, such as event.exec.target.executable.path, or lineage.paths for one of the process's ancestors.",
+                    "description": "The key path the comparison read, as the rule names it, such as event.exec.target.executable.path, lineage.paths for one of the process's ancestors, or event.close.yara_scan.rules.@count for an array's size since telemetry 1.3.0.",
                     "x-mac-monitor-origin": "mac-monitor",
                     "type": "string"
                   },
                   "value": {
-                    "description": "The value the event had there: for ANY, the one of the array's strings that matched. A string's first 256 characters. A whole number past 2^53 is rounded.",
+                    "description": "The value the event had there: for ANY, the one of the array's strings that matched, and for .@count, the array's size. A string's first 256 characters. A whole number past 2^53 is rounded.",
                     "x-mac-monitor-origin": "mac-monitor",
                     "anyOf": [
                       {

@@ -64,6 +64,18 @@ extension IndicatorDraft {
 
         /// The comparison as `NSPredicate` writes it.
         var description: String { comparison.predicateFormat }
+
+        /// The problem with an array compared whole. `ANY` compares its values, and an array of the record has a
+        /// size, its `.@count`. An ancestor's list has none, as a record doesn't have it.
+        ///
+        /// - Parameters:
+        ///   - field: The array.
+        ///   - values: What `ANY` compares its values with, or "".
+        /// - Returns: The problem.
+        func wholeArray(_ field: IndicatorField, _ values: String = "") -> SensorProblem {
+            let size = field.lineageOffset == nil ? " and whose size is \(field.path).\(RecordSchema.count)" : ""
+            return .mismatchedTypes("\(field.path) is an array, whose values ANY compares\(values)\(size), in \(self)")
+        }
     }
 
     /// Reads a parsed predicate into a draft, counting its nodes.
@@ -272,7 +284,7 @@ extension IndicatorDraft {
                                   part: Part) throws {
             switch (field.kind, isAny) {
             case (.strings, false):
-                throw SensorProblem.mismatchedTypes("\(field.path) is an array, compared with ANY, in \(part)")
+                throw part.wholeArray(field)
             case (.string, true), (.number, true), (.boolean, true):
                 throw SensorProblem.unsupported("ANY of \(field.path), which isn't an array, in \(part)")
             default: break

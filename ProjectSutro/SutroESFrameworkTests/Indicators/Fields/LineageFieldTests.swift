@@ -113,7 +113,7 @@ final class LineageFieldTests: XCTestCase {
         XCTAssertNil(IndicatorField.processExecutablePath.lineageOffset)
         XCTAssertNil(IndicatorField.closeTargetName.lineageOffset)
         XCTAssertNil(IndicatorField(path: "lineage.parent.pid"))
-        XCTAssertEqual(IndicatorField.allCases.count, Int(IndicatorField.closeTargetName.rawValue) + 1 + 40)
+        XCTAssertEqual(IndicatorField.allCases.count, Int(IndicatorField.execEnvCount.rawValue) + 1 + 40)
     }
 
     /// A process three deep has its parent, its grandparent, the first below launchd, and all three in each list.

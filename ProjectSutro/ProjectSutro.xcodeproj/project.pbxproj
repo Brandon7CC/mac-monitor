@@ -723,6 +723,9 @@
 		83338C6EE296899EABAEE5D0 /* DarwinObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52AABCC8355490A27578283D /* DarwinObserver.swift */; };
 		BA59088CBAEEAE39E3EE6161 /* EndpointSecurityManager+Indicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */; };
 		3D1BA088629AA12AAADE655F /* ChevronDisclosureStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B930A49509ECF0F2008BC9D9 /* ChevronDisclosureStyle.swift */; };
+		997D0CC3B43B2A9A5D671D3C /* RecordSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB38265EEEF1C55BE25AE4F /* RecordSchema.swift */; };
+		431F0892C0CEF7D88A982039 /* RecordPathTrie.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB7536A4E5BDC18238FA776 /* RecordPathTrie.swift */; };
+		53BABD06D59FF934D11DDA33 /* RecordPathTrie+Walk.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DBF3045556A4024309D7C7 /* RecordPathTrie+Walk.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1564,6 +1567,9 @@
 		52AABCC8355490A27578283D /* DarwinObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarwinObserver.swift; sourceTree = "<group>"; };
 		898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EndpointSecurityManager+Indicators.swift"; sourceTree = "<group>"; };
 		B930A49509ECF0F2008BC9D9 /* ChevronDisclosureStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChevronDisclosureStyle.swift; sourceTree = "<group>"; };
+		1CB38265EEEF1C55BE25AE4F /* RecordSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordSchema.swift; sourceTree = "<group>"; };
+		DFB7536A4E5BDC18238FA776 /* RecordPathTrie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordPathTrie.swift; sourceTree = "<group>"; };
+		A4DBF3045556A4024309D7C7 /* RecordPathTrie+Walk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordPathTrie+Walk.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -3371,6 +3377,9 @@
 				4D4D0000000000000000001B /* MessageValues.swift */,
 				3D4F0000000000000000003F /* MessageValueCache.swift */,
 				4D4D00000000000000000F06 /* RecordFields.swift */,
+				1CB38265EEEF1C55BE25AE4F /* RecordSchema.swift */,
+				DFB7536A4E5BDC18238FA776 /* RecordPathTrie.swift */,
+				A4DBF3045556A4024309D7C7 /* RecordPathTrie+Walk.swift */,
 			);
 			path = Fields;
 			sourceTree = "<group>";
@@ -5045,6 +5054,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				53BABD06D59FF934D11DDA33 /* RecordPathTrie+Walk.swift in Sources */,
+				431F0892C0CEF7D88A982039 /* RecordPathTrie.swift in Sources */,
+				997D0CC3B43B2A9A5D671D3C /* RecordSchema.swift in Sources */,
 				0E1DFF429F3B8ECBBF775B18 /* EnvironmentVariable.swift in Sources */,
 				C0C411CCFAF7C14FB0D06DBA /* EventDetails.swift in Sources */,
 				5275DB3AD590043C1A5EBD13 /* SymbolStandIn.swift in Sources */,
@@ -5824,7 +5836,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -5845,7 +5857,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_COMPILATION_MODE = singlefile;
@@ -5870,7 +5882,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -5911,7 +5923,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -5965,7 +5977,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6146,7 +6158,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6191,7 +6203,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6231,7 +6243,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6271,7 +6283,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6310,7 +6322,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6422,7 +6434,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				SKIP_INSTALL = NO;
@@ -6455,7 +6467,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				SKIP_INSTALL = NO;
@@ -6483,7 +6495,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6506,7 +6518,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -6533,7 +6545,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.2.0;
+				MARKETING_VERSION = 3.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

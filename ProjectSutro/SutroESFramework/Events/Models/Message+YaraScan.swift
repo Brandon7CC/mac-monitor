@@ -58,8 +58,8 @@ extension Message {
 
     /// Put a scan on a close or a rename.
     ///
-    /// - Parameter scan: The scan.
-    mutating func setYaraScan(_ scan: YaraScan) {
+    /// - Parameter scan: The scan, or `nil` for none.
+    mutating func setYaraScan(_ scan: YaraScan?) {
         switch event {
         case .close(var close):
             close.yara_scan = scan
