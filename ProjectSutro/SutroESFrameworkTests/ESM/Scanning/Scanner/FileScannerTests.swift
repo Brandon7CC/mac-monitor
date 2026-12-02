@@ -90,6 +90,31 @@ final class FileScannerTests: XCTestCase {
         XCTAssertEqual(scan(scanJob(file), with: scanner)?.status, YaraScan.changed)
     }
 
+    /// A file whose modification time is set after its close, as a tool extracting an archive sets it to the
+    /// archive's, is scanned as it is, and an exec of it is answered with that result.
+    func testAFileWhoseTimeWasSetAfterItsCloseIsScanned() throws {
+        let scanner = try makeScanner()
+        scanner.acquire()
+        defer { scanner.release() }
+        let file = try scannedFile("main-marker")
+        var times = [timespec(tv_sec: 0, tv_nsec: Int(UTIME_OMIT)), timespec(tv_sec: 1_692_921_600, tv_nsec: 0)]
+        XCTAssertEqual(utimensat(AT_FDCWD, file.path, &times, 0), 0)
+        var extracted = stat()
+        stat(file.path, &extracted)
+        XCTAssertNotEqual(extracted.st_mtimespec.tv_sec, file.info.st_mtimespec.tv_sec)
+
+        let result = scan(scanJob(file), with: scanner)
+        XCTAssertEqual(result?.status, YaraScan.scanned)
+        XCTAssertEqual(result?.rules, ["Main"])
+
+        let exec = FileScanner.Job(path: file.path, info: extracted, reader: FileReader(uid: getuid(), gid: getgid()),
+                                   files: [.xprotect], anyChangeTime: true)
+        guard case .answered(let remembered) = scanner.submit(exec, answer: { _ in XCTFail("Queued.") }) else {
+            return XCTFail("The result wasn't remembered for the version read.")
+        }
+        XCTAssertEqual(remembered.rules, ["Main"])
+    }
+
     /// A file renamed into place right after its close is still scanned: a rename changes its change time but not
     /// what it holds, and the path the close named is gone, so it's found by its device and inode.
     func testAFileRenamedAfterItsCloseIsScanned() throws {

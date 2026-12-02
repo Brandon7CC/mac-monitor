@@ -26,7 +26,7 @@ public struct YaraScan: Codable, Hashable, Sendable {
     public static let busy = "busy"
     /// The file couldn't be read: gone, dataless, or one the writer couldn't read.
     public static let unreadable = "unreadable"
-    /// The file changed before it was read. The close of the change is scanned.
+    /// The file's size changed before it was read. The close of that write is scanned.
     public static let changed = "changed"
     /// Apple's rules couldn't be used on this Mac.
     public static let unavailable = "unavailable"

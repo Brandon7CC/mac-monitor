@@ -40,6 +40,10 @@ extension EventHold {
         let changes: Set<Answer>
         /// Did an answer change it?
         var isChanged = false
+        /// When it was put in line, for how long a scan that's given up on has taken.
+        let enqueued = DispatchTime.now()
+        /// When its scan was given up on. `nil` while the scan is awaited, and when it answered in time.
+        var scanGivenUp: DispatchTime?
 
         /// - Parameters:
         ///   - event: The event.

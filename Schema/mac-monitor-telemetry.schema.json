@@ -4891,7 +4891,7 @@
           }
         },
         "status": {
-          "description": "scanned, or why the file wasn't: too_large (over 32 MB), over_budget (the scanner's share of the CPU was spent), busy (the scan couldn't finish within half a second behind the files before it), unreadable (gone, dataless, or not readable by the process that wrote or runs it), changed (written again before it was read, so the close of that write is scanned), unavailable (Apple's rules couldn't be loaded on that Mac), timed_out or too_many_matches (libyara stopped the scan). The next exec of a script that was over_budget or busy asks again.",
+          "description": "scanned, or why the file wasn't: too_large (over 32 MB), over_budget (the scanner's share of the CPU was spent), busy (the scan couldn't finish within half a second behind the files before it), unreadable (gone, dataless, or not readable by the process that wrote or runs it), changed (its size changed before it was read, so the close of that write is scanned), unavailable (Apple's rules couldn't be loaded on that Mac), timed_out or too_many_matches (libyara stopped the scan). The next exec of a script that was over_budget or busy asks again.",
           "x-mac-monitor-origin": "mac-monitor",
           "type": "string",
           "enum": [

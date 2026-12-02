@@ -13,17 +13,19 @@ import Foundation
 /// file type's read is (``FileTypeReader``).
 ///
 /// The file is opened as ``FileTypeReader`` opens one: no symbolic link anywhere on its path, and the open file's
-/// device and inode must be the event's. It must still have the event's size and modification time, so a file written
-/// again since is left to the close of that write. Its change time isn't compared: renaming a file into place, as an
-/// installer does with a temporary file right after its close, changes it and nothing in the file. A rewrite that puts
-/// the old modification time back is still a version of its own, by its change time (``FileScanVersion``). Its bytes
-/// are read with `pread` under the no access time, no download policy (``ReadingThreadPolicy``), never mapped: a
-/// mapping updates the access time whatever the policy says.
+/// device and inode must be the event's. It must still have the event's size, so a file that grew or shrank since is
+/// left to the close of that write. Its change time isn't compared: renaming a file into place, as an installer does
+/// with a temporary file right after its close, changes it and nothing in the file. Nor is its modification time: a
+/// tool that extracts an archive (`unzip`, `ditto`, `tar`) closes each file and then sets its time back to the
+/// archive's, with no close after, so the file is read as it now is, and the read says which version that was. A file
+/// written again at the same size closes again, and that close is scanned too. Its bytes are read with `pread` under
+/// the no access time, no download policy (``ReadingThreadPolicy``), never mapped: a mapping updates the access time
+/// whatever the policy says.
 enum FileScanReader {
     /// What a read gave.
     enum Reading {
-        /// The file's bytes.
-        case bytes(FileScanBuffer)
+        /// The file's bytes, and the open file's `fstat`: the version read.
+        case bytes(FileScanBuffer, read: stat)
         /// Why it wasn't read: a ``YaraScan`` status.
         case notRead(String)
     }
@@ -46,31 +48,15 @@ enum FileScanReader {
             var opened = stat()
             guard fstat(descriptor, &opened) == 0, opened.st_dev == info.st_dev, opened.st_ino == info.st_ino,
                   opened.st_mode & S_IFMT == S_IFREG else { return .notRead(YaraScan.unreadable) }
-            guard isContent(opened, of: info) else { return .notRead(YaraScan.changed) }
+            guard opened.st_size == info.st_size else { return .notRead(YaraScan.changed) }
             guard reader.canRead(opened, of: descriptor) else { return .notRead(YaraScan.unreadable) }
             guard let buffer = FileScanBuffer(count: Int(opened.st_size)) else { return .notRead(YaraScan.unreadable) }
             switch buffer.fill(from: descriptor) {
-            case .some(true): return .bytes(buffer)
+            case .some(true): return .bytes(buffer, read: opened)
             case .some(false): return .notRead(YaraScan.changed)
             case nil: return .notRead(YaraScan.unreadable)
             }
         }
-    }
-}
-
-
-// MARK: - The same content
-extension FileScanReader {
-    /// Does an open file still hold the version an event's stat describes: the same size and modification time?
-    ///
-    /// - Parameters:
-    ///   - info: The open file's `fstat`.
-    ///   - expected: The event's stat.
-    /// - Returns: Whether both match.
-    static func isContent(_ info: stat, of expected: stat) -> Bool {
-        info.st_size == expected.st_size
-            && info.st_mtimespec.tv_sec == expected.st_mtimespec.tv_sec
-            && info.st_mtimespec.tv_nsec == expected.st_mtimespec.tv_nsec
     }
 }
 

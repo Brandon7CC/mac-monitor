@@ -201,11 +201,19 @@ public final class FileScanner: @unchecked Sendable {
             if case .unread = job.source { return .answered(.notScanned(YaraScan.unreadable)) }
             guard size <= maxBytes else { return .answered(.notScanned(YaraScan.tooLarge)) }
             switch state.budget.admit(bytes: size) {
-            case .overBudget: return .answered(.notScanned(YaraScan.overBudget))
-            case .busy: return .answered(.notScanned(YaraScan.busy))
+            case .overBudget:
+                Self.logger.debug("A file of \(size, privacy: .public) bytes is over the scan budget.")
+                return .answered(.notScanned(YaraScan.overBudget))
+            case .busy:
+                Self.logger.log("""
+                    A file of \(size, privacy: .public) bytes wouldn't be scanned within the hold's window behind \
+                    the scans queued.
+                    """)
+                return .answered(.notScanned(YaraScan.busy))
             case .admit(let cost):
                 state.waiting[job.version, default: []].append(Pending(files: job.files, answers: [answer]))
-                queue.async { self.run(job, expected: cost) }
+                let submitted = DispatchTime.now()
+                queue.async { self.run(job, expected: cost, submitted: submitted) }
                 return .queued
             }
         }
@@ -234,6 +242,10 @@ public final class FileScanner: @unchecked Sendable {
         }
     }
 
+    /// How long after it's queued a scan's answer is logged as slow, in nanoseconds: half the longest an event is
+    /// held for it (``EventHold/defaultMaxWait``).
+    private static let slowScan: UInt64 = 250_000_000
+
     /// Scan one file on the queue, charge it, remember it, and answer everyone waiting for it. A scan queued before
     /// it that ran its rule files, or more, answers it without a scan of its own, looked up as ``submit(_:answer:)``
     /// looks: an exec's by its content, and only with a result that describes it.
@@ -241,17 +253,33 @@ public final class FileScanner: @unchecked Sendable {
     /// - Parameters:
     ///   - job: The file.
     ///   - expected: The cost it was admitted at.
-    private func run(_ job: Job, expected: Double) {
+    ///   - submitted: When it was queued, for the log of a slow one.
+    private func run(_ job: Job, expected: Double, submitted: DispatchTime) {
         let known = lock.withLock {
             state.remembered.result(for: job.version, covering: job.files, anyChangeTime: job.anyChangeTime)
         }
+        let started = DispatchTime.now()
         let start = Self.threadCPUTime()
-        let (result, bytes, files) = known.map { ($0, 0, job.files) } ?? scan(job)
+        let (result, bytes, files, read) = known.map { ($0, 0, job.files, nil) } ?? scan(job)
         let spent = Self.threadCPUTime() - start
+        let total = DispatchTime.now().uptimeNanoseconds - submitted.uptimeNanoseconds
+        if total >= Self.slowScan {
+            Self.logger.log("""
+                A scan of \(job.size, privacy: .public) bytes answered \(result.status, privacy: .public) \
+                \(total / 1_000_000, privacy: .public) ms after it was queued: it waited \
+                \((started.uptimeNanoseconds - submitted.uptimeNanoseconds) / 1_000_000, privacy: .public) ms \
+                for the scan queue and used \(Int(spent * 1000), privacy: .public) ms of CPU.
+                """)
+        }
         let (waiters, epoch) = lock.withLock { () -> ([(YaraScan) -> Void], Int) in
             state.budget.charge(expected: expected, spent: spent, bytes: bytes)
             let waiters = state.finish(job.version, files: job.files)
-            if state.users > 0, known == nil { state.remembered.remember(result, files: files, for: job.version) }
+            if state.users > 0, known == nil {
+                state.remembered.remember(result, files: files, for: job.version)
+                /// A file whose time was set after its close is on disk as another version: an exec looks it up
+                /// by that one.
+                if let read, read != job.version { state.remembered.remember(result, files: files, for: read) }
+            }
             state.lastScan = clock()
             return (waiters, state.epoch)
         }
@@ -262,21 +290,25 @@ public final class FileScanner: @unchecked Sendable {
     /// Read a file, or take the bytes read already, and scan it with the rule sets that apply.
     ///
     /// - Parameter job: The file.
-    /// - Returns: The result, the bytes scanned, and the rule files that ran.
-    private func scan(_ job: Job) -> (YaraScan, Int, Set<XProtectRuleFile>) {
+    /// - Returns: The result, the bytes scanned, the rule files that ran, and the version a file was read as.
+    private func scan(_ job: Job) -> (YaraScan, Int, Set<XProtectRuleFile>, FileScanVersion?) {
         guard case .success(let loaded) = currentRules() else {
-            return (.notScanned(YaraScan.unavailable), 0, job.files)
+            return (.notScanned(YaraScan.unavailable), 0, job.files, nil)
         }
         switch job.source {
         case .bytes(let bytes):
-            return bytes.withUnsafeBytes { scan($0, files: job.files, with: loaded) }
+            let (result, count, files) = bytes.withUnsafeBytes { scan($0, files: job.files, with: loaded) }
+            return (result, count, files, nil)
         case .file(let path, let info, let reader):
             switch FileScanReader.read(path, stat: info, for: reader, maxBytes: maxBytes) {
-            case .bytes(let buffer): return scan(buffer.bytes, files: job.files, with: loaded)
-            case .notRead(let reason): return (.notScanned(reason, xprotectVersion: loaded.version), 0, job.files)
+            case .bytes(let buffer, let read):
+                let (result, count, files) = scan(buffer.bytes, files: job.files, with: loaded)
+                return (result, count, files, FileScanVersion(read))
+            case .notRead(let reason):
+                return (.notScanned(reason, xprotectVersion: loaded.version), 0, job.files, nil)
             }
         case .unread:
-            return (.notScanned(YaraScan.unreadable, xprotectVersion: loaded.version), 0, job.files)
+            return (.notScanned(YaraScan.unreadable, xprotectVersion: loaded.version), 0, job.files, nil)
         }
     }
 

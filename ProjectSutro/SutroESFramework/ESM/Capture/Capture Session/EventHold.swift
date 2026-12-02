@@ -174,7 +174,7 @@ final class EventHold {
         }
         if held.places.contains(.scan), let ticket {
             ticket.whenAnswered { [weak self] scan in
-                self?.settle(held, .scan, with: { message in message.setYaraScan(scan) })
+                self?.settle(held, .scan, late: scan.status, with: { message in message.setYaraScan(scan) })
             }
         }
         giveUp(on: held, after: maxWait)
@@ -185,7 +185,7 @@ final class EventHold {
     func close() {
         state.withLockUnchecked { state in
             guard !state.isClosed else { return }
-            for case .held(let held) in state.line where !held.isSettled { giveUp(held) }
+            for case .held(let held) in state.line where !held.isSettled { giveUp(held, because: "the hold closed") }
             release(&state)
             state.isClosed = true
         }
@@ -204,6 +204,13 @@ final class EventHold {
             var places = Set<Answer>()
             if wanted.contains(.launchServices), state.held < maxHeld { places.insert(.launchServices) }
             if wanted.contains(.scan), state.scanHeld < maxScanHeld { places.insert(.scan) }
+            if wanted.contains(.scan), !places.contains(.scan) {
+                let scanHeld = state.scanHeld
+                Self.logger.log("""
+                    No place to hold event \(event.message.global_seq_num ?? -1, privacy: .public) for its scan: \
+                    \(scanHeld, privacy: .public) are held.
+                    """)
+            }
             guard !places.isEmpty else { return nil }
             let held = Held(event, places: places, changes: wanted)
             if wanted.contains(.scan), !places.contains(.scan) {
@@ -229,7 +236,7 @@ final class EventHold {
             guard let self else { return }
             self.state.withLockUnchecked { state in
                 guard !state.isClosed, !held.isSettled else { return }
-                self.giveUp(held)
+                self.giveUp(held, because: "its wait ran out")
                 self.release(&state)
             }
         }
@@ -238,13 +245,28 @@ final class EventHold {
     /// Settle an event as its wait running out does: a scan still to come leaves as busy, and Launch Services'
     /// parent stays as it is. Call under the lock.
     ///
-    /// - Parameter held: The event.
-    private func giveUp(_ held: Held) {
+    /// - Parameters:
+    ///   - held: The event.
+    ///   - reason: Why, for the log.
+    private func giveUp(_ held: Held, because reason: String) {
         if held.awaits.contains(.scan) {
             Self.leaveBusy(&held.event.message)
             held.isChanged = true
+            held.scanGivenUp = .now()
+            Self.logger.log("""
+                Gave up on the scan for event \(held.event.message.global_seq_num ?? -1, privacy: .public) after \
+                \(Self.milliseconds(since: held.enqueued), privacy: .public) ms: \(reason, privacy: .public).
+                """)
         }
         held.awaits.removeAll()
+    }
+
+    /// The whole milliseconds since a moment, for the log.
+    ///
+    /// - Parameter start: The moment.
+    /// - Returns: The milliseconds.
+    private static func milliseconds(since start: DispatchTime) -> UInt64 {
+        (DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1_000_000
     }
 
     /// Mark an event's scan as given up: the scanner couldn't answer in time.
@@ -260,9 +282,19 @@ final class EventHold {
     /// - Parameters:
     ///   - held: The event.
     ///   - answer: Which answer.
+    ///   - status: A scan's status, logged when it arrives after the event gave up on it.
     ///   - change: What the answer changes, or `nil` to leave the event as it is.
-    private func settle(_ held: Held, _ answer: Answer, with change: ((inout Message) -> Void)?) {
+    private func settle(_ held: Held, _ answer: Answer, late status: String? = nil,
+                        with change: ((inout Message) -> Void)?) {
         state.withLockUnchecked { state in
+            if answer == .scan, let status, let givenUp = held.scanGivenUp {
+                held.scanGivenUp = nil
+                Self.logger.log("""
+                    The scan for event \(held.event.message.global_seq_num ?? -1, privacy: .public) answered \
+                    \(status, privacy: .public) \(Self.milliseconds(since: givenUp), privacy: .public) ms after it \
+                    was given up, \(Self.milliseconds(since: held.enqueued), privacy: .public) ms after it was held.
+                    """)
+            }
             guard !state.isClosed, held.awaits.remove(answer) != nil else { return }
             if let change {
                 change(&held.event.message)
@@ -296,7 +328,7 @@ final class EventHold {
                 if case .held(let held) = slot, !held.isSettled { return held }
                 return nil
             }).first else { return }
-            giveUp(oldest)
+            giveUp(oldest, because: "the line grew too long")
             release(&state)
         }
     }

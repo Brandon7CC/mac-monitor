@@ -68,8 +68,7 @@ struct FileScanVersion: Hashable, Sendable {
 
 
 // MARK: - A version's content
-/// A version of a file without its change time: device, inode, size and modification time, as
-/// ``FileScanReader/isContent(_:of:)`` compares them.
+/// A version of a file without its change time: device, inode, size and modification time.
 ///
 /// An exec looks a script up by it. A `chmod +x`, a quarantine attribute or a rename after the script's close changes
 /// its change time and nothing in it, so the close's scan still answers. A rewrite that keeps the size and puts the
