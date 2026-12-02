@@ -77,10 +77,11 @@ struct GroupLeaderView: View {
 }
 
 // MARK: Parent proc event view
+/// The parent process at a glance, under its heading in Message details: its name, signing ID and File Quarantine
+/// type.
 struct ParentProcessMetadata: View {
     var selectedMessage: ESMessage
-    var isExpanded: Bool
-    
+
     var body: some View {
         ScrollView(.horizontal) {
             FactRow {
@@ -92,13 +93,6 @@ struct ParentProcessMetadata: View {
                     FileQuarantineLabelView(type: selectedMessage.process.file_quarantine_type)
                 }
             }
-        }
-        
-        
-        if isExpanded {
-            let path = selectedMessage.process.executable?.path ?? ""
-            FactRow(name: "Process path", value: path)
-                .help(path)
         }
     }
 }
@@ -142,24 +136,17 @@ struct SystemTargetProcessView: View {
             MessageDetailsHeader(message: selectedMessage) {
                 Divider()
 
-                HStack {
-                    Text("**Parent process**")
-                        .font(.title3)
-
-                    Button("\(parentProcessExpanded ? "Hide" : "Show") parent details") {
-                        parentProcessExpanded.toggle()
+                /// Closed, it shows the parent's name and signing ID under its heading.
+                DisclosureGroup(isExpanded: $parentProcessExpanded) {
+                    parentDetails
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text("**Parent process**")
+                            .font(.title3)
+                        ParentProcessMetadata(selectedMessage: selectedMessage)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                ParentProcessMetadata(
-                    selectedMessage: selectedMessage,
-                    isExpanded: parentProcessExpanded
-                )
-
-                if parentProcessExpanded {
-                    parentDetails
-                }
+                .disclosureGroupStyle(ChevronDisclosureStyle())
             }
 
             Divider()
@@ -169,11 +156,15 @@ struct SystemTargetProcessView: View {
         }.textSelection(.enabled)
     }
 
-    /// The parent process's code signing type, age, user, PID and group ID, and its Unix and launched-by parents.
+    /// The parent process's path, code signing type, age, user, PID and group ID, and its Unix and launched-by
+    /// parents.
     @ViewBuilder
     private var parentDetails: some View {
         let process = selectedMessage.process
+        let path = process.executable?.path ?? ""
         VStack(alignment: .leading) {
+            FactRow(name: "Process path", value: path)
+                .help(path)
             FactRow {
                 Fact("Code signing type", process.codeSigningTypeLabel(version: selectedMessage.version))
                 /// The process row may be shared: its age is the event's, as the Parent tab reads it.

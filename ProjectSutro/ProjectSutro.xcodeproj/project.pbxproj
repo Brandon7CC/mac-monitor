@@ -722,6 +722,7 @@
 		8C39CB153E524A9DA75646F1 /* IndicatorChangeNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */; };
 		83338C6EE296899EABAEE5D0 /* DarwinObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52AABCC8355490A27578283D /* DarwinObserver.swift */; };
 		BA59088CBAEEAE39E3EE6161 /* EndpointSecurityManager+Indicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */; };
+		3D1BA088629AA12AAADE655F /* ChevronDisclosureStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B930A49509ECF0F2008BC9D9 /* ChevronDisclosureStyle.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1562,6 +1563,7 @@
 		66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorChangeNotice.swift; sourceTree = "<group>"; };
 		52AABCC8355490A27578283D /* DarwinObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarwinObserver.swift; sourceTree = "<group>"; };
 		898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EndpointSecurityManager+Indicators.swift"; sourceTree = "<group>"; };
+		B930A49509ECF0F2008BC9D9 /* ChevronDisclosureStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChevronDisclosureStyle.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -4442,6 +4444,7 @@
 				0D0D0D0000000000000000A3 /* UserFact.swift */,
 				F17E7E000000000000000013 /* FileTypeFact.swift */,
 				ABD3C2DA66DBF7970F9A2038 /* XProtectScanBox.swift */,
+				B930A49509ECF0F2008BC9D9 /* ChevronDisclosureStyle.swift */,
 			);
 			path = Facts;
 			sourceTree = "<group>";
@@ -5556,6 +5559,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3D1BA088629AA12AAADE655F /* ChevronDisclosureStyle.swift in Sources */,
 				3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */,
 				911374FC75CCFC07C39B8BC5 /* EventDetailsBox.swift in Sources */,
 				3BCF527FF19F4AC16DBC0E64 /* EnvironmentTable.swift in Sources */,
