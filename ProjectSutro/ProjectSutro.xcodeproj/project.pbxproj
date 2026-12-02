@@ -761,6 +761,7 @@
 		7B60888FAC3B3E98CCB07864 /* NetworkFlowMetadataView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0CDCFCB490AF216DE09577 /* NetworkFlowMetadataView.swift */; };
 		9626C9C5D1867CF0CDC15480 /* ESProcess+Unread.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6606A12B9659F77421B37CB /* ESProcess+Unread.swift */; };
 		D1C5E92B27A8D3263EBC4433 /* EventChartLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 500C5264397530AED2F52614 /* EventChartLabels.swift */; };
+		C58C39288539F9AADE157C11 /* EnrichmentSwitchStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C8888B9D5405FC4EF51220 /* EnrichmentSwitchStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1640,6 +1641,7 @@
 		2A0CDCFCB490AF216DE09577 /* NetworkFlowMetadataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkFlowMetadataView.swift; sourceTree = "<group>"; };
 		B6606A12B9659F77421B37CB /* ESProcess+Unread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESProcess+Unread.swift"; sourceTree = "<group>"; };
 		500C5264397530AED2F52614 /* EventChartLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventChartLabels.swift; sourceTree = "<group>"; };
+		40C8888B9D5405FC4EF51220 /* EnrichmentSwitchStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrichmentSwitchStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -4324,6 +4326,7 @@
 				4D4D000000000000000000BE /* SensorService+Protocol.swift */,
 				4D4D000000000000000000C0 /* SensorService+Capture.swift */,
 				CB1C00000000000000000022 /* StreamSession.swift */,
+				40C8888B9D5405FC4EF51220 /* EnrichmentSwitchStore.swift */,
 			);
 			path = Streaming;
 			sourceTree = "<group>";
@@ -5207,6 +5210,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C58C39288539F9AADE157C11 /* EnrichmentSwitchStore.swift in Sources */,
 				D1C5E92B27A8D3263EBC4433 /* EventChartLabels.swift in Sources */,
 				9626C9C5D1867CF0CDC15480 /* ESProcess+Unread.swift in Sources */,
 				616C78749D5068C5AB3C80C7 /* NetworkFlowFacts.swift in Sources */,

@@ -41,6 +41,7 @@ final class IndicatorChangeNoticeTests: XCTestCase {
         let savedMutes = SavedMuteSet(testing: try makeMuteStore())
         let service = SensorServiceHarness(savedMutes: savedMutes, savedIndicators: set,
                                            commandLineAccess: CommandLineAccessStore(defaults: makeDefaults()),
+                                           switches: EnrichmentSwitchStore(defaults: makeDefaults()),
                                            changes: notification)
         defer { withExtendedLifetime(service) {} }
         let engine = IndicatorEngine(defaults: makeDefaults())

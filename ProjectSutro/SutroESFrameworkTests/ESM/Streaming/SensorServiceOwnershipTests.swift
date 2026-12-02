@@ -39,7 +39,8 @@ final class SensorServiceOwnershipTests: XCTestCase {
     /// - Returns: The harness.
     private func makeHarness(refusals: [[Int: NewClientResult]] = []) -> SensorServiceHarness {
         SensorServiceHarness(savedMutes: savedMutes, savedIndicators: savedIndicators,
-                             commandLineAccess: commandLineAccess, refusals: refusals)
+                             commandLineAccess: commandLineAccess,
+                             switches: EnrichmentSwitchStore(defaults: makeDefaults()), refusals: refusals)
     }
 
     /// How many capture sessions follow each saved set. The service's change notification follows the indicators

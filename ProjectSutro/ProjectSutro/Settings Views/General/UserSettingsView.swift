@@ -23,11 +23,13 @@ struct GeneralSettingsView: View {
     @State private var lastCheck: UpdateCheck?
     /// The check to show over Settings, as Mac Monitor > Check for Updates shows it.
     @State private var shownCheck: UpdateCheck?
-    /// What the Security Extension refused to turn on since Settings opened, such as the flow events on a Mac whose
-    /// network statistics can't be read.
-    @State private var refused: Set<String> = []
+    /// Why the Security Extension last refused to turn each enrichment switch on or off, by the switch's first name,
+    /// since Settings opened or the handshake last changed.
+    @State private var refusals: [String: String] = [:]
     /// The two flow events, which Record network flows turns on and off together.
     private static let flowEvents = MacMonitorEvent.allCases.map(\.name)
+    /// Why Record network flows and Record URL paths are refused while capture runs.
+    private static let flowsUnreadable = "Network flows can't be read on this Mac."
 
     var body: some View {
         SettingsForm(pane: .general) {
@@ -72,22 +74,24 @@ struct GeneralSettingsView: View {
             Section("Enrichment") {
                 Toggle(isOn: subscriptions([YaraScan.subscriptionName])) {
                     SettingsIconLabel("Scan written files with XProtect's rules",
-                                      detail: "Mach-O files and scripts, while Close events are on.",
+                                      detail: refusals[YaraScan.subscriptionName]
+                                        ?? "Mach-O files and scripts, while Close events are on.",
                                       symbol: "xmark.shield", tint: .red)
                 }
                 .disabled(!systemExtensionManager.hasEventSubscriptions)
-                let recordsFlows = subscriptions(Self.flowEvents)
+                let recordsFlows = subscriptions(Self.flowEvents, onThisMac: Self.flowsUnreadable)
                 Toggle(isOn: recordsFlows) {
                     SettingsIconLabel("Record network flows",
-                                      detail: refused.isDisjoint(with: Self.flowEvents)
-                                        ? "The connections each process opens and closes, with their hosts and URLs."
-                                        : "Network flows can't be read on this Mac.",
+                                      detail: refusals[Self.flowEvents[0]]
+                                        ?? "The connections each process opens and closes, with their hosts and URLs.",
                                       symbol: "network", tint: .blue)
                 }
                 .disabled(!systemExtensionManager.hasEventSubscriptions)
-                Toggle(isOn: subscriptions([NetworkFlowEvent.urlPathsSubscriptionName])) {
+                Toggle(isOn: subscriptions([NetworkFlowEvent.urlPathsSubscriptionName],
+                                           onThisMac: Self.flowsUnreadable)) {
                     SettingsIconLabel("Record URL paths",
-                                      detail: "A flow's URL keeps its path. A query is never recorded.",
+                                      detail: refusals[NetworkFlowEvent.urlPathsSubscriptionName]
+                                        ?? "A flow's URL keeps its path. A query is never recorded.",
                                       symbol: "link", tint: .teal)
                 }
                 .disabled(!systemExtensionManager.hasEventSubscriptions || !recordsFlows.wrappedValue)
@@ -116,23 +120,30 @@ struct GeneralSettingsView: View {
         }
         .updateCheckResult($shownCheck)
         .onAppear { systemExtensionManager.requestEventSubscriptions() }
+        /// A refusal under one handshake says nothing of the next.
+        .onChange(of: systemExtensionManager.connectionResult) { _ in refusals = [:] }
     }
 
     /// An enrichment switch, as the Security Extension last said: scanning written files with Apple's XProtect rules
     /// (``YaraScan/subscriptionName``), recording network flows (their two events), or keeping URL paths
-    /// (``NetworkFlowEvent/urlPathsSubscriptionName``). It's on while every name is subscribed. A name the Security
-    /// Extension refuses to turn on stays off and is kept in ``refused``.
+    /// (``NetworkFlowEvent/urlPathsSubscriptionName``). It's on while every name is subscribed. A change the
+    /// Security Extension refuses, on or off, leaves the switch as it was, and ``refusals`` says why.
     ///
-    /// - Parameter names: The subscription names it turns on and off together.
+    /// - Parameters:
+    ///   - names: The subscription names it turns on and off together.
+    ///   - onThisMac: What stops it while capture runs, or `nil` for a switch only a stopping capture refuses.
     /// - Returns: The switch's binding.
-    private func subscriptions(_ names: [String]) -> Binding<Bool> {
+    private func subscriptions(_ names: [String], onThisMac: String? = nil) -> Binding<Bool> {
         Binding {
             names.allSatisfy(systemExtensionManager.monitoredEventStrings.contains)
         } set: { enabled in
-            refused.subtract(names)
+            refusals[names[0]] = nil
             for name in names {
-                systemExtensionManager.setSubscription(name, enabled: enabled) { applied in
-                    if enabled, !applied { refused.insert(name) }
+                systemExtensionManager.setSubscription(name, enabled: enabled) { reply in
+                    if reply != true {
+                        refusals[names[0]] = systemExtensionManager.connectionResult
+                            .refusal(answered: reply != nil, onThisMac: onThisMac)
+                    }
                     systemExtensionManager.requestEventSubscriptions()
                 }
             }

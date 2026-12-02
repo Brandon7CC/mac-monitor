@@ -10,9 +10,9 @@ import XCTest
 
 
 // MARK: - Settings turning scanning on and off
-/// Pins scanning written files as Settings > General turns it on and off over real NSXPC connections: it travels as
-/// ``YaraScan/subscriptionName`` beside the subscriptions, only the owner of the event stream changes it, and it
-/// outlives a capture session, as subscriptions do.
+/// Pins scanning written files as Settings > General turns it on and off over real NSXPC connections: it's on until
+/// turned off, it travels as ``YaraScan/subscriptionName`` beside the subscriptions, only the owner of the event stream
+/// changes it, and it outlives a capture session, as subscriptions do.
 final class SensorServiceScanningTests: XCTestCase {
     /// A service on fake clients, with saved sets in fresh directories.
     private func makeHarness() throws -> SensorServiceHarness {
@@ -21,7 +21,8 @@ final class SensorServiceScanningTests: XCTestCase {
         addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
         return SensorServiceHarness(savedMutes: SavedMuteSet(testing: try makeMuteStore()),
                                     savedIndicators: try makeSavedIndicatorSet(),
-                                    commandLineAccess: CommandLineAccessStore(defaults: defaults))
+                                    commandLineAccess: CommandLineAccessStore(defaults: defaults),
+                                    switches: EnrichmentSwitchStore(defaults: defaults))
     }
 
     /// Whether a connection reads scanning as on.
@@ -34,33 +35,35 @@ final class SensorServiceScanningTests: XCTestCase {
         connection.sensor { $0.setSubscription(YaraScan.subscriptionName, enabled: enabled, reply: $1) }
     }
 
-    /// Scanning starts off. The owner turns it on and off, a second Mac Monitor can't, and anyone can read it.
+    /// Scanning starts on. The owner turns it off and on, a second Mac Monitor can't, and anyone can read it.
     func testTheOwnerTurnsScanningOnAndOff() throws {
         let harness = try makeHarness()
         let (first, second) = (harness.connect(), harness.connect())
         defer { [first, second].forEach { $0.invalidate() } }
         XCTAssertEqual(first.handshake(recording: false), .success)
         XCTAssertEqual(second.handshake(), .streamOwned)
-        XCTAssertEqual(scans(first), false)
-        XCTAssertEqual(setScanning(second, true), false)
-        XCTAssertEqual(scans(first), false)
-        XCTAssertEqual(setScanning(first, true), true)
-        XCTAssertEqual(scans(second), true)
+        XCTAssertEqual(scans(first), true, "On by default")
+        XCTAssertEqual(setScanning(second, false), false)
+        XCTAssertEqual(scans(first), true)
         XCTAssertEqual(setScanning(first, false), true)
-        XCTAssertEqual(scans(first), false)
+        XCTAssertEqual(scans(second), false)
+        XCTAssertEqual(setScanning(first, true), true)
+        XCTAssertEqual(scans(first), true)
     }
 
-    /// Scanning outlives a capture session: an owner that comes back gets a session that scans.
+    /// Scanning turned off outlives a capture session: an owner that comes back gets a session that doesn't scan.
+    /// ``SensorServiceRestartTests`` pins what a restart keeps.
     func testScanningOutlivesASession() throws {
         let harness = try makeHarness()
         let first = harness.connect()
         XCTAssertEqual(first.handshake(recording: false), .success)
-        XCTAssertEqual(setScanning(first, true), true)
+        XCTAssertEqual(setScanning(first, false), true)
         first.invalidate()
         XCTAssertTrue(waitUntil { harness.owner == nil })
         let again = harness.connect()
         defer { again.invalidate() }
         XCTAssertEqual(again.handshake(recording: false), .success)
-        XCTAssertEqual(scans(again), true)
+        XCTAssertEqual(scans(again), false)
+        XCTAssertEqual(harness.scansWrittenFiles, false, "Its capture doesn't scan")
     }
 }

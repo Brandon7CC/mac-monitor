@@ -67,14 +67,15 @@ extension SensorService: SensorProtocol {
         perform(reply) { [self] in
             Set((capture?.subscribedEvents ?? subscriptions).map { eventTypeToString(from: $0) })
                 .union((capture?.fieldFilters ?? fieldFilters).map(\.rawValue))
-                .union(scansWrittenFiles ? [YaraScan.subscriptionName] : [])
-                .union(recordsURLPaths ? [NetworkFlowEvent.urlPathsSubscriptionName] : []).sorted()
+                .union([YaraScan.subscriptionName, NetworkFlowEvent.urlPathsSubscriptionName].filter(switches.isOn))
+                .sorted()
         }
     }
     
     /// Subscribe to an event, network flows included, or turn on a field filter, scanning written files or URL
     /// paths, or the reverse. Only the owner may, while capture runs. A flow event is refused when the kernel's
-    /// network statistics can't be read.
+    /// network statistics can't be read. The enrichment switches are kept across restarts (``EnrichmentSwitchStore``),
+    /// and the rest return to their defaults.
     ///
     /// - Parameters:
     ///   - event: An event name, a ``FieldFilter`` wire name, ``YaraScan/subscriptionName``, or
@@ -83,25 +84,20 @@ extension SensorService: SensorProtocol {
     ///   - reply: `true` if capture took the change.
     public func setSubscription(_ event: String, enabled: Bool, reply: @escaping (Bool) -> Void) {
         performForOwner(refusing: false, reply) { [self] in
+            guard let capture else { return false }
             if event == YaraScan.subscriptionName {
-                guard let capture, capture.setScansWrittenFiles(enabled) else { return false }
-                scansWrittenFiles = enabled
-                return true
-            }
-            if event == NetworkFlowEvent.urlPathsSubscriptionName {
-                guard let capture, capture.setRecordsURLPaths(enabled) else { return false }
-                recordsURLPaths = enabled
-                return true
-            }
-            if let filter = FieldFilter(rawValue: event) {
-                guard let capture, capture.setFieldFilter(filter, enabled: enabled) else { return false }
+                guard capture.setScansWrittenFiles(enabled) else { return false }
+            } else if event == NetworkFlowEvent.urlPathsSubscriptionName {
+                guard capture.setRecordsURLPaths(enabled) else { return false }
+            } else if let filter = FieldFilter(rawValue: event) {
+                guard capture.setFieldFilter(filter, enabled: enabled) else { return false }
                 fieldFilters = capture.fieldFilters
-                return true
+            } else {
+                guard capture.setSubscription(eventStringToType(from: event), enabled: enabled) else { return false }
+                subscriptions = capture.subscribedEvents
             }
-            guard let capture, capture.setSubscription(eventStringToType(from: event), enabled: enabled) else {
-                return false
-            }
-            subscriptions = capture.subscribedEvents
+            /// Only the owner's own change is kept. Capture leaving out flows it can't read changes nothing here.
+            switches.save(event, on: enabled)
             return true
         }
     }

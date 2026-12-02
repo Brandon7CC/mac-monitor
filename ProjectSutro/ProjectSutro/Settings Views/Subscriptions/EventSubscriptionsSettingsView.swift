@@ -73,9 +73,7 @@ struct SubscriptionsSettingsView: View {
     /// - Parameter names: ``EndpointSecurityManager/monitoredEventStrings``.
     /// - Returns: The events alone.
     private func events(in names: Set<String>) -> Set<String> {
-        let enrichment = Set([YaraScan.subscriptionName, NetworkFlowEvent.urlPathsSubscriptionName]
-                             + MacMonitorEvent.allCases.map(\.name))
-        return names.filter { FieldFilter(rawValue: $0) == nil && !enrichment.contains($0) }
+        names.filter { FieldFilter(rawValue: $0) == nil && !EnrichmentSwitchStore.names.contains($0) }
     }
 }
 
