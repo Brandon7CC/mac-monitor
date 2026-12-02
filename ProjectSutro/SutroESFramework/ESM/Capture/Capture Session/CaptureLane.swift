@@ -224,6 +224,9 @@ final class CaptureLane {
         control.withLock { $0.scansWrittenFiles = scans }
     }
 
+    /// Does the lane hand the next close or exec it admits to the scanner?
+    var scansWrittenFiles: Bool { control.withLock { $0.scansWrittenFiles } }
+
     /// Check these field filters from the next message on. Has no effect on an event already being built.
     ///
     /// - Parameter table: Each event type's field filter (``FieldFilter/table(_:)``).

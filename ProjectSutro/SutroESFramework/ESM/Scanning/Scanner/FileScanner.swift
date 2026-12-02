@@ -152,8 +152,12 @@ public final class FileScanner: @unchecked Sendable {
 
     // MARK: Users
 
+    /// Told whenever a session starts scanning, before the first loads the rules. Tests set it.
+    var acquired: (() -> Void)?
+
     /// A session starts scanning. The first loads the rules, in the background.
     public func acquire() {
+        acquired?()
         let first = lock.withLock { () -> Bool in
             state.users += 1
             guard state.users == 1 else { return false }

@@ -23,8 +23,15 @@ extension CaptureSession {
     public func setScansWrittenFiles(_ scans: Bool) -> Bool {
         guard scanner != nil, !isStopped else { return false }
         scansWrittenFiles = scans
-        lanes.forEach { $0.setScansWrittenFiles(scans) }
-        updateScanning()
+        /// The scanner is held before a lane starts handing it files: a file handed over with no session holding
+        /// it stays unavailable. An event a lane is already building when scanning stops can still be.
+        if scans {
+            updateScanning()
+            lanes.forEach { $0.setScansWrittenFiles(true) }
+        } else {
+            lanes.forEach { $0.setScansWrittenFiles(false) }
+            updateScanning()
+        }
         Self.logger.log("""
             \(self.label, privacy: .public): scanning written files and scripts \
             \(scans ? "on" : "off", privacy: .public).
@@ -34,9 +41,13 @@ extension CaptureSession {
 
     /// Acquire the scanner while the session subscribes to closes or execs and hasn't stopped, and release it
     /// otherwise, so Apple's rules are loaded only while there are files to scan.
-    func updateScanning() {
+    ///
+    /// - Parameter event: An event the session is about to subscribe to, counted as subscribed already. A file
+    ///   handed over with no session holding the scanner stays unavailable, so the scanner is held first.
+    func updateScanning(subscribingTo event: es_event_type_t? = nil) {
         guard let scanner else { return }
-        let wanted = scansWrittenFiles && !isStopped && subscribedEvents.contains { Self.scannedEvents.contains($0) }
+        let events = subscribedEvents + (event.map { [$0] } ?? [])
+        let wanted = scansWrittenFiles && !isStopped && events.contains { Self.scannedEvents.contains($0) }
         guard wanted != isScanning else { return }
         isScanning = wanted
         if wanted { scanner.acquire() } else { scanner.release() }

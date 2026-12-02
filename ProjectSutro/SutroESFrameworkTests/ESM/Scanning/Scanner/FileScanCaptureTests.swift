@@ -198,6 +198,59 @@ final class FileScanCaptureTests: XCTestCase {
         XCTAssertFalse(session.setScansWrittenFiles(true), "A stopped session can't scan.")
     }
 
+    /// Turning scanning on holds the scanner before any lane hands it a close or exec: one handed over first, with no
+    /// session holding it, would stay unavailable. Turning it off leaves no lane scanning and the scanner let go.
+    func testTheScannerIsHeldWhileALaneScans() throws {
+        let factory = FakeEndpointSecurityClientFactory()
+        let scanner = try markerScanner()
+        var configuration = CaptureConfiguration(label: "Test")
+        configuration.scanningCanChange = true
+        let session = try CaptureSession(configuration, clients: factory, serializer: MessageSerializer(),
+                                         sensorID: { "SENSOR" }, scanner: scanner, emit: { _ in })
+        session.isRecording = true
+        defer {
+            scanner.acquired = nil
+            session.stop()
+        }
+        var scanningAtAcquire: [Bool] = []
+        scanner.acquired = { scanningAtAcquire = session.lanes.map(\.scansWrittenFiles) }
+        XCTAssertTrue(session.setScansWrittenFiles(true))
+        XCTAssertFalse(scanningAtAcquire.isEmpty)
+        XCTAssertFalse(scanningAtAcquire.contains(true), "No lane scans before the scanner is held")
+        XCTAssertTrue(session.lanes.allSatisfy(\.scansWrittenFiles))
+        XCTAssertTrue(session.setScansWrittenFiles(false))
+        XCTAssertFalse(scanner.isInUse)
+        XCTAssertFalse(session.lanes.contains(where: \.scansWrittenFiles))
+    }
+
+    /// A scanning session that subscribes to neither closes nor execs holds no scanner. Subscribing to the first of
+    /// them holds it before the client is asked, which is when Endpoint Security can hand over a close. A refused
+    /// subscription lets it go.
+    func testTheScannerIsHeldBeforeTheFirstScannedSubscription() throws {
+        let factory = FakeEndpointSecurityClientFactory()
+        let scanner = try markerScanner()
+        var heldAtSubscribe: [Bool] = []
+        factory.onSubscribe = { _, events in
+            if !events.isEmpty { heldAtSubscribe.append(scanner.isInUse) }
+        }
+        let session = try scanningSession(factory, scanner: scanner, events: [ES_EVENT_TYPE_NOTIFY_OPEN],
+                                          emitted: EmittedEvents())
+        defer { session.stop() }
+        XCTAssertFalse(scanner.isInUse)
+        heldAtSubscribe = []
+        XCTAssertTrue(session.setSubscription(ES_EVENT_TYPE_NOTIFY_CLOSE, enabled: true))
+        XCTAssertEqual(heldAtSubscribe, [true], "Held before the client subscribes")
+        XCTAssertTrue(session.setSubscription(ES_EVENT_TYPE_NOTIFY_CLOSE, enabled: false))
+        XCTAssertFalse(scanner.isInUse)
+
+        factory.client(.process).setRefusing(.subscribe, true)
+        XCTAssertFalse(session.setSubscription(ES_EVENT_TYPE_NOTIFY_EXEC, enabled: true))
+        XCTAssertFalse(scanner.isInUse, "A refused subscription holds nothing")
+        factory.client(.process).setRefusing(.subscribe, false)
+        XCTAssertTrue(session.setSubscription(ES_EVENT_TYPE_NOTIFY_EXEC, enabled: true))
+        XCTAssertTrue(scanner.isInUse)
+    }
+
     /// A session that doesn't scan puts no scan on any close, and holds nothing.
     func testNoScannerNoScan() throws {
         let factory = FakeEndpointSecurityClientFactory()

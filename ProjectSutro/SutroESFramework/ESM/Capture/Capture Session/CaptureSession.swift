@@ -231,12 +231,15 @@ public final class CaptureSession {
         if let flow = MacMonitorEvent(event) { return setSubscription(flow, enabled: enabled) }
         guard !isStopped, Self.isCapturable(event),
               let client = lanes.first(where: { $0.serves(event) })?.client else { return false }
+        /// The scanner is held before the client can hand over the first close or exec.
+        if enabled { updateScanning(subscribingTo: event) }
         guard enabled ? client.subscribe([event]) : client.unsubscribe([event]) else {
             Self.logger.error("""
                 \(self.label, privacy: .public): Endpoint Security refused to \
                 \(enabled ? "subscribe to" : "unsubscribe from", privacy: .public) \
                 \(eventTypeToString(from: event), privacy: .public).
                 """)
+            updateScanning()
             return false
         }
         if !enabled {
