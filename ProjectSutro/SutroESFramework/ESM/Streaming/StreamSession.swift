@@ -181,6 +181,9 @@ extension StreamSession {
         var configuration = CaptureConfiguration(events: plan.events, label: label)
         configuration.fieldFilters = plan.fieldFilters ?? []
         configuration.chainBudget = SessionChains.streamBudget
+        /// A stream's file and process lanes can each send their whole line at once, so each line is a quarter of
+        /// what the batcher takes before it drops and pauses, and together they leave it half.
+        configuration.holdLine = EventBatcher.Limits.commandLine.capacity / 4
         configuration.scansWrittenFiles = plan.scansWrittenFiles
         configuration.recordsURLPaths = plan.recordsURLPaths
         /// Every stream is evaluated, `--no-mutes` too: its records carry the verdicts. Changes hop onto `queue`.

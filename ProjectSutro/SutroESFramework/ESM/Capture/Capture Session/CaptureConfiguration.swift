@@ -36,6 +36,9 @@ public struct CaptureConfiguration {
     /// (``FileScanner``), and put what each scan finds on its close or exec (``YaraScan``). Only while the session
     /// subscribes to closes or execs. Off unless set.
     public var scansWrittenFiles = false
+    /// The most events a lane's hold keeps in line behind held ones (``EventHold/maxLine``): Mac Monitor's 4,096 by
+    /// default, and fewer for a `macmonitor stream`, which `StreamSession` sets so that a line sent at once fits.
+    var holdLine = EventHold.defaultMaxLine
     /// Can scanning be turned on and off while the session runs (``CaptureSession/setScansWrittenFiles(_:)``)? Mac
     /// Monitor's session can, from Settings. A stream's can't.
     public var scanningCanChange = false

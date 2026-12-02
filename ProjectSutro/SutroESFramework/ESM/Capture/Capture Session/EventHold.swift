@@ -42,6 +42,9 @@ final class EventHold {
     static let defaultMaxWait: TimeInterval = 0.5
     /// The most events waiting in line behind held ones: the file lane can take thousands a second.
     static let defaultMaxLine = 4096
+    /// The QoS a held event is given up at: the handoff's (``EventHandoff/qos``), above the scanner's utility QoS, so
+    /// the wait's cap holds on a busy Mac whose utility threads wait. The scans it caps stay at utility.
+    static let giveUpQoS = EventHandoff.qos
     static let logger = Logger(subsystem: "com.swiftlydetecting.agent.securityextension",
                                category: "EventHold")
 
@@ -214,14 +217,15 @@ final class EventHold {
         }
     }
 
-    /// Give up on an event's answers after a while. Not on an answer's own queue, which a stuck read or a long scan
-    /// would block.
+    /// Give up on an event's answers after a while, at ``giveUpQoS``. Not on an answer's own queue, which a stuck read
+    /// or a long scan would block.
     ///
     /// - Parameters:
     ///   - held: The event.
     ///   - wait: How long.
     private func giveUp(on held: Held, after wait: TimeInterval) {
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + wait) { [weak self] in
+        DispatchQueue.global(qos: Self.giveUpQoS.qosClass).asyncAfter(deadline: .now() + wait, qos: Self.giveUpQoS,
+                                                                     flags: .enforceQoS) { [weak self] in
             guard let self else { return }
             self.state.withLockUnchecked { state in
                 guard !state.isClosed, !held.isSettled else { return }

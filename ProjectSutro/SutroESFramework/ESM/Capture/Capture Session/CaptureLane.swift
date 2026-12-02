@@ -154,14 +154,15 @@ final class CaptureLane {
     ///   - scanner: Scans the written files the file lane's closes name and the scripts the process lane's execs run,
     ///     which they hold for their scans, while ``setScansWrittenFiles(_:)`` says to. `nil` scans nothing.
     ///   - scansWrittenFiles: Scan from the first message, when the lane has the scanner.
+    ///   - holdLine: The most events its hold keeps in line behind held ones.
     ///   - lineage: The lineage table the session keeps told. `nil` tracks none.
     ///   - snapshots: The session's ledger of the processes it has described (``ProcessSnapshot``).
     ///   - emit: Receives each event in order, under the lane's locks. It must not block.
     init(_ eventClass: EventClass, label: String, sensorID: String, serializer: any EventSerializing,
          fieldFilters: ContiguousArray<FieldFilter?>, indicators: CompiledIndicators? = nil,
          chains: SessionChains?, launchServices: LaunchServicesReading? = nil, scanner: FileScanner? = nil,
-         scansWrittenFiles: Bool = false, lineage: ProcessLineage? = nil, snapshots: SnapshotLedger? = nil,
-         emit: @escaping (CapturedEvent) -> Void) {
+         scansWrittenFiles: Bool = false, holdLine: Int = EventHold.defaultMaxLine, lineage: ProcessLineage? = nil,
+         snapshots: SnapshotLedger? = nil, emit: @escaping (CapturedEvent) -> Void) {
         self.eventClass = eventClass
         self.label = label
         self.serializer = serializer
@@ -176,16 +177,11 @@ final class CaptureLane {
             && (isProcessLane || EventClassTable.eventClass(of: ES_EVENT_TYPE_NOTIFY_CLOSE) == eventClass)
         self.scanner = scans ? scanner : nil
         isExecLane = launchServices != nil && isProcessLane
-        let scanHolds = isProcessLane ? EventHold.execScanHolds : EventHold.defaultMaxHeld
-        if let reader = launchServices, isExecLane {
-            hold = EventHold(eventClass: eventClass, upgrader: LaunchedByParentUpgrader(reader: reader),
-                             maxScanHeld: scanHolds, lineage: lineage, emit: emit)
-        } else if scans {
-            hold = EventHold(eventClass: eventClass, upgrader: nil, maxScanHeld: scanHolds, lineage: lineage,
-                             emit: emit)
-        } else {
-            hold = nil
-        }
+        let upgrader = isExecLane ? launchServices.map { LaunchedByParentUpgrader(reader: $0) } : nil
+        hold = upgrader == nil && !scans ? nil
+            : EventHold(eventClass: eventClass, upgrader: upgrader,
+                        maxScanHeld: isProcessLane ? EventHold.execScanHolds : EventHold.defaultMaxHeld,
+                        maxLine: holdLine, lineage: lineage, emit: emit)
     }
     
     /// The client's handler: count the message, then, unless its field filter leaves it out and while recording,

@@ -124,6 +124,26 @@ final class EventHoldScanTests: XCTestCase {
         XCTAssertEqual(try sent().map(\.yara_scan?.status), [YaraScan.busy])
     }
 
+    /// A held event is given up at user initiated, the QoS a stream's batches go at, so the half-second cap holds on
+    /// a busy Mac whose utility threads wait. Here the close is held from a utility thread, as the scanner's answers
+    /// come, and its scan never answers.
+    func testAHoldIsGivenUpAtUserInitiated() throws {
+        let close = try TraceImporter.message(from: try scannedRecord("ES_EVENT_TYPE_NOTIFY_CLOSE", scan: nil))
+        let qos = Recorded<DispatchQoS.QoSClass?>()
+        let hold = EventHold(eventClass: .file, upgrader: nil, maxWait: 0.01) { event in
+            qos.append(DispatchQoS.QoSClass(rawValue: qos_class_self()))
+            self.emitted.append(event)
+        }
+        DispatchQueue.global(qos: .utility).async {
+            hold.hold(close, chains: nil, scan: FileScanTicket())
+        }
+        XCTAssertTrue(waitUntil { emitted.all.count == 1 })
+        XCTAssertEqual(qos.all, [.userInitiated])
+        let sent = try JSONDecoder().decode(Message.self, from: try XCTUnwrap(emitted.all.first).json)
+        guard case .close(let event) = sent.event else { return XCTFail("Not the close") }
+        XCTAssertEqual(event.yara_scan?.status, YaraScan.busy)
+    }
+
     // MARK: Helpers
 
     /// The process lane's hold, sending into ``emitted``, with an upgrader reading at once, 10 and 20 ms later.

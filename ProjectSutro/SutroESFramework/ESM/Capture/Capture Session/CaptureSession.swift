@@ -156,8 +156,8 @@ public final class CaptureSession {
         let lanes = EventClass.endpointSecurity.map {
             CaptureLane($0, label: label, sensorID: sensorID, serializer: serializer, fieldFilters: table,
                         indicators: configuration.indicators, chains: chains, launchServices: launchServices,
-                        scanner: scanner, scansWrittenFiles: configuration.scansWrittenFiles, lineage: ancestry,
-                        snapshots: snapshots, emit: emit)
+                        scanner: scanner, scansWrittenFiles: configuration.scansWrittenFiles,
+                        holdLine: configuration.holdLine, lineage: ancestry, snapshots: snapshots, emit: emit)
         }
         flowLane = flows.map {
             FlowLane(client: $0, sensorID: sensorID, indicators: configuration.indicators, chains: chains,
