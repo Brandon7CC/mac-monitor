@@ -11,7 +11,7 @@ import SutroESFramework
 
 // MARK: - XProtect scan
 /// What scanning a written file with Apple's XProtect rules found, as a section of its own below the file's facts,
-/// titled as Context items is and drawn with the same facts: each rule that matched by XProtect's name beside its
+/// titled as Details is and drawn with the same facts: each rule that matched by XProtect's name beside its
 /// identifier, as File type shows a Mach-O's type, Apple's report-only rules marked, and the XProtect version. A file
 /// that wasn't scanned says why.
 struct XProtectScanBox: View {

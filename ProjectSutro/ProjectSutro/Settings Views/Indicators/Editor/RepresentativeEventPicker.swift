@@ -37,27 +37,8 @@ struct RepresentativeEvent: Identifiable {
         predicate = zip(Self.keyPaths, values).compactMap { keyPath, value in
             /// Only key paths the predicate engine knows, which the schema lists.
             guard let value, !value.isEmpty, RecordKeyPaths.shared.nodes[keyPath] != nil else { return nil }
-            return "\(keyPath) == \(Self.quoted(value))"
+            return "\(keyPath) == \(IndicatorValue(value))"
         }.joined(separator: "\nAND ")
-    }
-
-    /// - Parameter value: A string.
-    /// - Returns: It as a predicate's string literal. Backslashes, quotes and control characters are escaped.
-    static func quoted(_ value: String) -> String {
-        var literal = "\""
-        for scalar in value.unicodeScalars {
-            switch scalar {
-            case "\\": literal += "\\\\"
-            case "\"": literal += "\\\""
-            case "\n": literal += "\\n"
-            case "\r": literal += "\\r"
-            case "\t": literal += "\\t"
-            case _ where scalar.value < 0x20 || scalar.value == 0x7F:
-                literal += String(format: "\\u%04X", scalar.value)
-            default: literal.unicodeScalars.append(scalar)
-            }
-        }
-        return literal + "\""
     }
 
     /// - Parameter limit: How many events.
