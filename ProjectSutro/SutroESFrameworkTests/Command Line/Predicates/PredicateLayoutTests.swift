@@ -18,7 +18,7 @@ final class PredicateLayoutTests: XCTestCase {
     /// The comparisons and keywords, with their modifiers, the shipped indicators' predicates use. One a shipped
     /// indicator starts using must be added here, once its tokens are checked.
     private static let shippedOperators: [PredicateText.Token.Kind: Set<String>] = [
-        .comparison: ["==", "!=", "<", ">="],
+        .comparison: ["==", "!=", "<", ">", ">="],
         .keyword: ["AND", "OR", "NOT", "ANY", "IN", "BEGINSWITH", "BEGINSWITH[c]", "CONTAINS", "CONTAINS[c]",
                    "ENDSWITH", "ENDSWITH[c]", "LIKE", "LIKE[c]", "YES", "nil"],
     ]

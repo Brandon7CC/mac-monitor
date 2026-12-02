@@ -88,13 +88,17 @@ final class IndicatorIndexTests: XCTestCase {
         XCTAssertEqual(compiled.candidates(for: message, values: &values), [])
     }
 
-    /// Hundreds of copies of the shipped close rules, on a close of a file none of them names, are none of them
-    /// evaluated, and a type's candidates past 4,096 rules still come out in order.
+    /// Hundreds of copies of the shipped close rules that name a file, on a close of a file none of them names, are
+    /// none of them evaluated. A rule that reads the close's scan names no file, so each copy of one is evaluated.
+    /// A type's candidates past 4,096 rules still come out in order.
     func testManyRulesAreLeftOutAtOnce() throws {
         var values = MessageValueCache()
         let copies = try distinctRules(500, for: ES_EVENT_TYPE_NOTIFY_CLOSE)
+        let scans = copies.indices.filter { copies[$0].predicate!.contains("yara_scan") }
         let written = try close("/private/var/folders/x/T/written.txt")
-        XCTAssertEqual(CompiledIndicators(copies).candidates(for: written, values: &values), [])
+        XCTAssertFalse(scans.isEmpty)
+        XCTAssertLessThan(scans.count, copies.count / 4)
+        XCTAssertEqual(CompiledIndicators(copies).candidates(for: written, values: &values), scans)
         let wide = CompiledIndicators((0..<5_000).map { indicator(Self.close + #"target_path ENDSWITH "/w\#($0)""#) })
         XCTAssertEqual(wide.candidates(for: try close("/a/w4999"), values: &values), [4_999])
         XCTAssertEqual(wide.hits(for: try close("/a/w4999"), values: &values).count, 1)

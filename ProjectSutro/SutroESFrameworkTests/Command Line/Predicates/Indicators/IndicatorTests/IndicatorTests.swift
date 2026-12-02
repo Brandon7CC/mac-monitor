@@ -345,15 +345,17 @@ final class IndicatorTests: XCTestCase {
         XCTAssertNil(read[1].technique)
     }
 
-    /// Every default has a tactic and a technique, and the search finds it by either, and finds by a tactic's
+    /// Every default has a tactic, and most a technique. The search finds it by either, and finds by a tactic's
     /// identifier only the defaults of that tactic.
     func testDefaultsHaveTactics() throws {
+        XCTAssertGreaterThan(Indicator.defaults.filter { $0.technique != nil }.count, Indicator.defaults.count / 2)
         for indicator in Indicator.defaults {
             let tactic = try XCTUnwrap(indicator.tactic, indicator.name)
-            let technique = try XCTUnwrap(indicator.technique, indicator.name)
-            XCTAssertTrue(technique.hasPrefix("T1"), indicator.name)
             XCTAssertTrue(indicator.matches(search: tactic.identifier), indicator.name)
-            XCTAssertTrue(indicator.matches(search: technique), indicator.name)
+            if let technique = indicator.technique {
+                XCTAssertTrue(technique.hasPrefix("T1"), indicator.name)
+                XCTAssertTrue(indicator.matches(search: technique), indicator.name)
+            }
             XCTAssertTrue(Indicator.defaults.filter { $0.matches(search: tactic.identifier) }
                 .allSatisfy { $0.tactic == tactic }, tactic.identifier)
         }

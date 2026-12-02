@@ -249,12 +249,15 @@ extension IndicatorCompilerTests {
     }
 
     /// Each shipped rule's program reads back as a predicate that compiles to the same program, and the same source
-    /// compiles to an equal program.
+    /// compiles to an equal program. A flow has no `es_event_type`, so a rule on one names it by its payload.
     func testProgramsDescribeThemselves() throws {
         for indicator in Indicator.eventDefaults {
             let compiled = try rule(indicator.predicate!)
-            let names = compiled.types.map { literal(eventTypeToString(from: es_event_type_t(rawValue: UInt32($0)))) }
-            let again = try rule("es_event_type IN {\(names.joined(separator: ", "))} AND \(compiled.program)")
+            let types = compiled.types.map { es_event_type_t(rawValue: UInt32($0)) }
+            let names = types.filter { MacMonitorEvent($0) == nil }.map { literal(eventTypeToString(from: $0)) }
+            let typed = (names.isEmpty ? [] : ["es_event_type IN {\(names.joined(separator: ", "))}"])
+                + types.compactMap { MacMonitorEvent($0) }.map { "event.\($0.name) != nil" }
+            let again = try rule("(\(typed.joined(separator: " OR "))) AND \(compiled.program)")
             XCTAssertEqual(again.program, compiled.program, indicator.name)
             XCTAssertEqual(try rule(indicator.predicate!), compiled, indicator.name)
         }
