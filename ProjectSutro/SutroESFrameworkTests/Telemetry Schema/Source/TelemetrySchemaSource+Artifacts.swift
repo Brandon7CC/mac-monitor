@@ -203,7 +203,9 @@ extension TelemetrySchemaSource {
                        + "too_many_matches (libyara stopped the scan). The next exec of a script that was "
                        + "over_budget or busy asks again."),
             enrichment("xprotect_version", .nullable(.string),
-                       "The XProtect version whose rules scanned it, such as 5377. null when no rules were loaded."),
+                       "The XProtect version whose rules scanned it, such as 5377. null when no rules were loaded, "
+                       + "and when the file never reached them: over_budget, busy, and a too_large or unreadable "
+                       + "known before the scan was queued."),
             enrichment("rules", .array(.string),
                        "Every rule that matched, by its identifier, such as XProtect_MACOS_OSASCRIPT_BOZO. Empty when "
                        + "none did, or the file wasn't scanned."),

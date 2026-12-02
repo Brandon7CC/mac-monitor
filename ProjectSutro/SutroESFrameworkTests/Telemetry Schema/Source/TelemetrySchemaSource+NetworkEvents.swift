@@ -73,9 +73,10 @@ extension TelemetrySchemaSource {
                        absent: Absence("the process named none, and mDNSResponder resolved no name to the address "
                                        + "for it")),
             enrichment("url", .string, "A Network.framework connection's URL as the process gave it, nothing "
-                        + "redacted. With Record URL paths off it ends at the host and port. At most "
-                        + "\(FlowURL.limit) bytes. " + asked,
-                       absent: Absence("the flow isn't a Network.framework TCP or QUIC connection that named one")),
+                        + "redacted. Only an http or https URL that names a host is kept. With Record URL paths off "
+                        + "it ends at the host and port. At most \(FlowURL.limit) bytes. " + asked,
+                       absent: Absence("the flow isn't a Network.framework connection that named one, or its URL "
+                                       + "isn't http or https, or names no host")),
             enrichment("first_party_site", .string, "The site the request was made for, as the process gave it. "
                         + asked, absent: Absence("the process named none")),
             enrichment("direction", .values(FlowDirection.allCases.map(\.rawValue)),

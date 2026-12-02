@@ -45,11 +45,20 @@ struct FileScanVersion: Hashable, Sendable {
                         nanoseconds: modified.tv_nsec)
     }
 
+    /// Compare two versions by their content and change time.
+    ///
+    /// - Parameters:
+    ///   - left: A version.
+    ///   - right: Another version.
+    /// - Returns: Whether they're the same version of the same file.
     static func == (left: FileScanVersion, right: FileScanVersion) -> Bool {
         left.content == right.content
             && left.changed.tv_sec == right.changed.tv_sec && left.changed.tv_nsec == right.changed.tv_nsec
     }
 
+    /// Hash the version's content and change time.
+    ///
+    /// - Parameter hasher: The hasher to feed.
     func hash(into hasher: inout Hasher) {
         hasher.combine(content)
         hasher.combine(changed.tv_sec)

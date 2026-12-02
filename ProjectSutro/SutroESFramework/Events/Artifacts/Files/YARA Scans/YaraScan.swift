@@ -41,7 +41,9 @@ public struct YaraScan: Codable, Hashable, Sendable {
 
     /// Whether it was scanned, or why not: one of the values above.
     public var status: String
-    /// The XProtect version whose rules scanned it, such as `5377`. `nil` when no rules were loaded.
+    /// The XProtect version whose rules scanned it, such as `5377`. `nil` when no rules were loaded, and when the
+    /// file never reached them: `over_budget`, `busy`, and a `too_large` or `unreadable` known before the scan was
+    /// queued.
     public var xprotect_version: String?
     /// Every rule that matched, by its identifier, such as `XProtect_MACOS_OSASCRIPT_BOZO`.
     public var rules: [String]
@@ -68,6 +70,9 @@ public struct YaraScan: Codable, Hashable, Sendable {
     }
 
     /// Every key, `xprotect_version` too when it's `null`, as the schema has them.
+    ///
+    /// - Parameter encoder: The encoder to write to.
+    /// - Throws: What the encoder throws.
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(status, forKey: .status)

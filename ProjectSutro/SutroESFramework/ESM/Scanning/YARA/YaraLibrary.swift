@@ -76,6 +76,11 @@ final class YaraLibrary: @unchecked Sendable {
         guard let handle = dlopen(Self.frameworkPath, RTLD_NOW | RTLD_LOCAL) else {
             throw YaraUnavailable.missing("XprotectFramework can't be loaded.")
         }
+        /// - Parameters:
+        ///   - name: A function XprotectFramework exports.
+        ///   - type: The function's C type.
+        /// - Returns: The function.
+        /// - Throws: ``YaraUnavailable`` when XprotectFramework has no such function.
         func function<T>(_ name: String, as type: T.Type) throws -> T {
             guard let address = dlsym(handle, name) else {
                 throw YaraUnavailable.missing("XprotectFramework has no \(name).")

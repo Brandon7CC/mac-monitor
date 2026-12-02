@@ -30,7 +30,7 @@ final class XProtectRuleCatalogTests: XCTestCase {
 
         global rule Small { condition: filesize < 10MB }
 
-        rule XProtect_MACOS_BRACES : adware dropper
+        rule XProtect_MACOS_BRACES : first second
         {
             meta:
                 // description = "NOT.A.META"
@@ -97,7 +97,7 @@ final class XProtectRuleCatalogTests: XCTestCase {
     func testASourceIsTheRuleAsWritten() throws {
         let rules = XProtectRuleCatalog.rules(in: files, file: .xprotect)
         let braces = try XCTUnwrap(rules.first)
-        XCTAssertTrue(braces.source.hasPrefix("rule XProtect_MACOS_BRACES : adware dropper\n{\n    meta:"))
+        XCTAssertTrue(braces.source.hasPrefix("rule XProtect_MACOS_BRACES : first second\n{\n    meta:"))
         XCTAssertTrue(braces.source.hasSuffix("Macho and any of them // }\n}"), braces.source)
         XCTAssertEqual(braces.source.components(separatedBy: "\n").count, 20)
         XCTAssertEqual(rules[1].source, #"rule NoDescription { strings: $a = "plain" condition: $a }"#)
