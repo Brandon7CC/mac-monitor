@@ -101,7 +101,7 @@ final class NetworkFlowFactsTests: XCTestCase {
     /// How long a closed flow was open is its close's time less its socket's start, as Event Facts writes an age.
     func testOpenFor() throws {
         let cases: [(Int64, String)] = [(3_500_000, "0.00s"), (4_200_000_000, "4.20s"), (59_996_000_000, "59.99s"),
-                                        (240_000_000_000, "4min"), (90_000_000_000_000, "1 day")]
+                                        (240_000_000_000, "4 min"), (90_000_000_000_000, "1 day")]
         for (before, text) in cases {
             let record = SyntheticFlows.record(.closed, start: SyntheticFlows.wall - before)
             XCTAssertEqual(fact(try facts(SyntheticFlows.message(record)), "Open for")?.values, [text], "\(before)")
