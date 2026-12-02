@@ -116,12 +116,13 @@ final class StreamHarness: NSObject, NSXPCListenerDelegate {
 
 
 // MARK: - Reader
-/// `macmonitor`'s ``StreamReaderProtocol`` in a test: it keeps every event and every saved mute set change, and
-/// replies to each batch right away, or only when the test says so.
+/// `macmonitor`'s ``StreamReaderProtocol`` in a test: it keeps every event, the QoS each batch came at, and every
+/// saved mute set change, and replies to each batch right away, or only when the test says so.
 final class TestStreamReader: NSObject, StreamReaderProtocol {
     /// The events and changes received, and the replies held.
     private struct State {
         var events: [String] = []
+        var batchQoS: [DispatchQoS.QoSClass] = []
         var changes: [MuteSetChange?] = []
         var held: [() -> Void] = []
         var holds = false
@@ -132,6 +133,11 @@ final class TestStreamReader: NSObject, StreamReaderProtocol {
     /// Every event received, in order, as text.
     var events: [String] {
         state.withLockUnchecked { $0.events }
+    }
+    
+    /// The QoS each batch was received at, in order. NSXPC carries the sender's QoS to the reader.
+    var batchQoS: [DispatchQoS.QoSClass] {
+        state.withLockUnchecked { $0.batchQoS }
     }
     
     /// The saved mute set changes the stream was told about, in order: `nil` for one that didn't read.
@@ -159,14 +165,16 @@ final class TestStreamReader: NSObject, StreamReaderProtocol {
         held.forEach { $0() }
     }
     
-    /// Keep the batch's events, then reply unless replies are held.
+    /// Keep the batch's events and its QoS, then reply unless replies are held.
     ///
     /// - Parameters:
     ///   - events: The batch.
     ///   - reply: The batch's reply.
     func receive(events: [Data], reply: @escaping () -> Void) {
+        let qos = DispatchQoS.QoSClass(rawValue: qos_class_self()) ?? .unspecified
         let holding = state.withLockUnchecked { state -> Bool in
             state.events += events.map { String(decoding: $0, as: UTF8.self) }
+            state.batchQoS.append(qos)
             if state.holds { state.held.append(reply) }
             return state.holds
         }
