@@ -49,8 +49,9 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                                     Easier to read in a terminal. --pretty for short.
                   --no-mutes        Don't apply the saved mute set that Mac Monitor and macmonitor share.
                   --include-self    Show the events of macmonitor's own pipeline, such as jq's.
-                  --yara-scan       Scan each written Mach-O and script with Apple's XProtect rules, and put what
-                                    the scan found on its close as yara_scan. Needs close.
+                  --yara-scan       Scan each written Mach-O and script, and each script an exec runs, with
+                                    Apple's XProtect rules, and put what the scan found on its close or exec
+                                    as yara_scan. Needs close or exec.
                   --no-url-paths    Write a flow's URL as its scheme, host and port, without its path. A query
                                     is never written. Matters only with new_flow or flow_closed.
                   --every EVENT     Stream every EVENT, not only those Mac Monitor keeps by default. With no

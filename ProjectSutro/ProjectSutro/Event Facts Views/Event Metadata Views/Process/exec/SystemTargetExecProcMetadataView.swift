@@ -10,8 +10,9 @@ import SutroESFramework
 
 
 // MARK: - Exec event metadata
-/// What an `exec` event says: the new process image, its command line and XPC service, and how it's signed. Its
-/// environment, code signing flags and file descriptors are in the card's Details box.
+/// What an `exec` event says: the new process image, its command line and XPC service, how it's signed, and what
+/// scanning the script it runs found. Its environment, code signing flags and file descriptors are in the card's
+/// Details box.
 struct SystemTargetExecProcMetadataView: View {
     var selectedMessage: ESMessage
 
@@ -20,9 +21,24 @@ struct SystemTargetExecProcMetadataView: View {
         if let event = selectedMessage.event.exec {
             EventFactsCard(message: selectedMessage, target: event.target) {
                 processFacts(event)
+                /// What scanning the script the exec runs with Apple's XProtect rules found, when Mac Monitor scanned
+                /// it: below the facts that name the script.
+                if let scan = event.yara_scan {
+                    XProtectScanBox(scan: scan, isScript: true)
+                }
                 codeSigningFacts(event)
             }
         }
+    }
+
+    /// The script the exec runs: the one its record names, or for an applet's stub, which names none, the applet's
+    /// main.scpt its scan read. Only an applet's exec has a scan and no script.
+    ///
+    /// - Parameter event: The exec.
+    /// - Returns: The script's path, or `nil` without one.
+    private func script(_ event: ESProcessExecEvent) -> String? {
+        event.resolved_script_path
+            ?? (event.yara_scan == nil ? nil : AppletScript.path(ofBundleExecutable: event.target.executable?.path))
     }
 
     /// The new process image's name: its path's last component.
@@ -75,7 +91,7 @@ struct SystemTargetExecProcMetadataView: View {
                 }
             }
 
-            if let script = event.resolved_script_path {
+            if let script = script(event) {
                 FactRow(name: "Script", value: script, stacked: true)
             }
             if let cwdPath = event.cwd?.path, cwdPath.count > 1 {

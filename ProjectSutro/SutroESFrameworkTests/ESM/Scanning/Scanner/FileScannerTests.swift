@@ -213,10 +213,10 @@ final class FileScannerTests: XCTestCase {
     func testTheStatusSaysWhatsLoaded() throws {
         let loads = ScannerLoads()
         let partial = XProtectRules(version: "5377", sets: [:], problems: [.scripts: "XPScripts.yr didn't compile."])
-        let scanner = FileScanner(generation: .yara4, currentVersion: { "5377" }) {
+        let scanner = FileScanner(generation: .yara4, currentVersion: { "5377" }, load: {
             loads.count += 1
             return .success(partial)
-        }
+        })
         XCTAssertEqual(try awaitCallback(scanner.status), XProtectRuleStatus(state: .unloaded))
         scanner.acquire()
         XCTAssertEqual(try awaitCallback(scanner.status), XProtectRuleStatus(
@@ -224,7 +224,8 @@ final class FileScannerTests: XCTestCase {
         scanner.release()
         XCTAssertEqual(try awaitCallback(scanner.status), XProtectRuleStatus(state: .unloaded))
         XCTAssertEqual(loads.count, 1, "Asking loaded nothing.")
-        let broken = FileScanner(generation: .yara4, currentVersion: { nil }) { .failure(.missing("No rules here.")) }
+        let broken = FileScanner(generation: .yara4, currentVersion: { nil },
+                                 load: { .failure(.missing("No rules here.")) })
         broken.acquire()
         defer { broken.release() }
         XCTAssertEqual(try awaitCallback(broken.status),
@@ -247,9 +248,8 @@ final class FileScannerTests: XCTestCase {
 
     /// Rules that can't load make every scan unavailable, with the reason logged once per load.
     func testUnavailableRules() throws {
-        let scanner = FileScanner(generation: .yara4, currentVersion: { nil }) {
-            .failure(.missing("No rules here."))
-        }
+        let scanner = FileScanner(generation: .yara4, currentVersion: { nil },
+                                  load: { .failure(.missing("No rules here.")) })
         scanner.acquire()
         defer { scanner.release() }
         XCTAssertEqual(scan(scanJob(try scannedFile("main-marker")), with: scanner)?.status, YaraScan.unavailable)

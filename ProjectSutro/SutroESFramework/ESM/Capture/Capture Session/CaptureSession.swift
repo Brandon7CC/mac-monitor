@@ -76,11 +76,13 @@ public final class CaptureSession {
     let flowLane: FlowLane?
     /// Kept running until the session stops (``LineageMonitor/acquire(seeded:)``), or `nil` when it tracks none.
     private let lineage: LineageMonitor?
-    /// Scans the file lane's written files, or `nil` when the session doesn't scan.
+    /// Scans the file lane's written files and the scripts the process lane's execs run, or `nil` when the session
+    /// doesn't scan.
     let scanner: FileScanner?
-    /// Has the session acquired the scanner? Only while it scans and subscribes to closes.
+    /// Has the session acquired the scanner? Only while it scans and subscribes to closes or execs.
     var isScanning = false
-    /// Does the session scan written files, while it subscribes to closes? Only one with a scanner can.
+    /// Does the session scan written files and the scripts execs run, while it subscribes to closes or execs? Only
+    /// one with a scanner can.
     public internal(set) var scansWrittenFiles: Bool
     /// Computes the Sensor ID stamped on events.
     private let makeSensorID: () -> String
@@ -124,8 +126,8 @@ public final class CaptureSession {
     ///   - serializer: Builds each event's JSON.
     ///   - makeSensorID: Computes the Sensor ID stamped on events, now and on ``refreshSensorID()``.
     ///   - launchServices: Lets the exec lane hold app execs (``EventHold``). `nil` holds nothing.
-    ///   - scanner: Scans the written files the file lane's closes name, while the session subscribes to closes.
-    ///     `nil` scans nothing.
+    ///   - scanner: Scans the written files the file lane's closes name, and the scripts the process lane's execs
+    ///     run, while the session subscribes to closes or execs. `nil` scans nothing.
     ///   - lineage: Kept running while the session captures, so its execs and forks are stamped with their
     ///     ancestors' keys and its indicators can read an event's ancestors (``LineageMonitor``). `nil` tracks
     ///     none, as does a monitor Endpoint Security refuses a client.

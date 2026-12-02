@@ -123,8 +123,8 @@ public struct StreamOptions: Codable, Equatable, Sendable {
     /// ``FieldFilter`` wire names to apply. Missing means a 3.0.0 request: no field filters, and default events
     /// without those that are default only with one. `macmonitor` 3.1.0 and later always sends it.
     public var fieldFilters: [String]? = nil
-    /// Scan the stream's written files with Apple's XProtect rules (``YaraScan``)? `macmonitor stream --yara-scan`
-    /// sends `true`. Missing means `false`, as from a `macmonitor` before 3.3.0.
+    /// Scan the stream's written files and the scripts its execs run with Apple's XProtect rules (``YaraScan``)?
+    /// `macmonitor stream --yara-scan` sends `true`. Missing means `false`, as from a `macmonitor` before 3.3.0.
     public var scansWrittenFiles: Bool = false
     /// Keep the paths of the flows' URLs? `macmonitor stream --no-url-paths` sends `false`. Missing means `true`.
     public var recordsURLPaths: Bool = true

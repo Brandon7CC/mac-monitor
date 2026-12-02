@@ -10,12 +10,15 @@ import SutroESFramework
 
 
 // MARK: - XProtect scan
-/// What scanning a written file with Apple's XProtect rules found, as a section of its own below the file's facts,
-/// titled as Details is and drawn with the same facts: how many rules matched and how many of them XProtect only
-/// reports, a list of them (``XProtectMatchList``), and the XProtect version. A file that wasn't scanned says why.
+/// What scanning a written file, or the script an exec runs, with Apple's XProtect rules found, as a section of its
+/// own below the event's facts, titled as Details is and drawn with the same facts: how many rules matched and how
+/// many of them XProtect only reports, a list of them (``XProtectMatchList``), and the XProtect version. A file that
+/// wasn't scanned says why.
 struct XProtectScanBox: View {
     /// The scan.
     let scan: YaraScan
+    /// Is it the scan of the script an exec runs, not of a written file?
+    var isScript = false
 
     var body: some View {
         Divider()
@@ -24,7 +27,7 @@ struct XProtectScanBox: View {
             if scan.status != YaraScan.scanned {
                 FactRow {
                     Fact("Not scanned", scan.status)
-                    InfoTip(text: Self.reason(scan.status))
+                    InfoTip(text: Self.reason(scan.status, isScript: isScript))
                 }
             } else if scan.rules.isEmpty {
                 FactRow(name: "Rules matched", value: "None")
@@ -45,14 +48,19 @@ struct XProtectScanBox: View {
 
     /// Why a file wasn't scanned, in words.
     ///
-    /// - Parameter status: The scan's status.
+    /// - Parameters:
+    ///   - status: The scan's status.
+    ///   - isScript: Is it the script an exec runs?
     /// - Returns: The reason.
-    static func reason(_ status: String) -> String {
+    static func reason(_ status: String, isScript: Bool = false) -> String {
         switch status {
         case YaraScan.tooLarge: return "The file is larger than the 32 MB the scanner reads."
         case YaraScan.overBudget: return "The scanner had spent its share of the CPU."
         case YaraScan.busy: return "The scan couldn't finish within half a second, behind the files before it."
+        case YaraScan.unreadable where isScript:
+            return "The script was gone, not downloaded, or one its process couldn't read."
         case YaraScan.unreadable: return "The file was gone, not downloaded, or one its writer couldn't read."
+        case YaraScan.changed where isScript: return "The script was written again before it was read."
         case YaraScan.changed: return "The file was written again before it was read. The close of that write is "
             + "scanned."
         case YaraScan.unavailable: return "Apple's XProtect rules couldn't be loaded on this Mac."

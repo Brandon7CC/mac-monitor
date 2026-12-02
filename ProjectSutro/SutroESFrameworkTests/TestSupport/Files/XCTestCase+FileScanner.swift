@@ -58,11 +58,11 @@ extension XCTestCase {
                      loads: ScannerLoads = ScannerLoads(), gate: DispatchSemaphore? = nil) throws -> FileScanner {
         let rules = try standInRules()
         return FileScanner(maxBytes: maxBytes, idleUnload: idleUnload, budget: budget, generation: generation,
-                           currentVersion: { "5377" }) {
+                           currentVersion: { "5377" }, load: {
             gate?.wait()
             loads.count += 1
             return .success(rules)
-        }
+        })
     }
 
     /// Writes a file and returns its path and stat, as an event would carry them: the real path, since Endpoint
@@ -74,15 +74,27 @@ extension XCTestCase {
     /// - Returns: Its path and stat.
     /// - Throws: The error writing it.
     func scannedFile(_ text: String, name: String = "file") throws -> (path: String, info: stat) {
-        let url = try makeTemporaryDirectory(prefix: "FileScanner").appendingPathComponent(name)
-        try Data(text.utf8).write(to: url)
-        let path = try XCTUnwrap(realpath(url.path, nil).map { pointer in
-            defer { free(pointer) }
-            return String(cString: pointer)
-        })
-        var info = stat()
-        XCTAssertEqual(stat(path, &info), 0)
-        return (path, info)
+        let path = try temporaryFile(bytes: Array(text.utf8), named: name)
+        return (path, try fileStat(path))
+    }
+
+    /// Writes a file again with text of the same size and puts its old modification time back, as `touch -r` does,
+    /// so only its change time tells the two versions apart.
+    ///
+    /// - Parameters:
+    ///   - file: The file's path and stat.
+    ///   - text: What it holds now, as many bytes as it held.
+    /// - Returns: Its stat now.
+    /// - Throws: The error writing it.
+    func rewrite(_ file: (path: String, info: stat), with text: String) throws -> stat {
+        Thread.sleep(forTimeInterval: 0.01)
+        try Data(text.utf8).write(to: URL(fileURLWithPath: file.path))
+        var times = [timespec(tv_sec: 0, tv_nsec: Int(UTIME_OMIT)), file.info.st_mtimespec]
+        XCTAssertEqual(utimensat(AT_FDCWD, file.path, &times, 0), 0)
+        let rewritten = try fileStat(file.path)
+        XCTAssertEqual(FileScanVersion(rewritten).content, FileScanVersion(file.info).content)
+        XCTAssertNotEqual(FileScanVersion(rewritten), FileScanVersion(file.info), "The rewrite changed the ctime.")
+        return rewritten
     }
 
     /// A close's job for a file, read for the user running the test.

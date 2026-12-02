@@ -15,7 +15,7 @@ import XCTest
 /// compared with constants and with another count. A hit on a count lists the key path, `.@count` and all, with the
 /// array's size, and Event Facts marks the lines that size passes.
 final class CompiledIndicatorsCountTests: XCTestCase {
-    /// - Parameter payload: `close` or `rename`.
+    /// - Parameter payload: `close`, `rename` or `exec`.
     /// - Returns: Rules on its scan's counts, with constants and with each other, and one on the rules themselves,
     ///   which a count beside them mustn't hide.
     static func scanRules(_ payload: String) -> [String] {
@@ -31,10 +31,11 @@ final class CompiledIndicatorsCountTests: XCTestCase {
             .map { "event.\(payload) != nil AND \($0)" }
     }
 
-    /// Each rule on a close's and a rename's scan counts, in one set, hits exactly the scans `NSPredicate` matches on
-    /// their export records. Some pass and some fail on each scan, a missing scan's `nil` included.
+    /// Each rule on a close's, a rename's and an exec's scan counts, in one set, hits exactly the scans `NSPredicate`
+    /// matches on their export records. Some pass and some fail on each scan, a missing scan's `nil` included.
     func testScanCountsAreNSPredicatesOnTheRecord() throws {
-        for (type, payload) in [("ES_EVENT_TYPE_NOTIFY_CLOSE", "close"), ("ES_EVENT_TYPE_NOTIFY_RENAME", "rename")] {
+        for (type, payload) in [("ES_EVENT_TYPE_NOTIFY_CLOSE", "close"), ("ES_EVENT_TYPE_NOTIFY_RENAME", "rename"),
+                                ("ES_EVENT_TYPE_NOTIFY_EXEC", "exec")] {
             let rules = Self.scanRules(payload)
             let indicators = rules.enumerated().map { ownIndicator("Count \($0)", $1) }
             let compiled = CompiledIndicators(indicators)

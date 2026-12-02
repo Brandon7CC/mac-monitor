@@ -52,7 +52,7 @@ final class CaptureLane {
         var indicators: CompiledIndicators?
         /// The session's chains for their sequences, or `nil` for the set's own.
         var chains: SessionChains?
-        /// Scan written files, on a lane that has the scanner?
+        /// Scan written files and the scripts execs run, on a lane that has the scanner?
         var scansWrittenFiles = false
         /// Messages skipped while open but not recording.
         var skipped: UInt64 = 0
@@ -91,7 +91,7 @@ final class CaptureLane {
         let indicators: CompiledIndicators?
         /// The session's chains for their sequences.
         let chains: SessionChains?
-        /// Scan the written file its event names?
+        /// Scan the written file or the script its event names?
         let scansWrittenFiles: Bool
     }
     
@@ -129,9 +129,9 @@ final class CaptureLane {
     private let indicatorState = LaneIndicators()
     private let serializer: any EventSerializing
     private let emit: (CapturedEvent) -> Void
-    /// The exec lane's, for app execs, and the file lane's while the session scans written files.
+    /// The exec lane's, for app execs, and the file and process lanes' while the session scans.
     private let hold: EventHold?
-    /// The scanner, on the file lane of a session that scans written files.
+    /// The scanner, on the file and process lanes of a session that scans.
     private let scanner: FileScanner?
     /// Is this the exec lane, whose hold holds app execs for Launch Services whatever scanning does?
     private let isExecLane: Bool
@@ -151,8 +151,8 @@ final class CaptureLane {
     ///   - indicators: The indicators to stamp events with, in place before any message. `nil` stamps none.
     ///   - chains: The session's chains for their sequences.
     ///   - launchServices: Lets the exec lane hold app execs. `nil` holds nothing.
-    ///   - scanner: Scans the written files the file lane's closes name, which it holds for their scans, while
-    ///     ``setScansWrittenFiles(_:)`` says to. `nil` scans nothing.
+    ///   - scanner: Scans the written files the file lane's closes name and the scripts the process lane's execs run,
+    ///     which they hold for their scans, while ``setScansWrittenFiles(_:)`` says to. `nil` scans nothing.
     ///   - scansWrittenFiles: Scan from the first message, when the lane has the scanner.
     ///   - lineage: The lineage table the session keeps told. `nil` tracks none.
     ///   - snapshots: The session's ledger of the processes it has described (``ProcessSnapshot``).
@@ -171,14 +171,18 @@ final class CaptureLane {
         control = OSAllocatedUnfairLock(initialState: Control(sensorID: sensorID, indicators: indicators,
                                                               chains: chains, scansWrittenFiles: scansWrittenFiles,
                                                               fieldFilters: fieldFilters))
-        let scans = scanner != nil && EventClassTable.eventClass(of: ES_EVENT_TYPE_NOTIFY_CLOSE) == eventClass
+        let isProcessLane = EventClassTable.eventClass(of: ES_EVENT_TYPE_NOTIFY_EXEC) == eventClass
+        let scans = scanner != nil
+            && (isProcessLane || EventClassTable.eventClass(of: ES_EVENT_TYPE_NOTIFY_CLOSE) == eventClass)
         self.scanner = scans ? scanner : nil
-        isExecLane = launchServices != nil && EventClassTable.eventClass(of: ES_EVENT_TYPE_NOTIFY_EXEC) == eventClass
+        isExecLane = launchServices != nil && isProcessLane
+        let scanHolds = isProcessLane ? EventHold.execScanHolds : EventHold.defaultMaxHeld
         if let reader = launchServices, isExecLane {
             hold = EventHold(eventClass: eventClass, upgrader: LaunchedByParentUpgrader(reader: reader),
-                             lineage: lineage, emit: emit)
+                             maxScanHeld: scanHolds, lineage: lineage, emit: emit)
         } else if scans {
-            hold = EventHold(eventClass: eventClass, upgrader: nil, lineage: lineage, emit: emit)
+            hold = EventHold(eventClass: eventClass, upgrader: nil, maxScanHeld: scanHolds, lineage: lineage,
+                             emit: emit)
         } else {
             hold = nil
         }
@@ -223,10 +227,8 @@ final class CaptureLane {
                 case .json(let json):
                     let event = CapturedEvent(json: json, eventClass: eventClass)
                     if let hold { hold.submit(event) } else { emit(event) }
-                case .held(let exec, let steps):
-                    hold?.hold(exec, stampedWith: admission.indicators, chains: admission.chains, steps: steps)
-                case .scanning(let file, let steps, let ticket):
-                    hold?.hold(file, stampedWith: admission.indicators, chains: admission.chains, steps: steps,
+                case .held(let event, let steps, let ticket):
+                    hold?.hold(event, stampedWith: admission.indicators, chains: admission.chains, steps: steps,
                                scan: ticket)
                 case .stamped(let event, let steps):
                     /// Only a lane with a hold defers its steps.
@@ -289,8 +291,8 @@ final class CaptureLane {
         control.withLock { $0.isRecording = recording }
     }
     
-    /// Scan written files from the next message on, or stop. Only a lane with the scanner scans. Events already held
-    /// for their scans still leave in order.
+    /// Scan written files and scripts from the next message on, or stop. Only a lane with the scanner scans. Events
+    /// already held for their scans still leave in order.
     ///
     /// - Parameter scans: Whether to scan.
     func setScansWrittenFiles(_ scans: Bool) {

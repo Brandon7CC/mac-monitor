@@ -10,7 +10,8 @@ import OSLog
 
 
 // MARK: - The scanner
-/// Scans written files with Apple's XProtect rules for the capture sessions that scan (Security Extension context).
+/// Scans written files and the scripts execs run with Apple's XProtect rules for the capture sessions that scan
+/// (Security Extension context).
 ///
 /// Capture sessions share one (``shared``). It loads Apple's rules when the first session acquires it, from the
 /// compiled cache or compiled in a child process (``XProtectRules``), and drops them when the last releases it, so
@@ -210,6 +211,14 @@ public final class FileScanner: @unchecked Sendable {
         }
     }
 
+    /// A modified close of a file that isn't scanned forgets what an earlier version with the same content said, for
+    /// execs (``FileScanMemory/forgetContent(changedBy:)``). A close that's scanned forgets as it's submitted.
+    ///
+    /// - Parameter version: The version the close names.
+    func forgetContent(changedBy version: FileScanVersion) {
+        lock.withLock { state.remembered.forgetContent(changedBy: version) }
+    }
+
     /// The answer for a version a close asked for, for the rename that moves the file: remembered, or the queued
     /// scan's once it's done. Nothing is scanned for it.
     ///
@@ -226,13 +235,16 @@ public final class FileScanner: @unchecked Sendable {
     }
 
     /// Scan one file on the queue, charge it, remember it, and answer everyone waiting for it. A scan queued before
-    /// it that ran its rule files, or more, on its version answers it without a scan of its own.
+    /// it that ran its rule files, or more, answers it without a scan of its own, looked up as ``submit(_:answer:)``
+    /// looks: an exec's by its content, and only with a result that describes it.
     ///
     /// - Parameters:
     ///   - job: The file.
     ///   - expected: The cost it was admitted at.
     private func run(_ job: Job, expected: Double) {
-        let known = lock.withLock { state.remembered.result(for: job.version, covering: job.files) }
+        let known = lock.withLock {
+            state.remembered.result(for: job.version, covering: job.files, anyChangeTime: job.anyChangeTime)
+        }
         let start = Self.threadCPUTime()
         let (result, bytes, files) = known.map { ($0, 0, job.files) } ?? scan(job)
         let spent = Self.threadCPUTime() - start

@@ -27,6 +27,7 @@
 		281BBE7E2A391D2F009B94F8 /* OpenDirectoryGroupRemoveEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281BBE7D2A391D2F009B94F8 /* OpenDirectoryGroupRemoveEvent.swift */; };
 		281BBE812A397C41009B94F8 /* ESODGroupRemoveEvent+CoreDataClass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281BBE7F2A397C41009B94F8 /* ESODGroupRemoveEvent+CoreDataClass.swift */; };
 		2820DD01297224990053CB48 /* ProcessExecEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2820DD00297224990053CB48 /* ProcessExecEvent.swift */; };
+		ECF1B916A105D9B503DE419C /* ProcessExecEvent+Scan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 344960478829E00796C22FF7 /* ProcessExecEvent+Scan.swift */; };
 		2820DD03297224D40053CB48 /* ProcessForkEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2820DD02297224D40053CB48 /* ProcessForkEvent.swift */; };
 		2820DD05297224EC0053CB48 /* ProcessExitEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2820DD04297224EC0053CB48 /* ProcessExitEvent.swift */; };
 		2820DD07297225080053CB48 /* FileCreateEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2820DD06297225080053CB48 /* FileCreateEvent.swift */; };
@@ -359,6 +360,7 @@
 		7E5A1C000000000000000027 /* ESMessage+LaunchedByParent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C000000000000000026 /* ESMessage+LaunchedByParent.swift */; };
 		7E5A1C000000000000000030 /* LaunchServicesReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C00000000000000002F /* LaunchServicesReader.swift */; };
 		7E5A1C0000000000000F0002 /* EventHold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C0000000000000F0001 /* EventHold.swift */; };
+		99EDE1D8E0A9DC47BDE1F897 /* EventHold+Held.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64601B9104F09A73E158B814 /* EventHold+Held.swift */; };
 		3D4F00000000000000000034 /* ProcessLineage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000033 /* ProcessLineage.swift */; };
 		3D4F0000000000000000003C /* Message+AncestorKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F0000000000000000003B /* Message+AncestorKeys.swift */; };
 		3D4F0000000000000000003A /* LineageMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000039 /* LineageMonitor.swift */; };
@@ -913,6 +915,7 @@
 		281BBE7D2A391D2F009B94F8 /* OpenDirectoryGroupRemoveEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDirectoryGroupRemoveEvent.swift; sourceTree = "<group>"; };
 		281BBE7F2A397C41009B94F8 /* ESODGroupRemoveEvent+CoreDataClass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESODGroupRemoveEvent+CoreDataClass.swift"; sourceTree = "<group>"; };
 		2820DD00297224990053CB48 /* ProcessExecEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessExecEvent.swift; sourceTree = "<group>"; };
+		344960478829E00796C22FF7 /* ProcessExecEvent+Scan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessExecEvent+Scan.swift"; sourceTree = "<group>"; };
 		2820DD02297224D40053CB48 /* ProcessForkEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessForkEvent.swift; sourceTree = "<group>"; };
 		2820DD04297224EC0053CB48 /* ProcessExitEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessExitEvent.swift; sourceTree = "<group>"; };
 		2820DD06297225080053CB48 /* FileCreateEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileCreateEvent.swift; sourceTree = "<group>"; };
@@ -1243,6 +1246,7 @@
 		7E5A1C000000000000000026 /* ESMessage+LaunchedByParent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESMessage+LaunchedByParent.swift"; sourceTree = "<group>"; };
 		7E5A1C00000000000000002F /* LaunchServicesReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchServicesReader.swift; sourceTree = "<group>"; };
 		7E5A1C0000000000000F0001 /* EventHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventHold.swift; sourceTree = "<group>"; };
+		64601B9104F09A73E158B814 /* EventHold+Held.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EventHold+Held.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000033 /* ProcessLineage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLineage.swift; sourceTree = "<group>"; };
 		3D4F0000000000000000003B /* Message+AncestorKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Message+AncestorKeys.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000039 /* LineageMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineageMonitor.swift; sourceTree = "<group>"; };
@@ -1888,6 +1892,7 @@
 			isa = PBXGroup;
 			children = (
 				2820DD00297224990053CB48 /* ProcessExecEvent.swift */,
+				344960478829E00796C22FF7 /* ProcessExecEvent+Scan.swift */,
 				B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */,
 			);
 			path = exec;
@@ -3901,6 +3906,7 @@
 				F17E7E00000000000000000F /* ReadingThreadPolicy.swift */,
 				CA970000000000000000002E /* SequenceGapCounter.swift */,
 				7E5A1C0000000000000F0001 /* EventHold.swift */,
+				64601B9104F09A73E158B814 /* EventHold+Held.swift */,
 				894A3819FF8B69AB6B2DBF6D /* CaptureSession+Flows.swift */,
 				B91BA7766859D36DF320EF2C /* CaptureSession+Scanning.swift */,
 			);
@@ -5460,6 +5466,7 @@
 				CC9900000000000000000008 /* StreamingJSONEncoder+ValueSlot.swift in Sources */,
 				CA9700000000000000000019 /* MessageSerializer.swift in Sources */,
 				7E5A1C0000000000000F0002 /* EventHold.swift in Sources */,
+				99EDE1D8E0A9DC47BDE1F897 /* EventHold+Held.swift in Sources */,
 				3D4F00000000000000000034 /* ProcessLineage.swift in Sources */,
 				3D4F0000000000000000003C /* Message+AncestorKeys.swift in Sources */,
 				3D4F0000000000000000003A /* LineageMonitor.swift in Sources */,
@@ -5649,6 +5656,7 @@
 				282FEDEA295FCE3600572E22 /* ESXProtectRemediate+CoreDataClass.swift in Sources */,
 				CADD9D902E8F0680009EC919 /* Profile.swift in Sources */,
 				2820DD01297224990053CB48 /* ProcessExecEvent.swift in Sources */,
+				ECF1B916A105D9B503DE419C /* ProcessExecEvent+Scan.swift in Sources */,
 				28CEF11A2978CF00003057D2 /* ESLWUnlockEvent+CoreDataClass.swift in Sources */,
 				28FE271A29E4E0740003B1B9 /* ESEventsEnumerated.swift in Sources */,
 				28EF8F0B2D7EA45400223464 /* ESFile+CoreDataClass.swift in Sources */,

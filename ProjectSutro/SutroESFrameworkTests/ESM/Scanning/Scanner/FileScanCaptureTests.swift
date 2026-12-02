@@ -21,37 +21,15 @@ final class FileScanCaptureTests: XCTestCase {
 
     /// A scanner with the stand-in rule, loaded once a `gate` lets it.
     private func markerScanner(gate: DispatchSemaphore? = nil) throws -> FileScanner {
-        guard case .success(let library) = YaraLibrary.shared else { throw XCTSkip("No libyara here.") }
+        let library = try scannerLibrary()
         let rules = try XCTUnwrap(YaraCompiler.compile("""
         rule Marker { meta: description = "TEST.MARKER" strings: $a = "mac-monitor-scan-marker" condition: $a }
         """, with: library).rules)
         let loaded = XProtectRules(version: "5377", sets: [.xprotect: rules], problems: [:])
-        return FileScanner(generation: .yara4, currentVersion: { "5377" }) {
+        return FileScanner(generation: .yara4, currentVersion: { "5377" }, load: {
             gate?.wait()
             return .success(loaded)
-        }
-    }
-
-    /// A recording session on fake clients with Mac Monitor's serializer, scanning with `scanner`.
-    private func makeSession(_ factory: FakeEndpointSecurityClientFactory, scanner: FileScanner?,
-                             events: [es_event_type_t] = defaultEventSubscriptions,
-                             indicators: CompiledIndicators? = nil,
-                             emitted: EmittedEvents) throws -> CaptureSession {
-        var configuration = CaptureConfiguration(events: events, label: "Test")
-        configuration.indicators = indicators
-        configuration.scansWrittenFiles = scanner != nil
-        let session = try CaptureSession(configuration, clients: factory,
-                                         serializer: MessageSerializer(), sensorID: { "SENSOR" }, scanner: scanner,
-                                         emit: emitted.append)
-        session.isRecording = true
-        return session
-    }
-
-    /// A modified close of a real file, with its stat, as Endpoint Security would send it.
-    private func close(of path: String, global: UInt64, modified: Bool = true) throws -> RawMessageFixture {
-        let fixture = closeMessage(modified: modified, path: path, global: global)
-        fixture.message.pointee.event.close.target.pointee.stat = try fileStat(path)
-        return fixture
+        })
     }
 
     /// A rename of a real file to a new path, with the source's stat from before the rename.
@@ -91,17 +69,17 @@ final class FileScanCaptureTests: XCTestCase {
     func testAWrittenExecutableIsScannedInOrder() throws {
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let session = try makeSession(factory, scanner: try markerScanner(), emitted: emitted)
+        let session = try scanningSession(factory, scanner: try markerScanner(), emitted: emitted)
         defer { session.stop() }
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "tool")
         let clean = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE), named: "clean")
         let notes = try temporaryFile(bytes: Array("mac-monitor-scan-marker".utf8), named: "notes.txt")
         let file = factory.client(.file)
-        file.deliver(try close(of: tool, global: 1))
+        file.deliver(try fileClose(of: tool, global: 1))
         file.deliver(sequencedMessage(ES_EVENT_TYPE_NOTIFY_OPEN, global: 2).withOpenFile(tool))
-        file.deliver(try close(of: clean, global: 3))
-        file.deliver(try close(of: notes, global: 4))
-        file.deliver(try close(of: tool, global: 5, modified: false))
+        file.deliver(try fileClose(of: clean, global: 3))
+        file.deliver(try fileClose(of: notes, global: 4))
+        file.deliver(try fileClose(of: tool, global: 5, modified: false))
 
         let events = try fileEvents(emitted, count: 5)
         XCTAssertEqual(events.map(\.global_seq_num), [1, 2, 3, 4, 5])
@@ -119,12 +97,12 @@ final class FileScanCaptureTests: XCTestCase {
     func testARenameFollowsItsClose() throws {
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let session = try makeSession(factory, scanner: try markerScanner(), emitted: emitted)
+        let session = try scanningSession(factory, scanner: try markerScanner(), emitted: emitted)
         defer { session.stop() }
         let temporary = try temporaryFile(bytes: FileTypeSamples.machO(MH_DYLIB) + Self.marker, named: ".lib.tmp")
         let destination = (temporary as NSString).deletingLastPathComponent + "/libscanned.dylib"
         let file = factory.client(.file)
-        file.deliver(try close(of: temporary, global: 1))
+        file.deliver(try fileClose(of: temporary, global: 1))
         file.deliver(try rename(temporary, to: destination, global: 2))
         let events = try fileEvents(emitted, count: 2)
         XCTAssertEqual(scan(of: events[0])?.rules, ["Marker"])
@@ -137,10 +115,10 @@ final class FileScanCaptureTests: XCTestCase {
         let emitted = EmittedEvents()
         let gate = DispatchSemaphore(value: 0)
         defer { gate.signal() }
-        let session = try makeSession(factory, scanner: try markerScanner(gate: gate), emitted: emitted)
+        let session = try scanningSession(factory, scanner: try markerScanner(gate: gate), emitted: emitted)
         defer { session.stop() }
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "slow")
-        factory.client(.file).deliver(try close(of: tool, global: 1))
+        factory.client(.file).deliver(try fileClose(of: tool, global: 1))
         factory.client(.file).deliver(sequencedMessage(ES_EVENT_TYPE_NOTIFY_OPEN, global: 2).withOpenFile(tool))
         let start = Date()
         let events = try fileEvents(emitted, count: 2)
@@ -153,8 +131,8 @@ final class FileScanCaptureTests: XCTestCase {
     func testTheScannerFollowsTheCloseSubscription() throws {
         let factory = FakeEndpointSecurityClientFactory()
         let scanner = try markerScanner()
-        let session = try makeSession(factory, scanner: scanner, events: [ES_EVENT_TYPE_NOTIFY_OPEN],
-                                      emitted: EmittedEvents())
+        let session = try scanningSession(factory, scanner: scanner, events: [ES_EVENT_TYPE_NOTIFY_OPEN],
+                                          emitted: EmittedEvents())
         XCTAssertFalse(scanner.isInUse)
         XCTAssertTrue(session.setSubscription(ES_EVENT_TYPE_NOTIFY_CLOSE, enabled: true))
         XCTAssertTrue(scanner.isInUse)
@@ -175,12 +153,13 @@ final class FileScanCaptureTests: XCTestCase {
         XCTAssertFalse(CompiledIndicators([ownIndicator("Any close", "event.close != nil")]).readsYaraScan)
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let session = try makeSession(factory, scanner: try markerScanner(), indicators: indicators, emitted: emitted)
+        let session = try scanningSession(factory, scanner: try markerScanner(), indicators: indicators,
+                                          emitted: emitted)
         defer { session.stop() }
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "tool")
         let clean = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE), named: "clean")
-        factory.client(.file).deliver(try close(of: tool, global: 1))
-        factory.client(.file).deliver(try close(of: clean, global: 2))
+        factory.client(.file).deliver(try fileClose(of: tool, global: 1))
+        factory.client(.file).deliver(try fileClose(of: clean, global: 2))
         let events = try fileEvents(emitted, count: 2)
         XCTAssertEqual(events[0].indicators?.hits.map(\.id), [rule.id])
         XCTAssertEqual(events[0].indicators?.hits.first?.matched,
@@ -203,13 +182,15 @@ final class FileScanCaptureTests: XCTestCase {
         XCTAssertFalse(session.scansWrittenFiles)
         XCTAssertFalse(scanner.isInUse)
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "tool")
-        factory.client(.file).deliver(try close(of: tool, global: 1))
+        factory.client(.file).deliver(try fileClose(of: tool, global: 1))
         XCTAssertTrue(session.setScansWrittenFiles(true))
         XCTAssertTrue(scanner.isInUse)
-        factory.client(.file).deliver(try close(of: tool, global: 2))
+        factory.client(.file).deliver(try fileClose(of: tool, global: 2))
+        /// Its scan is done before scanning stops, or the release would leave it unavailable.
+        XCTAssertEqual(try fileEvents(emitted, count: 2).count, 2)
         XCTAssertTrue(session.setScansWrittenFiles(false))
         XCTAssertFalse(scanner.isInUse)
-        factory.client(.file).deliver(try close(of: tool, global: 3))
+        factory.client(.file).deliver(try fileClose(of: tool, global: 3))
         let events = try fileEvents(emitted, count: 3)
         XCTAssertEqual(events.map(\.global_seq_num), [1, 2, 3])
         XCTAssertEqual(events.map { scan(of: $0)?.rules }, [nil, ["Marker"], nil])
@@ -221,10 +202,10 @@ final class FileScanCaptureTests: XCTestCase {
     func testNoScannerNoScan() throws {
         let factory = FakeEndpointSecurityClientFactory()
         let emitted = EmittedEvents()
-        let session = try makeSession(factory, scanner: nil, emitted: emitted)
+        let session = try scanningSession(factory, scanner: nil, emitted: emitted)
         defer { session.stop() }
         let tool = try temporaryFile(bytes: FileTypeSamples.machO(MH_EXECUTE) + Self.marker, named: "tool")
-        factory.client(.file).deliver(try close(of: tool, global: 1))
+        factory.client(.file).deliver(try fileClose(of: tool, global: 1))
         XCTAssertNil(scan(of: try XCTUnwrap(try fileEvents(emitted, count: 1).first)))
         XCTAssertFalse(session.setScansWrittenFiles(true), "A session made without a scanner can't scan.")
     }

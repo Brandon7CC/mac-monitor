@@ -197,16 +197,20 @@ extension TelemetrySchemaSource {
                                       + "place is. Nothing is scanned for a rename itself.")])
     }
 
-    /// `yara_scan`: what scanning a written file with Apple's XProtect rules found.
+    /// `yara_scan`: what scanning a file with Apple's XProtect rules found.
     ///
-    /// - Parameter carried: Which events carry it, as sentences.
+    /// - Parameters:
+    ///   - subject: What was scanned, such as "the written file".
+    ///   - carried: Which events carry it, as sentences.
+    ///   - absent: When there's none, besides scanning being off and a record from before 3.3.0.
     /// - Returns: The key.
-    private static func yaraScan(_ carried: String) -> SchemaKey {
+    static func yaraScan(of subject: String = "the written file", _ carried: String,
+                         absentWhen absent: String = "the file isn't one that's scanned") -> SchemaKey {
         enrichment("yara_scan", .ref("yara_scan"),
-                   "What scanning the written file with Apple's XProtect rules found, on the Mac that recorded the "
+                   "What scanning \(subject) with Apple's XProtect rules found, on the Mac that recorded the "
                    + "event, when it recorded it. \(carried) Since telemetry 1.3.0.",
-                   absent: Absence("the file isn't one that's scanned, scanning was off, or the event wasn't recorded "
-                                   + "by Mac Monitor 3.3.0 or later"))
+                   absent: Absence("\(absent), scanning was off, or the event wasn't recorded by Mac Monitor 3.3.0 "
+                                   + "or later"))
     }
     
     /// A file system mounted: `es_event_mount_t`.

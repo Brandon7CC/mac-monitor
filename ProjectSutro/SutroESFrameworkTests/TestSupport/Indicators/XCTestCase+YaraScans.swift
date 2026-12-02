@@ -38,26 +38,27 @@ extension XCTestCase {
                                                 YaraMatch(identifier: "XProtect_C", name: "C", matchType: 0),
                                             ])]
 
-    /// The synthetic corpus's close and rename with each of ``countedScans``, read back from their export records.
+    /// The synthetic corpus's close, rename and exec with each of ``countedScans``, read back from their export
+    /// records.
     ///
-    /// - Returns: The closes, then the renames.
+    /// - Returns: The closes, then the renames, then the execs.
     /// - Throws: The error making up the corpus or reading a record.
     func countedScanMessages() throws -> [Message] {
-        try ["ES_EVENT_TYPE_NOTIFY_CLOSE", "ES_EVENT_TYPE_NOTIFY_RENAME"].flatMap { type in
+        try ["ES_EVENT_TYPE_NOTIFY_CLOSE", "ES_EVENT_TYPE_NOTIFY_RENAME", "ES_EVENT_TYPE_NOTIFY_EXEC"].flatMap { type in
             try Self.countedScans.map { try TraceImporter.message(from: try scannedRecord(type, scan: $0)) }
         }
     }
 
-    /// The synthetic corpus's full close or rename, with a scan or none, as Export telemetry writes its record.
+    /// The synthetic corpus's full close, rename or exec, with a scan or none, as Export telemetry writes its record.
     ///
     /// - Parameters:
-    ///   - type: Its type, `ES_EVENT_TYPE_NOTIFY_CLOSE` or `ES_EVENT_TYPE_NOTIFY_RENAME`.
+    ///   - type: Its type, `ES_EVENT_TYPE_NOTIFY_CLOSE`, `ES_EVENT_TYPE_NOTIFY_RENAME` or `ES_EVENT_TYPE_NOTIFY_EXEC`.
     ///   - scan: Its scan, or `nil` for none.
     /// - Returns: The record and a newline.
     /// - Throws: The error making up the corpus, or a failure when it has no such event.
     func scannedRecord(_ type: String, scan: YaraScan? = matchedScan) throws -> Data {
-        XCTAssertTrue(["ES_EVENT_TYPE_NOTIFY_CLOSE", "ES_EVENT_TYPE_NOTIFY_RENAME"].contains(type),
-                      "\(type) has no scan")
+        XCTAssertTrue(["ES_EVENT_TYPE_NOTIFY_CLOSE", "ES_EVENT_TYPE_NOTIFY_RENAME", "ES_EVENT_TYPE_NOTIFY_EXEC"]
+            .contains(type), "\(type) has no scan")
         var message = try XCTUnwrap(SyntheticCorpus.records().map(\.message).first { $0.es_event_type == type }, type)
         message.setYaraScan(scan)
         return ExportEncoder(model: try XCTUnwrap(ExportEncoder.model)).line(for: message)

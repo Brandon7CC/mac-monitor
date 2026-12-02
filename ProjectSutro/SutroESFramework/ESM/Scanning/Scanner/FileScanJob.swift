@@ -48,7 +48,8 @@ extension FileScanner {
             self.anyChangeTime = anyChangeTime
         }
 
-        /// All of an exec's script, read already. It's looked up ignoring its change time.
+        /// All of an exec's script, read already. It's looked up ignoring its change time. Its first line is read only
+        /// when it's scanned, so a script already scanned costs a lookup.
         ///
         /// - Parameters:
         ///   - bytes: Every byte of the file.
@@ -57,7 +58,7 @@ extension FileScanner {
         init(bytes: Data, info: stat, files: Set<XProtectRuleFile>) {
             source = .bytes(bytes)
             version = FileScanVersion(info)
-            self.files = FileScanKind.ruleFiles(files, reading: bytes)
+            self.files = files
             anyChangeTime = true
         }
 

@@ -26,7 +26,8 @@ public struct StreamPlan: Equatable {
     public let appliesSavedMutes: Bool
     /// The field filters to apply, only those on subscribed events, or `nil` for a 3.0.0 request that named none.
     public let fieldFilters: Set<FieldFilter>?
-    /// Scan the stream's written files with Apple's XProtect rules, while it subscribes to closes?
+    /// Scan the stream's written files and the scripts its execs run with Apple's XProtect rules, while it subscribes
+    /// to closes or execs?
     public var scansWrittenFiles = false
     /// Keep the paths of the stream's flows' URLs?
     public var recordsURLPaths = true

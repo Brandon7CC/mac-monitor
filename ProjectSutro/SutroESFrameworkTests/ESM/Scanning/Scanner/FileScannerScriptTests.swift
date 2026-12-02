@@ -56,43 +56,61 @@ final class FileScannerScriptTests: XCTestCase {
     }
 
     /// A close that writes the script again with its old size and modification time (touch -r) forgets the old
-    /// answer for execs, so an exec of what it wrote gets that close's result.
+    /// answer for execs, even when that close isn't scanned. Here it's busy: the window has room for one scan, and
+    /// another is queued. The exec of what it wrote is scanned, and gets a result of its own.
     func testARewriteForgetsTheOldAnswer() throws {
-        let scanner = try makeScanner()
+        let scanner = try makeScanner(budget: FileScanBudget(window: FileScanBudget.minimumCost * 1.5))
         scanner.acquire()
         defer { scanner.release() }
         let file = try scannedFile("#!/bin/sh\nmain-marker", name: "tool")
         XCTAssertEqual(scan(scanJob(file), with: scanner)?.rules, ["Main"])
-        Thread.sleep(forTimeInterval: 0.01)
-        let rewrite = "#!/bin/sh\nxxxx-marker"
-        try Data(rewrite.utf8).write(to: URL(fileURLWithPath: file.path))
-        var times = [timespec(tv_sec: 0, tv_nsec: Int(UTIME_OMIT)), file.info.st_mtimespec]
-        XCTAssertEqual(utimensat(AT_FDCWD, file.path, &times, 0), 0)
-        var rewritten = stat()
-        XCTAssertEqual(stat(file.path, &rewritten), 0)
-        XCTAssertEqual(FileScanVersion(rewritten).content, FileScanVersion(file.info).content)
-        XCTAssertEqual(scan(scanJob((file.path, rewritten)), with: scanner)?.rules, [])
-        let exec = FileScanner.Job(bytes: Data(rewrite.utf8), info: rewritten, files: [.xprotect])
-        XCTAssertEqual(scan(exec, with: scanner)?.rules, [], "The rewrite's own result")
+        let text = "#!/bin/sh\nxxxx-marker"
+        let rewritten = try rewrite(file, with: text)
+        let blocked = DispatchSemaphore(value: 0)
+        scanner.status { _ in blocked.wait() }
+        XCTAssertEqual(scanner.submit(scanJob(try scannedFile("other")), answer: { _ in }), .queued)
+        XCTAssertEqual(scanner.submit(scanJob((file.path, rewritten)), answer: { _ in XCTFail("Queued.") }),
+                       .answered(.notScanned(YaraScan.busy)))
+        blocked.signal()
+        let exec = FileScanner.Job(bytes: Data(text.utf8), info: rewritten, files: [.xprotect])
+        XCTAssertEqual(scan(exec, with: scanner)?.rules, [], "Its own result, not the old version's")
     }
 
-    /// The memory forgets a content's answer once a close names another version of it, even one never scanned, as a
-    /// busy close isn't.
-    func testTheMemoryForgetsAContentAnotherCloseRewrote() throws {
-        let file = try scannedFile("main-marker")
-        var memory = FileScanMemory(capacity: 8)
-        let first = FileScanVersion(file.info)
-        memory.remember(YaraScan(status: YaraScan.scanned, xprotectVersion: "5377"), files: [.xprotect], for: first)
-        var chmodded = file.info
-        chmodded.st_ctimespec.tv_sec += 1
-        XCTAssertNotNil(memory.result(for: FileScanVersion(chmodded), covering: [.xprotect], anyChangeTime: true))
-        XCTAssertNil(memory.result(for: FileScanVersion(chmodded), covering: [.xprotect]), "Not that version")
-        memory.forgetContent(changedBy: FileScanVersion(chmodded))
-        XCTAssertNil(memory.result(for: FileScanVersion(chmodded), covering: [.xprotect], anyChangeTime: true))
-        XCTAssertNotNil(memory.result(for: first, covering: [.xprotect]), "A close of the first still has it.")
-        memory.remember(.notScanned(YaraScan.unreadable), files: [.xprotect], for: first)
-        XCTAssertNil(memory.result(for: first, covering: [], anyChangeTime: true),
-                     "A result that doesn't describe the content never answers an exec.")
+    /// A job queued behind a scan that ran its rule files on its content is answered with that scan's result, without
+    /// a scan of its own. The osascript exec of a `#!/usr/bin/env osascript` script waits behind the env exec's, which
+    /// asked for less but ran both rule files once it read the first line. Here the osascript exec's own bytes hold no
+    /// marker, so a scan of them would match nothing.
+    func testAJobQueuedBehindAScanThatCoveredItIsntScanned() throws {
+        let gate = DispatchSemaphore(value: 0)
+        let scanner = try makeScanner(gate: gate)
+        scanner.acquire()
+        defer { scanner.release() }
+        let text = "#!/usr/bin/env osascript\nmain-marker script-marker"
+        let file = try scannedFile(text, name: "prompt")
+        let unmarked = Data(text.replacingOccurrences(of: "marker", with: "xxxxxx").utf8)
+        let answers = Recorded<YaraScan>()
+        let env = FileScanner.Job(bytes: Data(text.utf8), info: file.info, files: [.xprotect])
+        XCTAssertEqual(scanner.submit(env, answer: answers.append), .queued)
+        let osascript = FileScanner.Job(bytes: unmarked, info: file.info, files: [.xprotect, .scripts])
+        XCTAssertEqual(scanner.submit(osascript, answer: answers.append), .queued, "It asks for more than env did")
+        gate.signal()
+        XCTAssertTrue(waitUntil { answers.all.count == 2 })
+        XCTAssertEqual(answers.all.map(\.rules), [["Main", "Script"], ["Main", "Script"]])
+    }
+
+    /// A queued exec is answered only by a result that describes its script's content. A close of the same version
+    /// that its writer couldn't read says nothing of it, so the bytes the exec read are scanned.
+    func testAQueuedExecIsntAnsweredByAnUnreadableClose() throws {
+        let scanner = try makeScanner()
+        scanner.acquire()
+        defer { scanner.release() }
+        let text = "#!/bin/sh\nmain-marker"
+        let file = try scannedFile(text, name: "tool")
+        let stranger = FileReader(uid: 502, gid: 30)
+        let close = FileScanner.Job(path: file.path, info: file.info, reader: stranger, files: [.xprotect])
+        XCTAssertEqual(scan(close, with: scanner)?.status, YaraScan.unreadable)
+        let exec = FileScanner.Job(bytes: Data(text.utf8), info: file.info, files: [.xprotect])
+        XCTAssertEqual(scan(exec, with: scanner)?.rules, ["Main"])
     }
 
     /// A script Endpoint Security names that the lane couldn't read is answered from memory alone, and is unreadable
@@ -108,6 +126,7 @@ final class FileScannerScriptTests: XCTestCase {
         XCTAssertEqual(scan(scanJob(file), with: scanner)?.rules, ["Main"])
         XCTAssertEqual(scan(unread, with: scanner)?.rules, ["Main"])
     }
+
     /// A JXA script's close asks for XProtect.yara, and its first line adds XPScripts.yr, so its result answers the
     /// osascript exec that asks for both. A shell script's result ran XProtect.yara alone and doesn't answer a
     /// request for both, which is scanned.

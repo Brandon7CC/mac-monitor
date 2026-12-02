@@ -18,8 +18,8 @@ final class XProtectRuleStatusTests: XCTestCase {
         let said = [XProtectRuleStatus.State.off, .waiting, .unloaded, .loaded, .failed].map {
             XProtectRuleStatus(state: $0, version: "5377").summary(listing: "5377")
         }
-        XCTAssertEqual(said, ["scanning is off", "loads once Close events are captured", "loads when a file is scanned",
-                              "compiled and loaded", "didn't load"])
+        XCTAssertEqual(said, ["scanning is off", "loads once Close or Exec events are captured",
+                              "loads when a file is scanned", "compiled and loaded", "didn't load"])
         XCTAssertEqual(XProtectRuleStatus(state: .loaded, version: "5376").summary(listing: "5377"),
                        "XProtect 5376 compiled and loaded")
         XCTAssertEqual(XProtectRuleStatus(state: .loaded, version: "5377", problems: ["XPScripts.yr didn't compile."])

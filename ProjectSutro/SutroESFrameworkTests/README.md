@@ -89,6 +89,12 @@ Look here before writing a helper of your own, and move one here once a second t
 | `RawMessageFixture+RemoteThreadCreate.swift` | `remote_thread_create` with a thread state |
 | `XCTestCase+Capture.swift` | A capture session on fake clients (`makeSession`), reading flows from a client when given one (`flows`), messages with sequence numbers (`sequencedMessage`), a serializer a test controls (`StubSerializer`), collected output (`EmittedEvents`), `waitUntil` for a condition another thread makes true, and `awaitCallback`, which starts something that calls back and waits for its first value |
 
+### Capture
+
+| File | What it's for |
+|---|---|
+| `XCTestCase+EventHold.swift` | The process lane's hold, whose upgrader names each launcher `/path/of/<pid>` (`processHold`), an exec made an app's that launchd started, with its token (`appExec(_:pid:)`, `appToken`), and Launch Services' record of an app `appLauncher` launched (`launchRecord`) |
+
 ### Network
 
 | File | What it's for |
@@ -136,7 +142,8 @@ Look here before writing a helper of your own, and move one here once a second t
 |---|---|
 | `FileTypeSamples.swift` | The first bytes of each kind of file a file type check tells apart, made up byte by byte (`machO`, `universal`, `diskImageTrailer`, `tarHeader`), files and copies in a temporary folder whose path has no symbolic link, as Endpoint Security's paths don't (`resolvedTemporaryDirectory`, `temporaryFile(bytes:named:mode:)`, `temporaryCopy(of:named:)`), a file's `stat` as Endpoint Security gives it (`fileStat`), and this process's `FileReader` (`currentReader`) |
 | `XCTestCase+FIFO.swift` | A named pipe with no writer (`makeFIFO`), and `withoutBlocking(on:timeout:_:)`, which runs a read on another queue, fails the test if it blocks for 2 seconds, and then lets it go |
-| `XCTestCase+FileScanner.swift` | A scanner with stand-in rules for each rule file (`standInRules`, `makeScanner`), whose first load can wait for the test (`gate`) and is counted (`ScannerLoads`), a file written for it at a path with no symbolic link (`scannedFile`), a close's job for one (`scanJob`), and a job submitted and waited for (`scan(_:with:)`) |
+| `XCTestCase+FileScanner.swift` | This Mac's libyara, or the test skipped (`scannerLibrary`), a scanner with stand-in rules for each rule file (`standInRules`, `makeScanner`), whose first load can wait for the test (`gate`) and is counted (`ScannerLoads`), a file written for it at a path with no symbolic link (`scannedFile`), and written again as `touch -r` does, so only its change time differs (`rewrite(_:with:)`), a close's job for one (`scanJob`), and a job submitted and waited for (`scan(_:with:)`) |
+| `XCTestCase+ScanningSession.swift` | A recording session on fake clients that scans with the scanner it's given, with Mac Monitor's serializer unless a test gives another (`scanningSession`), and a close of a real file with its stat (`fileClose`) |
 
 ### Indicators
 
@@ -145,7 +152,7 @@ Look here before writing a helper of your own, and move one here once a second t
 | `XCTestCase+Indicators.swift` | The shipped indicators compiled once (`shippedIndicators`), one's identity by name (`shippedID`), an indicator of someone's own (`ownIndicator`), what Mac Monitor's own matching finds on an event as it stores it (`matcherHits`), and a check that verdicts are the Security Extension's, each with its indicator's name, severity and `shipped` (`assertStamped`) |
 | `ShippedIndicatorParts.swift` | The shipped indicators that are a rule on one event (`Indicator.eventDefaults`), and the programs and file types their tests try them with: `Indicator.archiveTypes`, `backupd`, `contentKeepers`, `logRotators` and `tccd` |
 | `CanonicalSpellings.swift` | One path spelled in NFC and in NFD, which Swift's `String` takes as equal and `==`, `!=` and `IN` don't, and pairs of indicators comparing an exec's target path with each (`pairs`), for the program and verdict caches keyed by a predicate's bytes |
-| `XCTestCase+YaraScans.swift` | Written files' scans: a rule on any XProtect rule a close's or rename's scan matched, which needs Mac Monitor 3.3.0 (`yaraRulePredicate`), the release after this build's engine (`laterEngine`), a scan that matched one rule (`matchedScan`, `matchedRule`), scans whose arrays differ in size (`countedScans`), the synthetic corpus's close or rename with a scan or none, as Export telemetry writes its record (`scannedRecord`), and its close and rename with each of those scans (`countedScanMessages`) |
+| `XCTestCase+YaraScans.swift` | Written files' scans: a rule on any XProtect rule a close's or rename's scan matched, which needs Mac Monitor 3.3.0 (`yaraRulePredicate`), the release after this build's engine (`laterEngine`), a scan that matched one rule (`matchedScan`, `matchedRule`), scans whose arrays differ in size (`countedScans`), the synthetic corpus's close, rename or exec with a scan or none, as Export telemetry writes its record (`scannedRecord`), and its close, rename and exec with each of those scans (`countedScanMessages`) |
 | `PredicateFuzzer.swift` | Random indicator predicates from a small grammar, the same for a seed: a type check, then comparisons of served and unserved fields joined by `AND`, `OR` and `NOT` (`rule()`), with a share of them comparing two fields (`fieldShare`) or an array's count (`countShare`) |
 | `XCTestCase+ScanBudget.swift` | The scan budget's tests: the synthetic corpus's first exec, changed (`corpusExec`), a predicate on execs compiled (`execProgram`) or as an indicator of someone's own (`execIndicator`), and one program's verdict on a fresh cache with an allowance (`verdict(_:on:limit:)`) |
 

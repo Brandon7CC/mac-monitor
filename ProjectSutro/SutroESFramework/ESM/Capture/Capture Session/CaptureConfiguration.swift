@@ -32,8 +32,9 @@ public struct CaptureConfiguration {
     /// The most open chains the session's sequences hold together (``SessionChains``): Mac Monitor's session's by
     /// default, and a quarter of it for a `macmonitor stream`, which `StreamSession` sets.
     public var chainBudget = SessionChains.sessionBudget
-    /// Scan the written files the session's closes name with Apple's XProtect rules (``FileScanner``), and put what
-    /// each scan finds on its close (``YaraScan``). Only while the session subscribes to closes. Off unless set.
+    /// Scan the written files the session's closes name, and the scripts its execs run, with Apple's XProtect rules
+    /// (``FileScanner``), and put what each scan finds on its close or exec (``YaraScan``). Only while the session
+    /// subscribes to closes or execs. Off unless set.
     public var scansWrittenFiles = false
     /// Can scanning be turned on and off while the session runs (``CaptureSession/setScansWrittenFiles(_:)``)? Mac
     /// Monitor's session can, from Settings. A stream's can't.

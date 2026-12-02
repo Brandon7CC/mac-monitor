@@ -94,9 +94,7 @@ final class MessageSerializerTests: XCTestCase {
             case .json:
                 XCTAssertFalse(holds)
             case .held:
-                XCTFail("Not an app's exec")
-            case .scanning:
-                XCTFail("Not a written file")
+                XCTFail("Not an app's exec, nor a written file")
             }
             XCTAssertEqual(indicators.openChains, holds ? 0 : 1, "Holds: \(holds)")
         }

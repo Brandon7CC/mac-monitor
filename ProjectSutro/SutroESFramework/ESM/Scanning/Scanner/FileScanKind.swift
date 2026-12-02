@@ -52,6 +52,16 @@ enum FileScanKind {
         return scriptExtensions.contains(pathExtension) ? [.xprotect] : nil
     }
 
+    /// The rule files for the script an exec runs, by its interpreter: `osascript`'s gets `XPScripts.yr` too, as
+    /// XProtect evaluates what `osascript` runs. Once the script is read, its `#!` line adds `XPScripts.yr` for
+    /// another interpreter, such as `env`, that runs `osascript` (``ruleFiles(_:reading:)``).
+    ///
+    /// - Parameter interpreter: The name of the exec's target, such as `bash`.
+    /// - Returns: The rule files.
+    static func ruleFiles(forInterpreter interpreter: String?) -> Set<XProtectRuleFile> {
+        interpreter == "osascript" ? [.xprotect, .scripts] : [.xprotect]
+    }
+
     /// The rule files for a file once its bytes are read: its type's, and `XPScripts.yr` for a `#!` script that
     /// `osascript` runs. `osascript -l JavaScript` names any JavaScript's type (``ShebangLine/fileType``), a node
     /// script's too, so only the line tells them apart.

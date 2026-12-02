@@ -75,7 +75,7 @@ struct GeneralSettingsView: View {
                 Toggle(isOn: subscriptions([YaraScan.subscriptionName])) {
                     SettingsIconLabel("Scan written files with XProtect's rules",
                                       detail: refusals[YaraScan.subscriptionName]
-                                        ?? "Mach-O files and scripts, while Close events are on.",
+                                        ?? "Mach-O files and scripts when they're written, and scripts when they run.",
                                       symbol: "xmark.shield", tint: .red)
                 }
                 .disabled(!systemExtensionManager.hasEventSubscriptions)

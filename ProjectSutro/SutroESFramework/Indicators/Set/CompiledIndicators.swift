@@ -71,8 +71,8 @@ public final class CompiledIndicators: @unchecked Sendable {
     /// Does a rule, a sequence's step or its keys read an exec's launched-by parent, which Launch Services can change
     /// after the exec is stamped (``EventHold``)?
     let readsLaunchedByParent: Bool
-    /// Does a rule, a sequence's step or its keys read a written file's scan, which can finish after its close is
-    /// stamped (``EventHold``)?
+    /// Does a rule, a sequence's step or its keys read a scan, a written file's or an exec's script's, which can
+    /// finish after its close or exec is stamped (``EventHold``)?
     let readsYaraScan: Bool
     /// Each rule's hit, in the set's order: a step's is its sequence's.
     let ruleHits: ContiguousArray<IndicatorHit>
@@ -406,8 +406,8 @@ public final class CompiledIndicators: @unchecked Sendable {
 
     /// The key path of an exec's launched-by parent, as a rule names the fields under it.
     static let launchedByParent = "event.exec.launched_by_parent."
-    /// Where a written file's scan is in a close's and a rename's record.
-    static let yaraScans = ["event.close.yara_scan.", "event.rename.yara_scan."]
+    /// Where a scan is in a close's, a rename's and an exec's record.
+    static let yaraScans = ["event.close.yara_scan.", "event.rename.yara_scan.", "event.exec.yara_scan."]
 
     /// Free the frozen programs and the index, which no lane reads once the set is gone.
     deinit {

@@ -118,6 +118,9 @@ final class CommandLineParserTests: XCTestCase {
         XCTAssertTrue(try stream("close --yara-scan").options.scansWrittenFiles)
         XCTAssertFalse(try stream("close").options.scansWrittenFiles)
         XCTAssertEqual(usageError("stream --yara-scan=on")?.hasPrefix("--yara-scan takes no value."), true)
+        let scanHelp = CommandLineCommand.stream.help.details
+        XCTAssertTrue(scanHelp.contains("each script an exec runs") && scanHelp.contains("Needs close or exec."),
+                      "--yara-scan's help covers the scripts execs run")
         XCTAssertTrue(try stream("new_flow").options.recordsURLPaths)
         XCTAssertFalse(try stream("new_flow --no-url-paths").recordsURLPaths)
         XCTAssertFalse(try stream("new_flow --no-url-paths").options.recordsURLPaths)

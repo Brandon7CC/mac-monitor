@@ -12,24 +12,32 @@ import os
 
 // MARK: - Holding events
 /// Holds a lane's events that wait for an answer before they're sent, in Endpoint Security's order: an app's exec
-/// until Launch Services says who launched it, usually within 250 ms, and a written file's close until its scan with
-/// Apple's XProtect rules is done (``FileScanner``).
+/// until Launch Services says who launched it, usually within 250 ms, a written file's close until its scan with
+/// Apple's XProtect rules is done (``FileScanner``), and an exec until the scan of the script it runs is. An app's exec
+/// that runs a script waits for both.
 ///
 /// Events behind a held one wait so the lane stays in Endpoint Security's order. An answer that takes longer than
 /// ``maxWait`` is given up, so a stuck Launch Services read or a slow scan never stops the lane: an exec leaves with
-/// the parent it has, and a close with `yara_scan` saying the scanner was busy. A line that grows past ``maxLine``
-/// behind held events gives up on the oldest the same way. An event its answer changes is stamped again with the
-/// indicators it was admitted with, when a rule or sequence reads what changed
+/// the parent it has, and a close or exec with `yara_scan` saying the scanner was busy. A line that grows past
+/// ``maxLine`` behind held events gives up on the oldest the same way. An event its answer changes is stamped again
+/// with the indicators it was admitted with, when a rule or sequence reads what changed
 /// (``CompiledIndicators/readsLaunchedByParent``, ``CompiledIndicators/readsYaraScan``), so its verdicts are the
 /// ones its record would give.
+///
+/// **Places:** Launch Services holds and scan holds have places of their own (``maxHeld``, ``maxScanHeld``), so
+/// execs held for their scripts never take the places app execs need. An event with no place for its scan leaves as
+/// busy, and one with no place for Launch Services keeps the parent it has.
 ///
 /// **Sequences:** the lane's events advance their sequences as they're sent, not as they're built
 /// (``CompiledIndicators/advance(_:steps:values:)``): a held event with the answer it leaves with, and the events
 /// behind it after it, so the steps keep Endpoint Security's order. An event that matched a step waits in line
 /// unencoded, and is encoded once it has advanced them, with the hits of the chains it completed.
 final class EventHold {
-    /// The most events held at a time.
+    /// The most events held at a time for Launch Services, and for their scans on the file lane.
     static let defaultMaxHeld = 64
+    /// The most execs the process lane holds at a time for their scripts' scans. A held exec carries its arguments,
+    /// environment and script text, up to a few MiB, so fewer are held than closes.
+    static let execScanHolds = 16
     /// The longest an event is held. Twice the upgrader's last read.
     static let defaultMaxWait: TimeInterval = 0.5
     /// The most events waiting in line behind held ones: the file lane can take thousands a second.
@@ -37,55 +45,22 @@ final class EventHold {
     static let logger = Logger(subsystem: "com.swiftlydetecting.agent.securityextension",
                                category: "EventHold")
 
-    /// An event stamped and not yet sent, whose sequence steps advance when it's sent.
-    private struct Stamped {
-        var message: Message
-        /// The set it was stamped with.
-        let indicators: CompiledIndicators?
-        /// The session's chains for the set's sequences, or `nil` for the set's own.
-        let chains: SessionChains?
-        /// The sequence steps it matched.
-        var steps: ContiguousArray<Int32>
-    }
-
-    /// An event waiting on its answer.
-    private final class Held {
-        var event: Stamped
-        var isSettled = false
-        /// Did its answer change it?
-        var isChanged = false
-        /// Does a set read what the answer changes, so the event is stamped again?
-        let reads: (CompiledIndicators) -> Bool
-        /// What giving up on the answer changes, or `nil` to send it as it is.
-        let givingUp: ((inout Message) -> Void)?
-
-        init(_ event: Stamped, reads: @escaping (CompiledIndicators) -> Bool,
-             givingUp: ((inout Message) -> Void)? = nil) {
-            self.event = event
-            self.reads = reads
-            self.givingUp = givingUp
-        }
-    }
-
-    /// An event waiting in line
-    private enum Slot {
-        case ready(CapturedEvent)
-        /// An event that matched a sequence step, not encoded yet, boxed so a slot stays small
-        indirect case stamped(Stamped)
-        case held(Held)
-    }
-
     /// Only touched under ``state``'s lock
     private struct State {
         /// Waiting events, oldest first
         var line: [Slot] = []
-        /// Events held right now
+        /// Events held for Launch Services right now
         var held = 0
+        /// Events held for their scans right now
+        var scanHeld = 0
         var isClosed = false
     }
 
     let eventClass: EventClass
+    /// The most events held at a time for Launch Services.
     let maxHeld: Int
+    /// The most events held at a time for their scans.
+    let maxScanHeld: Int
     let maxWait: TimeInterval
     let maxLine: Int
     /// Looks up app execs' launched-by parents. Only the exec lane has one.
@@ -102,18 +77,21 @@ final class EventHold {
     /// - Parameters:
     ///   - eventClass: The lane's event class.
     ///   - upgrader: Looks up each held exec, on the exec lane. `nil` on a lane that holds only scans.
-    ///   - maxHeld: The most events held at a time.
+    ///   - maxHeld: The most events held at a time for Launch Services.
+    ///   - maxScanHeld: The most events held at a time for their scans.
     ///   - maxWait: The longest an event is held.
     ///   - maxLine: The most events waiting in line behind held ones.
     ///   - lineage: The table an indicator's ancestor fields are read from as an event is stamped again.
     ///   - emit: Called in order, under the hold's lock.
     init(eventClass: EventClass, upgrader: LaunchedByParentUpgrader?, maxHeld: Int = EventHold.defaultMaxHeld,
-         maxWait: TimeInterval = EventHold.defaultMaxWait, maxLine: Int = EventHold.defaultMaxLine,
-         lineage: ProcessLineage? = nil, emit: @escaping (CapturedEvent) -> Void) {
+         maxScanHeld: Int = EventHold.defaultMaxHeld, maxWait: TimeInterval = EventHold.defaultMaxWait,
+         maxLine: Int = EventHold.defaultMaxLine, lineage: ProcessLineage? = nil,
+         emit: @escaping (CapturedEvent) -> Void) {
         values.lineage = lineage
         self.lineage = lineage
         self.eventClass = eventClass
         self.maxHeld = maxHeld
+        self.maxScanHeld = maxScanHeld
         self.maxWait = maxWait
         self.maxLine = maxLine
         self.upgrader = upgrader
@@ -123,7 +101,7 @@ final class EventHold {
     /// Should this event be held for Launch Services? Only an app's exec with a target audit token.
     ///
     /// - Parameter message: The event.
-    /// - Returns: `true` to pass it to ``hold(_:stampedWith:chains:steps:)``.
+    /// - Returns: `true` to pass it to ``hold(_:stampedWith:chains:steps:scan:)``.
     static func holds(_ message: Message) -> Bool {
         guard case .exec(let exec) = message.event, let answer = exec.launched_by_parent else { return false }
         return answer.needsLaunchServices && exec.target.audit_token != nil
@@ -155,53 +133,46 @@ final class EventHold {
         submit(Stamped(message: message, indicators: indicators, chains: chains, steps: steps))
     }
 
-    /// Hold an exec until its lookup finishes.
+    /// Hold an event until its answers come: an app's exec (``holds(_:)``) until its Launch Services lookup finishes,
+    /// on a lane with the upgrader, and a close, rename or exec until its scan is done, when it has a ticket.
     ///
     /// - Parameters:
-    ///   - message: An exec ``holds(_:)`` accepted.
-    ///   - indicators: The set it was stamped with, to stamp it again when Launch Services changes its parent, and
-    ///     to advance its sequences with as it's sent.
+    ///   - message: The event, stamped without its answers.
+    ///   - indicators: The set it was stamped with, to stamp it again when an answer changes what the set reads,
+    ///     and to advance its sequences with as it's sent.
     ///   - chains: The session's chains for the set's sequences, or `nil` for the set's own.
     ///   - steps: The sequence steps its stamp deferred.
+    ///   - ticket: Where its scan's answer comes, or `nil` when no scan is queued for it.
     func hold(_ message: Message, stampedWith indicators: CompiledIndicators? = nil, chains: SessionChains?,
-              steps: ContiguousArray<Int32> = []) {
+              steps: ContiguousArray<Int32> = [], scan ticket: FileScanTicket? = nil) {
         let event = Stamped(message: message, indicators: indicators, chains: chains, steps: steps)
-        guard let upgrader, case .exec(let exec) = message.event, let answer = exec.launched_by_parent,
-              let target = exec.target.audit_token else { return submit(event) }
-        let held = Held(event, reads: \.readsLaunchedByParent)
-        guard enqueue(held) else { return submit(event) }
-        let lineage = lineage
-        upgrader.lookUp(answer, of: target) { [weak self] better in
-            self?.settle(held, with: better.map { better in { message in
-                message.setLaunchedByParent(better)
-                lineage?.setLauncher(ProcessLineage.launcher(better), of: ProcessKey(target))
-            } })
+        var lookup: (upgrader: LaunchedByParentUpgrader, answer: LaunchedByParent, target: AuditToken)?
+        if let upgrader, Self.holds(message), case .exec(let exec) = message.event,
+           let answer = exec.launched_by_parent, let target = exec.target.audit_token {
+            lookup = (upgrader, answer, target)
         }
-        giveUp(on: held, after: maxWait)
-    }
-
-    /// Hold a written file's close or rename until its scan is done.
-    ///
-    /// - Parameters:
-    ///   - message: The close or rename, stamped without its scan.
-    ///   - indicators: The set it was stamped with, to stamp it again with its scan, and to advance its sequences
-    ///     with as it's sent.
-    ///   - chains: The session's chains for the set's sequences, or `nil` for the set's own.
-    ///   - steps: The sequence steps its stamp deferred.
-    ///   - ticket: Where the scan's answer comes.
-    func hold(_ message: Message, stampedWith indicators: CompiledIndicators?, chains: SessionChains?,
-              steps: ContiguousArray<Int32>, scan ticket: FileScanTicket) {
-        let event = Stamped(message: message, indicators: indicators, chains: chains, steps: steps)
-        let held = Held(event, reads: \.readsYaraScan) { message in
-            message.setYaraScan(.notScanned(YaraScan.busy))
+        var wanted = Set<Answer>()
+        if lookup != nil { wanted.insert(.launchServices) }
+        if ticket != nil { wanted.insert(.scan) }
+        guard !wanted.isEmpty else { return submit(event) }
+        guard let held = enqueue(event, wanting: wanted) else {
+            var unheld = event
+            if ticket != nil { Self.leaveBusy(&unheld.message) }
+            return submit(unheld, restamping: ticket == nil ? nil : { $0.readsYaraScan })
         }
-        guard enqueue(held) else {
-            var busy = event
-            busy.message.setYaraScan(.notScanned(YaraScan.busy))
-            return submit(restamped(busy, reads: \.readsYaraScan))
+        if held.places.contains(.launchServices), let lookup {
+            let lineage = lineage
+            lookup.upgrader.lookUp(lookup.answer, of: lookup.target) { [weak self] better in
+                self?.settle(held, .launchServices, with: better.map { better in { message in
+                    message.setLaunchedByParent(better)
+                    lineage?.setLauncher(ProcessLineage.launcher(better), of: ProcessKey(lookup.target))
+                } })
+            }
         }
-        ticket.whenAnswered { [weak self] scan in
-            self?.settle(held, with: { message in message.setYaraScan(scan) })
+        if held.places.contains(.scan), let ticket {
+            ticket.whenAnswered { [weak self] scan in
+                self?.settle(held, .scan, with: { message in message.setYaraScan(scan) })
+            }
         }
         giveUp(on: held, after: maxWait)
     }
@@ -217,20 +188,33 @@ final class EventHold {
         }
     }
 
-    /// Put an event in line as held, unless too many are held already.
+    /// Put an event in line as held, for the answers it has places for. A scan with no place leaves as busy.
     ///
-    /// - Parameter held: The event.
-    /// - Returns: Whether it's held. One that isn't is sent with the answer it has.
-    private func enqueue(_ held: Held) -> Bool {
-        state.withLockUnchecked { state -> Bool in
-            guard !state.isClosed, state.held < maxHeld else { return false }
-            state.held += 1
+    /// - Parameters:
+    ///   - event: The event.
+    ///   - wanted: The answers it waits for.
+    /// - Returns: The held event, or `nil` when there's no place for any of its answers. One that isn't held is sent
+    ///   with the answers it has.
+    private func enqueue(_ event: Stamped, wanting wanted: Set<Answer>) -> Held? {
+        state.withLockUnchecked { state -> Held? in
+            guard !state.isClosed else { return nil }
+            var places = Set<Answer>()
+            if wanted.contains(.launchServices), state.held < maxHeld { places.insert(.launchServices) }
+            if wanted.contains(.scan), state.scanHeld < maxScanHeld { places.insert(.scan) }
+            guard !places.isEmpty else { return nil }
+            let held = Held(event, places: places, changes: wanted)
+            if wanted.contains(.scan), !places.contains(.scan) {
+                Self.leaveBusy(&held.event.message)
+                held.isChanged = true
+            }
+            if places.contains(.launchServices) { state.held += 1 }
+            if places.contains(.scan) { state.scanHeld += 1 }
             state.line.append(.held(held))
-            return true
+            return held
         }
     }
 
-    /// Give up on an event's answer after a while. Not on the answer's own queue, which a stuck read or a long scan
+    /// Give up on an event's answers after a while. Not on an answer's own queue, which a stuck read or a long scan
     /// would block.
     ///
     /// - Parameters:
@@ -247,31 +231,40 @@ final class EventHold {
         }
     }
 
-    /// Settle an event as its wait running out does. Call under the lock.
+    /// Settle an event as its wait running out does: a scan still to come leaves as busy, and Launch Services'
+    /// parent stays as it is. Call under the lock.
     ///
     /// - Parameter held: The event.
     private func giveUp(_ held: Held) {
-        if let givingUp = held.givingUp {
-            givingUp(&held.event.message)
+        if held.awaits.contains(.scan) {
+            Self.leaveBusy(&held.event.message)
             held.isChanged = true
         }
-        held.isSettled = true
+        held.awaits.removeAll()
     }
 
-    /// Finish an event's wait and send whatever is ready. Only the first answer for an event counts.
+    /// Mark an event's scan as given up: the scanner couldn't answer in time.
+    ///
+    /// - Parameter message: The event.
+    private static func leaveBusy(_ message: inout Message) {
+        message.setYaraScan(.notScanned(YaraScan.busy))
+    }
+
+    /// Take one of an event's answers, and send whatever is ready once it has them all. Only the first of each
+    /// counts.
     ///
     /// - Parameters:
     ///   - held: The event.
-    ///   - change: What the answer changes, or `nil` to send it as it is.
-    private func settle(_ held: Held, with change: ((inout Message) -> Void)?) {
+    ///   - answer: Which answer.
+    ///   - change: What the answer changes, or `nil` to leave the event as it is.
+    private func settle(_ held: Held, _ answer: Answer, with change: ((inout Message) -> Void)?) {
         state.withLockUnchecked { state in
-            guard !state.isClosed, !held.isSettled else { return }
+            guard !state.isClosed, held.awaits.remove(answer) != nil else { return }
             if let change {
                 change(&held.event.message)
                 held.isChanged = true
             }
-            held.isSettled = true
-            release(&state)
+            if held.isSettled { release(&state) }
         }
     }
 
@@ -319,7 +312,8 @@ final class EventHold {
                 send(event)
             case .held(let held):
                 guard held.isSettled else { break walk }
-                state.held -= 1
+                if held.places.contains(.launchServices) { state.held -= 1 }
+                if held.places.contains(.scan) { state.scanHeld -= 1 }
                 send(held.isChanged ? restamped(held.event, reads: held.reads) : held.event)
             }
             sent += 1
@@ -329,10 +323,13 @@ final class EventHold {
 
     /// Send a stamped event now, or queue it behind any held events.
     ///
-    /// - Parameter event: The event.
-    private func submit(_ event: Stamped) {
+    /// - Parameters:
+    ///   - event: The event.
+    ///   - reads: When something changed it: does a set read that, so it's stamped again first?
+    private func submit(_ event: Stamped, restamping reads: ((CompiledIndicators) -> Bool)? = nil) {
         state.withLockUnchecked { state in
             guard !state.isClosed else { return }
+            let event = reads.map { restamped(event, reads: $0) } ?? event
             if state.line.isEmpty { return send(event) }
             state.line.append(.stamped(event))
             trim(&state)

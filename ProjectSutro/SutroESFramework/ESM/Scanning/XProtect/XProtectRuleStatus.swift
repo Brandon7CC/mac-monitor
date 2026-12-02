@@ -17,7 +17,7 @@ public struct XProtectRuleStatus: Codable, Equatable, Sendable {
     public enum State: String, Codable, Sendable {
         /// Scanning written files is off.
         case off
-        /// Scanning is on, and the rules load once capture subscribes to Close events.
+        /// Scanning is on, and the rules load once capture subscribes to Close or Exec events.
         case waiting
         /// Capture scans, and the rules load with the next file it scans. On macOS 13 they go after a quiet minute.
         case unloaded
@@ -43,7 +43,7 @@ public struct XProtectRuleStatus: Codable, Equatable, Sendable {
         let loaded = version.map { $0 == listed ? "" : "XProtect \($0) " } ?? ""
         switch state {
         case .off: return "scanning is off"
-        case .waiting: return "loads once Close events are captured"
+        case .waiting: return "loads once Close or Exec events are captured"
         case .unloaded: return "loads when a file is scanned"
         case .loaded: return loaded + (problems.isEmpty ? "compiled and loaded" : "partly loaded")
         case .failed: return "didn't load"

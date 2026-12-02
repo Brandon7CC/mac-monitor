@@ -75,18 +75,22 @@ final class SensorServiceScanningTests: XCTestCase {
     }
 
     /// Any Mac Monitor can ask whether the rules are loaded. They wait while capture doesn't run. While capture scans,
-    /// the scanner says what it holds, here no rules and why. They wait again without Close events. Scanning off says
-    /// so.
+    /// the scanner says what it holds, here no rules and why, with Close or Exec events. They wait again without
+    /// either. Scanning off says so.
     func testAnyoneCanAskWhetherTheRulesAreLoaded() throws {
         let harness = try makeHarness()
         let (first, second) = (harness.connect(), harness.connect())
         defer { [first, second].forEach { $0.invalidate() } }
         XCTAssertEqual(status(second), XProtectRuleStatus(state: .waiting), "No capture yet")
         XCTAssertEqual(first.handshake(recording: false), .success)
-        XCTAssertEqual(status(second), XProtectRuleStatus(state: .failed, problems: ["No rules in tests."]))
+        let failed = XProtectRuleStatus(state: .failed, problems: ["No rules in tests."])
+        XCTAssertEqual(status(second), failed)
         XCTAssertEqual(first.sensor { $0.setSubscription("ES_EVENT_TYPE_NOTIFY_CLOSE", enabled: false, reply: $1) },
                        true)
-        XCTAssertEqual(status(second), XProtectRuleStatus(state: .waiting), "No closes")
+        XCTAssertEqual(status(second), failed, "Execs are still captured")
+        XCTAssertEqual(first.sensor { $0.setSubscription("ES_EVENT_TYPE_NOTIFY_EXEC", enabled: false, reply: $1) },
+                       true)
+        XCTAssertEqual(status(second), XProtectRuleStatus(state: .waiting), "No closes or execs")
         XCTAssertEqual(setScanning(first, false), true)
         XCTAssertEqual(status(second), XProtectRuleStatus(state: .off))
     }

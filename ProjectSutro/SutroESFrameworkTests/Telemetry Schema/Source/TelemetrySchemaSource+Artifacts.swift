@@ -185,21 +185,23 @@ extension TelemetrySchemaSource {
         ])
     }
     
-    /// What scanning a written file with Apple's XProtect rules found.
+    /// What scanning a file with Apple's XProtect rules found: a written file, or the script an exec runs.
     static var yaraScan: SchemaObject {
         let statuses = [YaraScan.scanned, YaraScan.tooLarge, YaraScan.overBudget, YaraScan.busy, YaraScan.unreadable,
                         YaraScan.changed, YaraScan.unavailable, YaraScan.timedOut, YaraScan.tooManyMatches]
-        return SchemaObject("What scanning a written file with Apple's XProtect rules found. The rules are the ones the "
-                            + "recording Mac's XProtect has, run with the YARA that macOS ships, and a match is what "
-                            + "XProtect's rules say of the file. XProtect.yara applies to every file scanned, and "
-                            + "XPScripts.yr to AppleScript and JXA, as XProtect itself applies them.", [
+        return SchemaObject("What scanning a file with Apple's XProtect rules found: a written file, or the script "
+                            + "an exec runs. The rules are the ones the recording Mac's XProtect has, run with the "
+                            + "YARA that macOS ships, and a match is what XProtect's rules say of the file. "
+                            + "XProtect.yara applies to every file scanned, and XPScripts.yr to AppleScript and JXA, "
+                            + "as XProtect itself applies them.", [
             enrichment("status", .values(statuses.sorted()),
                        "scanned, or why the file wasn't: too_large (over 32 MB), over_budget (the scanner's share "
                        + "of the CPU was spent), busy (the scan couldn't finish within half a second behind the "
                        + "files before it), unreadable (gone, dataless, or not readable by the process that wrote "
-                       + "it), changed (written again before it was read, so the close of that write is scanned), "
-                       + "unavailable (Apple's rules couldn't be loaded on that Mac), timed_out or too_many_matches "
-                       + "(libyara stopped the scan)."),
+                       + "or runs it), changed (written again before it was read, so the close of that write is "
+                       + "scanned), unavailable (Apple's rules couldn't be loaded on that Mac), timed_out or "
+                       + "too_many_matches (libyara stopped the scan). The next exec of a script that was "
+                       + "over_budget or busy asks again."),
             enrichment("xprotect_version", .nullable(.string),
                        "The XProtect version whose rules scanned it, such as 5377. null when no rules were loaded."),
             enrichment("rules", .array(.string),

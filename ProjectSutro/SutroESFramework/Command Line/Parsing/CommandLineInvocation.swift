@@ -91,7 +91,7 @@ public struct StreamInvocation: Equatable {
     public var appliesSavedMutes: Bool = true
     /// Show the pipeline's own events? `--include-self`.
     public var includeSelf: Bool = false
-    /// Scan written files with Apple's XProtect rules? `--yara-scan`.
+    /// Scan written files and the scripts execs run with Apple's XProtect rules? `--yara-scan`.
     public var scansWrittenFiles: Bool = false
     /// Keep the paths of the flows' URLs? `--no-url-paths` turns it off.
     public var recordsURLPaths: Bool = true

@@ -1473,6 +1473,11 @@
         "target": {
           "x-mac-monitor-origin": "eslogger",
           "$ref": "#/$defs/process"
+        },
+        "yara_scan": {
+          "description": "What scanning the script the exec runs with Apple's XProtect rules found, on the Mac that recorded the event, when it recorded it. An exec carries it while scanning is on, for `script`, for the script an interpreter's arguments name (`resolved_script_path`), and for the Contents/Resources/Scripts/main.scpt of an AppleScript or JXA applet whose executable in Contents/MacOS it runs, whatever its name. It describes that script, not the exec's target. XPScripts.yr applies to a script osascript runs and to an applet's. Since telemetry 1.3.0. Absent when the exec runs no script Mac Monitor found, scanning was off, or the event wasn't recorded by Mac Monitor 3.3.0 or later.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "$ref": "#/$defs/yara_scan"
         }
       },
       "required": [
@@ -4836,7 +4841,7 @@
       "additionalProperties": false
     },
     "yara_scan": {
-      "description": "What scanning a written file with Apple's XProtect rules found. The rules are the ones the recording Mac's XProtect has, run with the YARA that macOS ships, and a match is what XProtect's rules say of the file. XProtect.yara applies to every file scanned, and XPScripts.yr to AppleScript and JXA, as XProtect itself applies them.",
+      "description": "What scanning a file with Apple's XProtect rules found: a written file, or the script an exec runs. The rules are the ones the recording Mac's XProtect has, run with the YARA that macOS ships, and a match is what XProtect's rules say of the file. XProtect.yara applies to every file scanned, and XPScripts.yr to AppleScript and JXA, as XProtect itself applies them.",
       "type": "object",
       "properties": {
         "names": {
@@ -4864,7 +4869,7 @@
           }
         },
         "status": {
-          "description": "scanned, or why the file wasn't: too_large (over 32 MB), over_budget (the scanner's share of the CPU was spent), busy (the scan couldn't finish within half a second behind the files before it), unreadable (gone, dataless, or not readable by the process that wrote it), changed (written again before it was read, so the close of that write is scanned), unavailable (Apple's rules couldn't be loaded on that Mac), timed_out or too_many_matches (libyara stopped the scan).",
+          "description": "scanned, or why the file wasn't: too_large (over 32 MB), over_budget (the scanner's share of the CPU was spent), busy (the scan couldn't finish within half a second behind the files before it), unreadable (gone, dataless, or not readable by the process that wrote or runs it), changed (written again before it was read, so the close of that write is scanned), unavailable (Apple's rules couldn't be loaded on that Mac), timed_out or too_many_matches (libyara stopped the scan). The next exec of a script that was over_budget or busy asks again.",
           "x-mac-monitor-origin": "mac-monitor",
           "type": "string",
           "enum": [
