@@ -27,8 +27,9 @@ let enrichmentSwitches = EnrichmentSwitchStore()
 /// The Mac's one indicator set, kept by root: Mac Monitor's capture and every `macmonitor` stream stamp each event
 /// with those it matches.
 ///
-/// Not in 3.2: looking on GitHub for a newer indicator pack (`SavedIndicatorSet+Updates.swift`). The work is done
-/// and tested, and waits for a later release. Passing the fetcher turns it on.
+/// Indicator pack updates are held back for a later release (`SavedIndicatorSet+Updates.swift`), so the set gets no
+/// fetcher and never looks on GitHub for a newer indicator pack. The work is done and tested. Passing the fetcher
+/// turns the look on.
 let savedIndicators = SavedIndicatorSet(/* fetcher: IndicatorPackFetcher() */)
 
 /// Looks up Mac Monitor's releases for Mac Monitor and `macmonitor`, and installs one for Mac Monitor.

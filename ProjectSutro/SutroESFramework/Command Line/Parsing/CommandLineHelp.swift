@@ -132,8 +132,8 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 captured, so they never show as lost.
                 """)
         case .indicators:
-            /// Not in 3.2: indicator pack updates (`SavedIndicatorSet+Updates.swift`), so the help leaves these out.
-            /// The commands are done, and wait for a later release:
+            /// Indicator pack updates are held back for a later release (`SavedIndicatorSet+Updates.swift`), so the
+            /// help leaves these out. The commands are done:
             //
             //   pack status [--json]            Show which indicator pack Mac Monitor's own indicators are, the
             //                                   update mode, and what the last look for a newer pack found. GitHub

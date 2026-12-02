@@ -52,8 +52,8 @@ struct GeneralSettingsView: View {
                 }
                 .disabled(!EndpointSecurityManager.supportsUpdates)
                 .help(EndpointSecurityManager.supportsUpdates ? "" : "Community builds don't update themselves.")
-                /// Not in 3.2: indicator pack updates (`SavedIndicatorSet+Updates.swift`). The rows are done, and
-                /// wait for a later release.
+                /// Indicator pack updates are held back for a later release (`SavedIndicatorSet+Updates.swift`), so
+                /// these finished rows are left out.
                 // IndicatorPackSettings()
             }
             Section {

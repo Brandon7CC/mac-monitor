@@ -32,10 +32,10 @@ public enum IndicatorPackMode: String, Codable, CaseIterable, Sendable {
 ///   "available": 3 }
 /// ```
 public struct IndicatorPackUpdates: Equatable {
-    /// Does this build look for newer packs? Not in 3.2: the work is done and tested, and waits for a later release
-    /// (`SavedIndicatorSet+Updates.swift`). While it's `false`, `macmonitor` has no `pack check` or `pack mode`,
-    /// `pack install` needs a file, and nothing says an update mode, a last look or a newer pack. The tests of those
-    /// turn it on.
+    /// Does this build look for newer packs? Not yet. Indicator pack updates are held back for a later release.
+    /// The work is done and tested, and `SavedIndicatorSet+Updates.swift` lists what's off and what turns it on.
+    /// While this is `false`, `macmonitor` has no `pack check` or `pack mode`, `pack install` needs a file, and
+    /// nothing says an update mode, a last look or a newer pack. The tests of those turn it on.
     public static var isAvailable = false
     /// The version this build writes and reads.
     public static let currentVersion = 1

@@ -10,9 +10,10 @@ import XCTest
 
 
 // MARK: - Pack updates held back
-/// Pins `macmonitor` while indicator pack updates wait for a later release (``IndicatorPackUpdates/isAvailable``):
-/// `pack check`, `pack mode` and `pack install` with no file aren't commands, and nothing says an update mode, a last
-/// look or a newer pack. A signed pack's file still installs, and `pack status` and `pack verify` still parse.
+/// Pins `macmonitor` while indicator pack updates are held back for a later release
+/// (``IndicatorPackUpdates/isAvailable``): `pack check`, `pack mode` and `pack install` with no file aren't commands,
+/// and nothing says an update mode, a last look or a newer pack. A signed pack's file still installs, and
+/// `pack status` and `pack verify` still parse.
 final class IndicatorPackUpdatesHeldBackTests: XCTestCase {
     /// Parse the arguments after `indicators pack`.
     ///

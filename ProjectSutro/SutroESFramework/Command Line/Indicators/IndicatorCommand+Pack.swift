@@ -181,7 +181,8 @@ extension IndicatorCommand {
     }
 
     /// What `pack status --json` writes: every key, with `null` for what there isn't. The update mode, the last look
-    /// and the newer pack are left out while pack updates wait (``IndicatorPackUpdates/isAvailable``).
+    /// and the newer pack are left out, since indicator pack updates are held back for a later release
+    /// (``IndicatorPackUpdates/isAvailable``).
     ///
     /// - Parameter pack: The status the Security Extension sent.
     /// - Returns: The object.

@@ -183,7 +183,7 @@ public struct StatusReport: Encodable, Equatable {
         try indicators.encode(self.indicators.source, forKey: Key("source"))
         try indicators.encode(self.indicators.published, forKey: Key("published"))
         try indicators.encode(self.indicators.commit, forKey: Key("commit"))
-        /// Left out while pack updates wait for a later release.
+        /// Left out while indicator pack updates are held back for a later release.
         guard IndicatorPackUpdates.isAvailable else { return }
         try indicators.encode(self.indicators.mode, forKey: Key("mode"))
         try indicators.encode(self.indicators.checked, forKey: Key("checked"))

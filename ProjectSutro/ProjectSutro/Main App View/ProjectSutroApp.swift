@@ -132,8 +132,8 @@ struct ProjectSutroApp: App {
             /// `EventView`'s `onOpenURL`) rather than a new one. With no window open, SwiftUI opens one for it.
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .updateCheckResult($updateCheck)
-            /// Not in 3.2: indicator pack updates (`SavedIndicatorSet+Updates.swift`). This is done, and waits for a
-            /// later release.
+            /// Indicator pack updates are held back for a later release (`SavedIndicatorSet+Updates.swift`), so this
+            /// finished offer is off.
             ///
             /// In the notify mode, a newer indicator pack the Security Extension found is offered once each time Mac
             /// Monitor opens, unless it was skipped.

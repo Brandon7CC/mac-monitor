@@ -28,12 +28,15 @@ import OSLog
 /// - **What's kept:** the mode, when GitHub was last asked, when the daily look last ran, and the newer pack found
 ///   (``IndicatorPackUpdates``).
 ///
-/// - Important: Not in 3.2. This is done and tested, and waits for a later release. Until then it's off where it
-///   starts, and each place says so in a comment that starts "Not in 3.2":
+/// - Important: Indicator pack updates are held back for a later release. All of this is done and tested, and it's
+///   off where it starts. Each place says so in a comment with the words "held back for a later release":
 ///   - `SecurityExtension/main.swift` makes the set without a fetcher, so it never looks.
 ///   - Settings > General leaves out ``IndicatorPackSettings``, and Mac Monitor doesn't offer a pack as it opens.
 ///   - `macmonitor help indicators` leaves out `pack check`, `pack mode` and `pack install` without a file.
-///   A signed pack's file still installs (`pack install FILE`), and `pack status` and `pack verify` work.
+///   - ``IndicatorPackUpdates/isAvailable`` is `false`, so `macmonitor` has none of those commands and shows no
+///     update mode, last look or newer pack.
+///   A signed pack's file still installs (`pack install FILE`), and `pack status` and `pack verify` work. Turning
+///   updates on means undoing all four in the same release.
 extension SavedIndicatorSet {
     /// A newer pack GitHub has.
     struct FoundPack {
