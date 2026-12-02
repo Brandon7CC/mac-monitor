@@ -86,7 +86,7 @@ Look here before writing a helper of your own, and move one here once a second t
 |---|---|
 | `RawMessageFixture.swift` | An `es_message_t` in memory, freed when the test ends: `rawMessage(version:type:)`, then `file(_:)`, `process(...)`, `token(_:)` |
 | `RawMessageFixture+ESLogger.swift` | The same from an eslogger record, so capture tests run on real shapes: `capture(eslogger:fill:)` |
-| `RawMessageFixture+Lineage.swift` | Execs and forks with parents, responsible processes and launchd jobs (`esloggerExec`, `esloggerExecEvent`), the launched-by parents tests expect (`LaunchedByParent.appJob`, `.shell`), and a `path` that fails the test if it's read (`noPaths`) |
+| `RawMessageFixture+Lineage.swift` | Execs and forks with parents, responsible processes and launchd jobs (`esloggerExec`, `esloggerExecEvent`), the launched-by parents tests expect (`LaunchedByParent.appJob`, `.shell`), and a `path` that fails the test if it's read (`noPaths`). Also what the Security Extension sends for a capture, snapshots included (`captureWithSnapshots`, `captureOfAnExecByARunningProcess`) |
 | `RawMessageFixture+FileEvents.swift` | Opens, closes, creates and mmaps of real paths, for the capture benchmarks |
 | `RawMessageFixture+RemoteThreadCreate.swift` | `remote_thread_create` with a thread state |
 | `XCTestCase+Capture.swift` | A capture session on fake clients (`makeSession`), reading flows from a client when given one (`flows`), messages with sequence numbers (`sequencedMessage`), a serializer a test controls (`StubSerializer`), collected output (`EmittedEvents`), `waitUntil` for a condition another thread makes true, and `awaitCallback`, which starts something that calls back and waits for its first value |

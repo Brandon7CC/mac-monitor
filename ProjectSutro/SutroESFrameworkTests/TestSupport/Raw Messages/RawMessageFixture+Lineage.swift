@@ -308,4 +308,25 @@ extension XCTestCase {
             return snapshots.take() + [try wire(event)]
         }
     }
+
+    /// What the Security Extension sends when a process that was running before the capture execs: sshd (50.1)
+    /// had started bash (400.1) with `bash ./install.sh`, which execs `/usr/bin/curl` (400.2). The capture has no
+    /// fork or exec of 400.1, so the exec owes its snapshot too.
+    ///
+    /// - Returns: The wire lines, in order: the snapshots of 50.1 and 400.1, then the exec.
+    /// - Throws: If a fixture can't be read.
+    func captureOfAnExecByARunningProcess() throws -> [Data] {
+        let lineage = ProcessLineage()
+        lineage.seed([(ProcessProgram(key: ProcessKey(pid: 50, pidversion: 1), path: "/usr/sbin/sshd"), 1),
+                      (ProcessProgram(key: ProcessKey(pid: 400, pidversion: 1), path: "/bin/bash",
+                                      commandLine: "bash ./install.sh"), 50)])
+        let bash = try esloggerProcess(pid: 400, pidversion: 1, path: "/bin/bash", parent: (50, 1))
+        var exec = try execMessage(by: bash, of: try esloggerProcess(pid: 400, pidversion: 2, path: "/usr/bin/curl",
+                                                                     parent: (50, 1)))
+        lineage.note(exec, at: 0)
+        let ancestors = exec.stampAncestorKeys(from: lineage)
+        let snapshots = LaneSnapshots(ledger: SnapshotLedger())
+        snapshots.describe(exec, naming: ancestors, from: lineage)
+        return snapshots.take() + [try wire(exec)]
+    }
 }

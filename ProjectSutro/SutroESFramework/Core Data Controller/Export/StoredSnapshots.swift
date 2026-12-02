@@ -61,8 +61,10 @@ extension StreamSnapshots.Naming {
     ///   keys.
     init?(_ message: ESMessage) {
         let created: ESProcess, commandLine: String?, named: [String]?
+        var caller: ProcessKey?
         if let exec = message.event.exec {
             (created, commandLine, named) = (exec.target, exec.command_line, exec.ancestor_keys)
+            caller = message.process.audit_token.map { ProcessKey(pid: $0.pid, pidversion: $0.pidversion) }
         } else if let fork = message.event.fork {
             (created, commandLine, named) = (fork.child, nil, fork.ancestor_keys)
         } else {
@@ -75,7 +77,7 @@ extension StreamSnapshots.Naming {
                                      path: created.executable?.path, commandLine: commandLine,
                                      signingID: created.signing_id, teamID: created.team_id,
                                      codesigningType: created.codesigning_type)
-        self.init(creating: program, naming: named, sensorID: message.sensor_id,
+        self.init(creating: program, naming: named, from: caller, sensorID: message.sensor_id,
                   bootSession: message.boot_session_uuid)
     }
 }

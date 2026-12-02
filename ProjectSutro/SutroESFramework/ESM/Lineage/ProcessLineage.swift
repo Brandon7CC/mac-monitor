@@ -54,6 +54,8 @@ public final class ProcessLineage: @unchecked Sendable {
         var launcher: ProcessKey?
         /// Did a lookup wait to be told of it and give up? Then no lookup waits for it again.
         var gaveUp = false
+        /// Is its program its parent's, taken at the fork? `false` for one an exec, a snapshot or the system gave.
+        var isInherited = false
         /// The audit token it was told of: an exec's target's, a fork's child's, or a seeded process's. A flow's
         /// record takes it when the process was gone before its socket was read (``program(_:toldUpTo:)``).
         var token: audit_token_t?
@@ -177,7 +179,9 @@ public final class ProcessLineage: @unchecked Sendable {
             let parent = node(parent)
             var program = parent.program
             program.key = child
-            keep(filling(program, parent: parent), launchedBy: launcher, token: token)
+            let node = filling(program, parent: parent)
+            node.isInherited = true
+            keep(node, launchedBy: launcher, token: token)
         }
     }
 
@@ -248,6 +252,16 @@ public final class ProcessLineage: @unchecked Sendable {
     /// - Returns: The program, or `nil` when the table has nothing under the key.
     public func program(_ key: ProcessKey) -> ProcessProgram? {
         lock.withLock { nodes[key]?.program }
+    }
+
+    /// A program the table knows that no fork gave its process: one that was running before the table was told of
+    /// anything, or that an exec started.
+    ///
+    /// - Parameter key: The program's key.
+    /// - Returns: The program, or `nil` when the table doesn't know it, or knows it as its parent's, taken at the
+    ///   fork.
+    func ownProgram(_ key: ProcessKey) -> ProcessProgram? {
+        lock.withLock { nodes[key].flatMap { $0.program.isKnown && !$0.isInherited ? $0.program : nil } }
     }
 
     /// A process's ancestors, nearest first: its parent, its parent's parent, and so on up to the first below

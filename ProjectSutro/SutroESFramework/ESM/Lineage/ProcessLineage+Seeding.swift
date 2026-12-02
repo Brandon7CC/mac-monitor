@@ -32,6 +32,7 @@ extension ProcessLineage {
                 if let known = nodes[program.key] {
                     guard !known.program.isKnown else { continue }
                     known.program = program
+                    known.isInherited = false
                     if let token { known.token = token }
                     seeded.append((known, parent))
                 } else if (newest[program.key.pid]?.program.key.pidversion ?? -1) < program.key.pidversion {

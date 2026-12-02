@@ -153,6 +153,20 @@ final class IndicatorReplayLineageTests: XCTestCase {
                        [10, 12])
     }
 
+    /// An exec whose caller ran before the capture, with nothing else of it in the trace, replays its
+    /// `lineage.process.command_line` as the capture read it: the Security Extension sends the caller's snapshot, and
+    /// the stream writes it ahead of the exec.
+    func testAnExecReplaysTheCommandLineOfTheProgramThatCalledIt() throws {
+        let scope = PipelineScope(ancestry: [PipelineAncestor(pid: .max, groupID: 0, path: "/x/macmonitor")],
+                                  includeSelf: false)
+        let stream = StreamPipeline(formatter: .jsonl([ExportEncoder(model: eventModel)]), scope: scope,
+                                    forTerminal: false, filter: StreamFilter())
+        let output = stream.process(try captureOfAnExecByARunningProcess())
+        let url = try temporaryFile(containing: String(decoding: output, as: UTF8.self), named: "caller.jsonl")
+        let rule = #"event.exec != nil AND lineage.process.command_line == "bash ./install.sh""#
+        XCTAssertEqual(try matches(rule, in: url).lines, [3])
+    }
+
     /// A stream of one event type that creates no process still replays: the record's own process and its
     /// ancestors are in the trace as snapshots. A fixture's snapshots have no Sensor ID, and read the same.
     func testAnEventThatCreatesNoProcessReplaysFromSnapshots() throws {

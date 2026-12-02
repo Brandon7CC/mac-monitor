@@ -89,6 +89,14 @@ struct SnapshotTable {
         return record
     }
 
+    /// Take the snapshot of a process that was sent out of the table, leaving one that was made.
+    ///
+    /// - Parameter key: The process.
+    /// - Returns: The snapshot, or `nil` when none was sent.
+    mutating func takeSent(_ key: ProcessKey) -> ProcessSnapshotRecord? {
+        sent.removeValue(forKey: key)
+    }
+
     /// Forget a process's snapshot: a record describes it.
     ///
     /// - Parameter key: The process.
