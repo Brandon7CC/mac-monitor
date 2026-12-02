@@ -10,7 +10,7 @@ import SutroESFramework
 
 
 // MARK: - Settings > XProtect Rules
-/// Settings > XProtect Rules: the YARA rules Mac Monitor scans written files with, from the XProtect bundle the
+/// Settings > XProtect Rules: the YARA rules Mac Monitor scans files and scripts with, from the XProtect bundle the
 /// Security Extension scans with. A sortable table lists them, filtered by rule file or report-only and searched by
 /// name, identifier or UUID. Selecting a rule shows it in the inspector beside the table, with its source. The
 /// header says whether the Security Extension has the rules compiled and loaded, and a rule file that didn't load

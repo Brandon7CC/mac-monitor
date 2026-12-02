@@ -70,7 +70,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
                                     "applescript", "script", "marks"])
         case .xprotectRules:
             return Facts(title: "XProtect Rules",
-                         summary: "The YARA rules Mac Monitor scans written files with, from this Mac's XProtect.",
+                         summary: "The YARA rules Mac Monitor scans files and scripts with, from this Mac's XProtect.",
                          symbol: "hand.raised.fill", tint: .indigo,
                          keywords: ["xprotect", "yara", "rules", "scan", "report only", "hunting"])
         case .commandLine:
