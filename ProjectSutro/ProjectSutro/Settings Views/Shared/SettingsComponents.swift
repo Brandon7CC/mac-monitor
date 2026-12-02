@@ -199,7 +199,7 @@ struct SettingsSearchField: View {
 
 
 /// A form row's small colored tile, as System Settings starts its rows: a white symbol on a color. A section's header
-/// draws a larger one.
+/// draws a larger one. A Mac without the symbol, such as an indicator's, draws its stand-in.
 struct SettingsRowIcon: View {
     let symbol: String
     let tint: Color
@@ -216,7 +216,7 @@ struct SettingsRowIcon: View {
     }
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(systemName: SymbolStandIn.drawn(for: symbol))
             .font(.system(size: size * 0.52, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)

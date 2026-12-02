@@ -700,6 +700,8 @@
 		18D85F994A4F274CC212549B /* FileScanTicket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C5017F01B7F17CDA0B0E24E /* FileScanTicket.swift */; };
 		B75867850B89C517E09AE69C /* Message+YaraScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75775C82A135DCF2A6BF3E04 /* Message+YaraScan.swift */; };
 		1ABD20BEBB888D9A09B1DD8B /* XProtectScanBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABD3C2DA66DBF7970F9A2038 /* XProtectScanBox.swift */; };
+		4BE2E2FC13587DAED48DA933 /* SymbolStandIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B335A62A59AF8C029C0E07 /* SymbolStandIn.swift */; };
+		0BB38F0CE294B2E7B495DC4F /* SymbolStandIn+Drawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCBE6DFEBFF693602E9219D /* SymbolStandIn+Drawing.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1518,6 +1520,8 @@
 		2C5017F01B7F17CDA0B0E24E /* FileScanTicket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileScanTicket.swift; sourceTree = "<group>"; };
 		75775C82A135DCF2A6BF3E04 /* Message+YaraScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Message+YaraScan.swift"; sourceTree = "<group>"; };
 		ABD3C2DA66DBF7970F9A2038 /* XProtectScanBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectScanBox.swift; sourceTree = "<group>"; };
+		83B335A62A59AF8C029C0E07 /* SymbolStandIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolStandIn.swift; sourceTree = "<group>"; };
+		ACCBE6DFEBFF693602E9219D /* SymbolStandIn+Drawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SymbolStandIn+Drawing.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -3246,6 +3250,7 @@
 				288AB397291DBFF400D221AD /* ESTranslation.swift */,
 				28FE271929E4E0740003B1B9 /* ESEventsEnumerated.swift */,
 				2885A33929EF99CE001C0420 /* TargetPathEvents.swift */,
+				83B335A62A59AF8C029C0E07 /* SymbolStandIn.swift */,
 			);
 			path = "ES Translation";
 			sourceTree = "<group>";
@@ -3413,6 +3418,7 @@
 			children = (
 				5A1F00000000000000000001 /* String+CapitalizedFirst.swift */,
 				4D4D00000000000000000078 /* NSColor+Appearance.swift */,
+				ACCBE6DFEBFF693602E9219D /* SymbolStandIn+Drawing.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -4952,6 +4958,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4BE2E2FC13587DAED48DA933 /* SymbolStandIn.swift in Sources */,
 				B75867850B89C517E09AE69C /* Message+YaraScan.swift in Sources */,
 				18D85F994A4F274CC212549B /* FileScanTicket.swift in Sources */,
 				AFC3A41911D68CC19C12335D /* FileScanKind.swift in Sources */,
@@ -5454,6 +5461,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0BB38F0CE294B2E7B495DC4F /* SymbolStandIn+Drawing.swift in Sources */,
 				1ABD20BEBB888D9A09B1DD8B /* XProtectScanBox.swift in Sources */,
 				4D4D00000000000000000077 /* IndicatorsPopover.swift in Sources */,
 				4D4D00000000000000000073 /* IndicatorPredicateSection.swift in Sources */,
