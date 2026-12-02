@@ -141,7 +141,8 @@ final class CommandLineStreamFlowTests: XCTestCase {
         let warning = "macmonitor: network flows can't be streamed: this Security Extension doesn't know them"
         XCTAssertTrue(waitUntil { run.diagnostics.all.contains(warning) }, "\(run.diagnostics.all)")
         let banner = "macmonitor: streaming \(supportedEvents.count) events"
-        XCTAssertTrue(run.diagnostics.all.contains { $0.hasPrefix(banner) }, "The rest: \(run.diagnostics.all)")
+        XCTAssertTrue(waitUntil { run.diagnostics.all.contains { $0.hasPrefix(banner) } },
+                      "The rest: \(run.diagnostics.all)")
         XCTAssertTrue(run.reported.isEmpty, "It's streaming")
         stop(run)
         guard case .stopped? = run.reported.first else { return XCTFail("\(run.reported)") }
