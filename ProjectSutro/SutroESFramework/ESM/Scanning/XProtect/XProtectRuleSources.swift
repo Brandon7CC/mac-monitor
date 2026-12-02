@@ -15,7 +15,7 @@ import CryptoKit
 /// XProtect evaluates them apart: `XProtect.yara` for files it assesses, and `XPScripts.yr` for what `osascript` runs
 /// (assessment class 4). Mac Monitor keeps the same split. Each file compiles into a rule set of its own, as the two
 /// share a rule identifier (`OSACompiledJXA`).
-enum XProtectRuleFile: String, CaseIterable, Sendable {
+public enum XProtectRuleFile: String, CaseIterable, Sendable {
     /// The rules for Mach-O files and the other files XProtect assesses.
     case xprotect = "XProtect.yara"
     /// The rules for AppleScript and JavaScript for Automation that `osascript` runs.

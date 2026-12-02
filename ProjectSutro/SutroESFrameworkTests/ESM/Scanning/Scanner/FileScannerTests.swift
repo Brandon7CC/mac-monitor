@@ -272,6 +272,44 @@ final class FileScannerTests: XCTestCase {
         XCTAssertEqual(loads.count, 2)
     }
 
+    /// The status says what's loaded now. Asking loads nothing. Before a session acquires the rules none are loaded.
+    /// Once they're loaded, it says why a rule file didn't load. After the last release none are loaded again. Rules
+    /// that can't load say why.
+    func testTheStatusSaysWhatsLoaded() throws {
+        let loads = Loads()
+        let partial = XProtectRules(version: "5377", sets: [:], problems: [.scripts: "XPScripts.yr didn't compile."])
+        let scanner = FileScanner(generation: .yara4, currentVersion: { "5377" }) {
+            loads.count += 1
+            return .success(partial)
+        }
+        XCTAssertEqual(try awaitCallback(scanner.status), XProtectRuleStatus(state: .unloaded))
+        scanner.acquire()
+        XCTAssertEqual(try awaitCallback(scanner.status), XProtectRuleStatus(
+            state: .loaded, version: "5377", problems: ["XPScripts.yr didn't compile."]))
+        scanner.release()
+        XCTAssertEqual(try awaitCallback(scanner.status), XProtectRuleStatus(state: .unloaded))
+        XCTAssertEqual(loads.count, 1, "Asking loaded nothing.")
+        let broken = FileScanner(generation: .yara4, currentVersion: { nil }) { .failure(.missing("No rules here.")) }
+        broken.acquire()
+        defer { broken.release() }
+        XCTAssertEqual(try awaitCallback(broken.status),
+                       XProtectRuleStatus(state: .failed, problems: ["No rules here."]))
+    }
+
+    /// Asking doesn't load rules dropped after a quiet minute (YARA 3) while a session still holds the scanner.
+    func testAskingLeavesIdleRulesUnloaded() throws {
+        let loads = Loads()
+        let scanner = try makeScanner(generation: .yara3, idleUnload: 0.05, loads: loads)
+        scanner.acquire()
+        defer { scanner.release() }
+        XCTAssertEqual(scan(job(try write("main-marker")), with: scanner)?.rules, ["Main"])
+        Thread.sleep(forTimeInterval: 0.2)
+        scanner.drain()
+        XCTAssertEqual(try awaitCallback(scanner.status), XProtectRuleStatus(state: .unloaded))
+        XCTAssertFalse(scanner.hasRulesLoaded)
+        XCTAssertEqual(loads.count, 1, "Asking loaded nothing.")
+    }
+
     /// Rules that can't load make every scan unavailable, with the reason logged once per load.
     func testUnavailableRules() throws {
         let scanner = FileScanner(generation: .yara4, currentVersion: { nil }) {

@@ -170,7 +170,14 @@ extension ReadOnlyTextView.Language {
                                         + "use require package last next redo die print open close eval undef "
                                         + "defined exists delete and or not")), (.number, number)],
             .xml: [(.comment, #"<!--[\s\S]*?-->"#), (.key, #"<[?!/]?[\w:.-]+|\??/?>"#), (.string, #""[^"]*""#),
-                   (.variable, #"\b[\w:-]+(?==)"#)]
+                   (.variable, #"\b[\w:-]+(?==)"#)],
+            /// Hex strings are bytes, so they take numbers' color. A regex takes strings'.
+            .yara: [(.comment, #"//.*|/\*[\s\S]*?\*/"#), (.string, #""(?:[^"\\\n]|\\.)*""#),
+                    (.number, #"(?<==)\s*\{[^}]*\}"#), (.string, #"/(?:[^/\\\n]|\\.)+/[is]*"#),
+                    (.variable, #"\$\w*\*?|[#@!]\w+"#),
+                    (.keyword, keywords("rule private global import meta strings condition and or not any all of "
+                                        + "them at in for filesize entrypoint true false ascii wide nocase fullword "
+                                        + "xor base64")), (.number, #"\b(?:0[xX][0-9A-Fa-f]+|\d+(?:KB|MB)?)\b"#)]
         ]
     }()
 }

@@ -20,7 +20,7 @@ struct ReadOnlyTextView: NSViewRepresentable {
     /// What the text is, for its colors, named as the status bar names it.
     enum Language: String {
         case plain = "Plain Text", json = "JSON", shell = "Shell", python = "Python", javascript = "JavaScript"
-        case applescript = "AppleScript", ruby = "Ruby", perl = "Perl", xml = "XML"
+        case applescript = "AppleScript", ruby = "Ruby", perl = "Perl", xml = "XML", yara = "YARA"
     }
 
     /// The text shown.

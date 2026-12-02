@@ -311,6 +311,21 @@ public final class FileScanner: @unchecked Sendable {
         }
     }
 
+    /// Whether the rules are loaded now, for Settings. Nothing is loaded to answer.
+    ///
+    /// - Parameter answer: Called on the scan queue, once the scans queued before it are done.
+    func status(_ answer: @escaping (XProtectRuleStatus) -> Void) {
+        queue.async { [self] in
+            switch rules {
+            case .success(let loaded)?:
+                answer(XProtectRuleStatus(state: .loaded, version: loaded.version,
+                                          problems: loaded.problems.values.sorted()))
+            case .failure(let reason)?: answer(XProtectRuleStatus(state: .failed, problems: [reason.description]))
+            case nil: answer(XProtectRuleStatus(state: .unloaded))
+            }
+        }
+    }
+
     /// Wait for everything queued so far, such as before a test reads what happened.
     func drain() {
         queue.sync {}

@@ -12,8 +12,8 @@ import SutroESFramework
 // MARK: - XProtect scan
 /// What scanning a written file with Apple's XProtect rules found, as a section of its own below the file's facts,
 /// titled as Details is and drawn with the same facts: each rule that matched by XProtect's name beside its
-/// identifier, as File type shows a Mach-O's type, Apple's report-only rules marked, and the XProtect version. A file
-/// that wasn't scanned says why.
+/// identifier, as File type shows a Mach-O's type, Apple's report-only rules marked, an arrow that shows the rule in
+/// Settings > XProtect Rules, and the XProtect version. A file that wasn't scanned says why.
 struct XProtectScanBox: View {
     /// The scan.
     let scan: YaraScan
@@ -40,8 +40,8 @@ struct XProtectScanBox: View {
         }
     }
 
-    /// One rule that matched: XProtect's name for it, its identifier beside it when the two differ, and a mark on a
-    /// rule XProtect only reports.
+    /// One rule that matched: XProtect's name for it, its identifier beside it when the two differ, a mark on a
+    /// rule XProtect only reports, and an arrow that shows the rule in Settings.
     ///
     /// - Parameters:
     ///   - identifier: The rule's identifier.
@@ -54,10 +54,9 @@ struct XProtectScanBox: View {
                 FactValue(identifier)
             }
             if scan.report_only.contains(identifier) {
-                CalloutBadge(text: "Report only", color: .purple,
-                             help: "XProtect only reports this rule and never acts on it (match_type = 4), as for "
-                                + "Apple's hunting rules.")
+                CalloutBadge.reportOnly
             }
+            ShowRuleButton(identifier: identifier, name: name)
         }
     }
 
@@ -78,5 +77,32 @@ struct XProtectScanBox: View {
         case YaraScan.tooManyMatches: return "So many strings matched that the scan stopped."
         default: return "The scan says \(status)."
         }
+    }
+}
+
+
+// MARK: - Show a rule
+/// The arrow after a rule that matched: it asks Settings > XProtect Rules to show the rule
+/// (``XProtectRuleReveal``), then opens the Settings window, or brings it to the front when it's open.
+struct ShowRuleButton: View {
+    /// The rule's identifier.
+    let identifier: String
+    /// XProtect's name for it.
+    let name: String
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button {
+            XProtectRuleReveal.shared.identifier = identifier
+            openWindow(id: ProjectSutroApp.settingsWindow)
+        } label: {
+            Image(systemName: "arrow.up.right.circle.fill")
+                .imageScale(.large)
+                .foregroundStyle(Color.accentColor)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Show in Settings")
+        .accessibilityLabel("Show \(name) in Settings")
     }
 }

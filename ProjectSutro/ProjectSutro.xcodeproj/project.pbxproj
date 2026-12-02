@@ -762,6 +762,10 @@
 		9626C9C5D1867CF0CDC15480 /* ESProcess+Unread.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6606A12B9659F77421B37CB /* ESProcess+Unread.swift */; };
 		D1C5E92B27A8D3263EBC4433 /* EventChartLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 500C5264397530AED2F52614 /* EventChartLabels.swift */; };
 		C58C39288539F9AADE157C11 /* EnrichmentSwitchStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C8888B9D5405FC4EF51220 /* EnrichmentSwitchStore.swift */; };
+		9CFBFA3821DBB7AC99BEC123 /* XProtectRuleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A30D84048C269AD9A16C691 /* XProtectRuleCatalog.swift */; };
+		59094FEAC438BCFEEFCBDCC9 /* XProtectRuleStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52493317BEEFEE5AA9EFC50 /* XProtectRuleStatus.swift */; };
+		788F99D11E27780CE2BAF1C9 /* XProtectRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8FC8688F5EB93E399C4179 /* XProtectRulesSettingsView.swift */; };
+		24335986185A20D17D721A1D /* XProtectRuleInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1642,6 +1646,10 @@
 		B6606A12B9659F77421B37CB /* ESProcess+Unread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESProcess+Unread.swift"; sourceTree = "<group>"; };
 		500C5264397530AED2F52614 /* EventChartLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventChartLabels.swift; sourceTree = "<group>"; };
 		40C8888B9D5405FC4EF51220 /* EnrichmentSwitchStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrichmentSwitchStore.swift; sourceTree = "<group>"; };
+		5A30D84048C269AD9A16C691 /* XProtectRuleCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRuleCatalog.swift; sourceTree = "<group>"; };
+		A52493317BEEFEE5AA9EFC50 /* XProtectRuleStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRuleStatus.swift; sourceTree = "<group>"; };
+		EA8FC8688F5EB93E399C4179 /* XProtectRulesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRulesSettingsView.swift; sourceTree = "<group>"; };
+		F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRuleInspector.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -3283,6 +3291,7 @@
 				0D0D0D00000000000000F004 /* Telemetry Schema */,
 				0D0D0D00000000000000F005 /* Context Menus */,
 				0D0D0D00000000000000F006 /* System Details */,
+				CBDEE7363230EDC412F5B4E5 /* XProtect Rules */,
 			);
 			path = "Settings Views";
 			sourceTree = "<group>";
@@ -4850,6 +4859,8 @@
 				483DF633017E8788F0326ABF /* XProtectRuleCompiler+Spawning.swift */,
 				862FFD65630C3590EC6E4AE2 /* XProtectRuleCache.swift */,
 				F2316F076C49D8B13C935DBB /* XProtectRules.swift */,
+				5A30D84048C269AD9A16C691 /* XProtectRuleCatalog.swift */,
+				A52493317BEEFEE5AA9EFC50 /* XProtectRuleStatus.swift */,
 			);
 			path = XProtect;
 			sourceTree = "<group>";
@@ -4979,6 +4990,15 @@
 				2A0CDCFCB490AF216DE09577 /* NetworkFlowMetadataView.swift */,
 			);
 			path = Network;
+			sourceTree = "<group>";
+		};
+		CBDEE7363230EDC412F5B4E5 /* XProtect Rules */ = {
+			isa = PBXGroup;
+			children = (
+				EA8FC8688F5EB93E399C4179 /* XProtectRulesSettingsView.swift */,
+				F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */,
+			);
+			path = "XProtect Rules";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -5210,6 +5230,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				59094FEAC438BCFEEFCBDCC9 /* XProtectRuleStatus.swift in Sources */,
+				9CFBFA3821DBB7AC99BEC123 /* XProtectRuleCatalog.swift in Sources */,
 				C58C39288539F9AADE157C11 /* EnrichmentSwitchStore.swift in Sources */,
 				D1C5E92B27A8D3263EBC4433 /* EventChartLabels.swift in Sources */,
 				9626C9C5D1867CF0CDC15480 /* ESProcess+Unread.swift in Sources */,
@@ -5762,6 +5784,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				24335986185A20D17D721A1D /* XProtectRuleInspector.swift in Sources */,
+				788F99D11E27780CE2BAF1C9 /* XProtectRulesSettingsView.swift in Sources */,
 				7B60888FAC3B3E98CCB07864 /* NetworkFlowMetadataView.swift in Sources */,
 				3D1BA088629AA12AAADE655F /* ChevronDisclosureStyle.swift in Sources */,
 				3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */,

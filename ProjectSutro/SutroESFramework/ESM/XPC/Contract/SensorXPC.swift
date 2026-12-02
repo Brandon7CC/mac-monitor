@@ -196,6 +196,14 @@ public enum SensorXPC {
     ///   - reply: `true` if Endpoint Security accepted the request, or `false` if the caller doesn't own the event
     ///     stream.
     func setSubscription(_ event: String, enabled: Bool, reply: @escaping (Bool) -> Void)
+
+    // MARK: XProtect rules
+    /// Whether the XProtect rules capture scans written files with are compiled and loaded. Nothing is loaded to
+    /// answer. Any Mac Monitor may ask, so Mac Monitor asks on a connection of its own
+    /// (``SensorClient/probe(caller:_:completion:)``): a Security Extension older than 3.3.0 has no such call.
+    ///
+    /// - Parameter reply: A JSON encoded ``XProtectRuleStatus``.
+    func xprotectRules(reply: @escaping (Data) -> Void)
     
     // MARK: Path muting
     /// Read or change the saved mute set: the one set of path mutes the Security Extension keeps on disk and applies

@@ -102,6 +102,22 @@ extension SensorService: SensorProtocol {
         }
     }
     
+    /// Whether the rules Mac Monitor's capture scans written files with are loaded. Any caller may ask. The scanner
+    /// answers from what it holds, so nothing is loaded or compiled to answer.
+    ///
+    /// - Parameter reply: A JSON encoded ``XProtectRuleStatus``.
+    public func xprotectRules(reply: @escaping (Data) -> Void) {
+        queue.async { [self] in
+            guard switches.isOn(YaraScan.subscriptionName) else {
+                return reply(XProtectRuleStatus(state: .off).encoded)
+            }
+            guard let capture, capture.isScanning, let scanner = capture.scanner else {
+                return reply(XProtectRuleStatus(state: .waiting).encoded)
+            }
+            scanner.status { reply($0.encoded) }
+        }
+    }
+
     /// Endpoint Security's default mutes. Any caller may ask.
     ///
     /// - Parameter reply: ``ESMutedPath`` JSON, sorted.
