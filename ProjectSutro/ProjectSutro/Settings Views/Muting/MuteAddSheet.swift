@@ -85,7 +85,7 @@ struct MuteAddSheet: View {
                 } header: {
                     Text("Endpoint Security client properties")
                 } footer: {
-                    Text("The path is muted only for the events selected here. AUTH events have no effect here. "
+                    Text("The path is muted only for the events selected here. "
                          + "Only events Mac Monitor subscribes to are listed"
                          + (kind.isTarget ? ", and only those Endpoint Security mutes by target path." : ".")
                          + " Subscribe to an event first to mute it."

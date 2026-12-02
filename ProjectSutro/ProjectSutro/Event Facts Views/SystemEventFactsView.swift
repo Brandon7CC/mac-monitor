@@ -188,7 +188,7 @@ struct AppWrapperForFacts: View {
     /// Is the Correlation tab showing?
     @State private var showsCorrelation = false
     @State private var visibility: NavigationSplitViewVisibility = .all
-    /// Is the event gone, so the window should close?
+    /// Is the event gone, or are the events being cleared, so the window should close?
     @State private var isGone = false
     @Environment(\.dismiss) private var dismiss
     
@@ -207,8 +207,8 @@ struct AppWrapperForFacts: View {
                 Text("No event selected")
             }
         }
-        /// An event that's gone closes its window. On macOS 13 `dismiss()` may not close a WindowGroup's window, so
-        /// ``WindowCloser`` closes it too.
+        /// An event that's gone closes its window, and so does a Clear. On macOS 13 `dismiss()` may not close a
+        /// WindowGroup's window, so ``WindowCloser`` closes it too.
         .onAppear {
             selectedEventTree = coreDataEvents.first
             guard selectedEventTree == nil else { return }
@@ -217,10 +217,14 @@ struct AppWrapperForFacts: View {
         }
         .background(WindowCloser(isClosing: isGone))
         /// Clear deletes the events (and processes) this window shows, or takes their store away: let go of them first,
-        /// the fetch too, which would otherwise keep an event whose store is gone and raise when it's next read.
+        /// the fetch too, which would otherwise keep an event whose store is gone and raise when it's next read. Then
+        /// the window closes. Clear, Open Trace and closing a trace all post it.
         .onReceive(NotificationCenter.default.publisher(for: CoreDataController.eventsWillClear)) { _ in
             selectedEventTree = nil
             coreDataEvents.nsPredicate = NSPredicate(value: false)
+            /// ``WindowCloser`` alone closes it, a turn after this update, as its close button would. On macOS 13,
+            /// `dismiss()` or a close in the same update crashes when AppKit frees the window.
+            DispatchQueue.main.async { isGone = true }
         }
         .toolbar {
             /// The selection first: after a Clear there's none, and the fetch isn't read.
