@@ -37,9 +37,12 @@ final class SensorServiceHarness: NSObject, NSXPCListenerDelegate {
     ///     `[[0: .tooManyClients]]` refuses the first session's first client, and later sessions start.
     ///   - changes: The notification the service posts after each change to the indicators: one nobody else posts,
     ///     unless given.
+    ///   - flows: Reads the capture sessions' network flows, such as a ``FlowClientHarness``'s client. `nil` records
+    ///     none.
     init(savedMutes: SavedMuteSet, savedIndicators: SavedIndicatorSet, commandLineAccess: CommandLineAccessStore,
          refusals: [[Int: NewClientResult]] = [],
-         changes: String = "com.swiftlydetecting.agent.tests.indicators.\(UUID().uuidString)") {
+         changes: String = "com.swiftlydetecting.agent.tests.indicators.\(UUID().uuidString)",
+         flows: NetworkStatisticsClient? = nil) {
         let (updater, pending) = (FakeUpdater(), OSAllocatedUnfairLock(uncheckedState: refusals))
         let (made, releases, sensorIDs) = (madeFactories, releaseCount, sensorIDCount)
         updates = updater
@@ -54,7 +57,7 @@ final class SensorServiceHarness: NSObject, NSXPCListenerDelegate {
                 : nil
             return try CaptureSession(setup, clients: factory, serializer: StubSerializer.globalSequence,
                                       sensorID: { sensorIDs.withLock { $0 += 1 }; return "SENSOR" }, scanner: scanner,
-                                      emit: emit)
+                                      flows: flows, emit: emit)
         }, released: { releases.withLock { $0 += 1 } }, changes: changes)
         super.init()
         listener.delegate = self

@@ -249,9 +249,12 @@ private struct PassedFacts {
     init(_ matched: [IndicatorMatchedField], eventType: String?) {
         for field in matched { values[field.field, default: []].append(field.value) }
         if let eventType {
-            let payload = "event." + eventType.replacingOccurrences(of: "ES_EVENT_TYPE_NOTIFY_", with: "").lowercased()
-            typePaths = ["es_event_type"]
-            set(eventType as NSString, at: "es_event_type")
+            let payload = "event." + EventNames.shortName(eventType)
+            /// A Mac Monitor event's record has no `es_event_type`.
+            if MacMonitorEvent(name: eventType) == nil {
+                typePaths = ["es_event_type"]
+                set(eventType as NSString, at: "es_event_type")
+            }
             if PredicateEventTypes.payloads[payload] == eventType {
                 typePaths.insert(payload)
                 set(NSMutableDictionary(), at: payload)

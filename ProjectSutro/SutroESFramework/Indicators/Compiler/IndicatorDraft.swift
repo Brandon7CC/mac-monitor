@@ -139,6 +139,9 @@ extension IndicatorDraft {
             guard left.expressionType == .keyPath else { throw SensorProblem.unsupported("\(left), in \(part)") }
             let field = try Self.field(at: left.keyPath)
             let constants = try Self.constants(of: comparison.rightExpression, isSet: op == .in, part: part)
+            if field == .esEventType, let named = Self.macMonitorEvent(in: constants) {
+                throw SensorProblem.noEventType(named.name)
+            }
             if field == .esEventType, !isAny, options.isEmpty, [.equalTo, .notEqualTo, .in].contains(op),
                let types = Self.eventTypes(constants) {
                 return .eventType(op, types)
@@ -256,6 +259,15 @@ extension IndicatorDraft {
             default:
                 throw SensorProblem.unsupported("the constant \(String(describing: object)), in \(part)")
             }
+        }
+
+        /// - Parameter constants: An `es_event_type` comparison's constants.
+        /// - Returns: The first Mac Monitor event they name, whose record has no `es_event_type`, or `nil`.
+        private static func macMonitorEvent(in constants: [Constant]) -> MacMonitorEvent? {
+            for case .string(let name, _) in constants {
+                if let event = MacMonitorEvent(name: name) { return event }
+            }
+            return nil
         }
 
         /// - Parameter constants: An `es_event_type` comparison's constants.

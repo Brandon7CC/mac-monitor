@@ -9,8 +9,8 @@ import Foundation
 
 
 // MARK: - Event details
-/// What Event Facts' Details box shows, a tab each: audit tokens, and an exec's environment, code signing flags and
-/// file descriptors. A tab with nothing to show is left out.
+/// What Event Facts' Details box shows: a network flow's identifier and when it opened, then a tab each for audit
+/// tokens, and an exec's environment, code signing flags and file descriptors. A tab with nothing to show is left out.
 public struct EventDetails {
     /// A tab, titled by its raw value. The cases are in the order the box shows them.
     public enum Tab: String, CaseIterable, Identifiable {
@@ -41,6 +41,12 @@ public struct EventDetails {
     /// An exec's file descriptors.
     public private(set) var fileDescriptors: [FileDescriptor] = []
 
+    /// The facts above the tabs: a network flow's identifier and when its socket was made (``NetworkFlowFacts``).
+    public private(set) var facts: [EventFact] = []
+
+    /// Is there nothing to show, no facts and no tabs?
+    public var isEmpty: Bool { facts.isEmpty && tabs.isEmpty }
+
     /// The tabs with anything to show, in order.
     public var tabs: [Tab] { Tab.allCases.filter { count(of: $0) > 0 } }
 
@@ -58,7 +64,7 @@ public struct EventDetails {
     /// The tab the box shows: the one picked last when this event has it, or else its first.
     ///
     /// - Parameter picked: The tab picked last, or `nil` before one is picked.
-    /// - Returns: The tab, or `nil` when there are no details.
+    /// - Returns: The tab, or `nil` when there are no tabs.
     public func shownTab(picked: Tab?) -> Tab? {
         let tabs = tabs
         return picked.flatMap { tabs.contains($0) ? $0 : nil } ?? tabs.first
@@ -81,8 +87,9 @@ extension EventDetails {
         auditTokens = Self.auditTokens(of: process, names: Self.processTokenNames)
     }
 
-    /// An event's details in the Metadata tab: the audit tokens of the process that made it and of the process it
-    /// acted on, and an exec's environment, code signing flags and file descriptors.
+    /// An event's details in the Metadata tab: a network flow's identifier and when it opened, the audit tokens of the
+    /// process that made it and of the process it acted on, and an exec's environment, code signing flags and file
+    /// descriptors.
     ///
     /// - Parameters:
     ///   - message: The event.
@@ -97,6 +104,7 @@ extension EventDetails {
             codeSigningFlags = ProcessHelpers.codeSigningFlags(exec.target.codesigning_flags)
             fileDescriptors = exec.fds
         }
+        facts = NetworkFlowFacts(message: message)?.details ?? []
     }
 
     /// - Parameters:

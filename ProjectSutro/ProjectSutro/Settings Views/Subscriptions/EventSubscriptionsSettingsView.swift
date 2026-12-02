@@ -67,13 +67,15 @@ struct SubscriptionsSettingsView: View {
         systemExtensionManager.requestEventSubscriptions()
     }
 
-    /// The event names in what the Security Extension reports, without its field filters' wire names or scanning,
-    /// which Settings > General turns on and off.
+    /// The event names in what the Security Extension reports, without its field filters' wire names, and without
+    /// scanning, the network flow events and URL paths, which Settings > General turns on and off.
     ///
     /// - Parameter names: ``EndpointSecurityManager/monitoredEventStrings``.
     /// - Returns: The events alone.
     private func events(in names: Set<String>) -> Set<String> {
-        names.filter { FieldFilter(rawValue: $0) == nil && $0 != YaraScan.subscriptionName }
+        let enrichment = Set([YaraScan.subscriptionName, NetworkFlowEvent.urlPathsSubscriptionName]
+                             + MacMonitorEvent.allCases.map(\.name))
+        return names.filter { FieldFilter(rawValue: $0) == nil && !enrichment.contains($0) }
     }
 }
 
@@ -111,7 +113,8 @@ struct SubscriptionsPane: View {
                 Button("Unsubscribe from All…", role: .destructive) { confirmsUnsubscribeAll = true }
                     .disabled(total == 0)
             }
-            if isLoaded, total == 0 {
+            /// Record network flows still records with no Endpoint Security event.
+            if isLoaded, total == 0, !MacMonitorEvent.allCases.contains(where: { subscribed.contains($0.name) }) {
                 Label("Mac Monitor isn't subscribed to any events, so it records nothing. Reset Subscriptions "
                       + "subscribes to its usual set again.", systemImage: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.multicolor)
@@ -223,9 +226,7 @@ private struct SubscriptionRow: View {
                 }
             }
         } accessory: {
-            Link(destination: event.documentation) { Image(systemName: "book") }
-                .help("Apple's documentation for \(event.name)")
-                .accessibilityLabel("Documentation for \(event.title)")
+            EventSourceMark(event: event)
         }
     }
 }

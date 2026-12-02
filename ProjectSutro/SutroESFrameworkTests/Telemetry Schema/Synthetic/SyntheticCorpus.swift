@@ -12,7 +12,7 @@ import EndpointSecurity
 
 // MARK: - Synthetic corpus
 /// One synthetic event for every event type the schema describes: full variants (one per union arm and per value that
-/// picks an encoder's branch) and one empty variant each.
+/// picks an encoder's branch) and one empty variant each, then the network events' variants (``networkRecords()``).
 enum SyntheticCorpus {
     /// A synthetic event, and what it is.
     struct Record {
@@ -24,7 +24,7 @@ enum SyntheticCorpus {
         let message: Message
     }
     
-    /// Every record, for every event type of ``TelemetrySchemaSource/events``.
+    /// Every record, for every event type of ``TelemetrySchemaSource/allEvents``.
     ///
     /// - Returns: The records, event by event.
     /// - Throws: The error making up an event: a type the decoder can't make up, or an enum without an arm.
@@ -39,7 +39,7 @@ enum SyntheticCorpus {
                     throw SyntheticCorpusError(label: label, underlying: error)
                 }
             }
-        }
+        } + networkRecords()
     }
     
     /// An event's variants.

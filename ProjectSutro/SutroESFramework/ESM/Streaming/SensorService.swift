@@ -56,7 +56,9 @@ public protocol SensorUpdating: AnyObject {
 ///
 /// **Field filters:** they travel as ``FieldFilter`` wire names beside event names in `eventSubscriptions(reply:)` and
 /// `setSubscription(_:enabled:reply:)`, and like subscriptions only the owner changes them. They're kept in memory,
-/// so they return to the defaults (close: only modified files) whenever the Security Extension restarts.
+/// so they return to the defaults (close: only modified files) whenever the Security Extension restarts. Scanning
+/// written files (``YaraScan/subscriptionName``) and keeping URL paths (``NetworkFlowEvent/urlPathsSubscriptionName``)
+/// travel the same way.
 ///
 /// **Updates:** any user's Mac Monitor may install one, administrator or not, while it owns the event stream or nobody
 /// does. The Security Extension downloads the latest release itself and installs it only once Gatekeeper accepts it
@@ -106,6 +108,12 @@ public final class SensorService: NSObject {
     /// off through `setSubscription(_:enabled:reply:)` as ``YaraScan/subscriptionName``. Like `subscriptions`, it
     /// outlives a capture session, and is off again when the Security Extension restarts.
     var scansWrittenFiles = false
+
+    /// Do the network flows Mac Monitor's capture records keep their URLs' paths? Settings > General turns it off and
+    /// on through `setSubscription(_:enabled:reply:)` as ``NetworkFlowEvent/urlPathsSubscriptionName``. The flows
+    /// themselves are subscribed by their event names. Like `subscriptions`, it outlives a capture session, and is
+    /// on again when the Security Extension restarts.
+    var recordsURLPaths = true
 
     /// Endpoint Security's default mutes (``ESMutedPath`` JSON), from the first capture session this process started.
     var appleDefaultMutes: Set<String> = []

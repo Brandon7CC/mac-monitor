@@ -58,22 +58,27 @@ extension SensorService: SensorProtocol {
         }
     }
     
-    /// The events and field filters capture subscribes to, or will once it starts. Any caller may ask.
+    /// The events and field filters capture subscribes to, or will once it starts, with scanning and URL paths while
+    /// they're on. Any caller may ask.
     ///
-    /// - Parameter reply: Event names and ``FieldFilter`` wire names, sorted.
+    /// - Parameter reply: Event names, ``FieldFilter`` wire names, ``YaraScan/subscriptionName`` and
+    ///   ``NetworkFlowEvent/urlPathsSubscriptionName``, sorted.
     public func eventSubscriptions(reply: @escaping ([String]) -> Void) {
         perform(reply) { [self] in
             Set((capture?.subscribedEvents ?? subscriptions).map { eventTypeToString(from: $0) })
                 .union((capture?.fieldFilters ?? fieldFilters).map(\.rawValue))
-                .union(scansWrittenFiles ? [YaraScan.subscriptionName] : []).sorted()
+                .union(scansWrittenFiles ? [YaraScan.subscriptionName] : [])
+                .union(recordsURLPaths ? [NetworkFlowEvent.urlPathsSubscriptionName] : []).sorted()
         }
     }
     
-    /// Subscribe to an event, or turn on a field filter or scanning written files, or the reverse. Only the owner
-    /// may, while capture runs.
+    /// Subscribe to an event, network flows included, or turn on a field filter, scanning written files or URL
+    /// paths, or the reverse. Only the owner may, while capture runs. A flow event is refused when the kernel's
+    /// network statistics can't be read.
     ///
     /// - Parameters:
-    ///   - event: An event name, a ``FieldFilter`` wire name, or ``YaraScan/subscriptionName``.
+    ///   - event: An event name, a ``FieldFilter`` wire name, ``YaraScan/subscriptionName``, or
+    ///     ``NetworkFlowEvent/urlPathsSubscriptionName``.
     ///   - enabled: Whether to subscribe.
     ///   - reply: `true` if capture took the change.
     public func setSubscription(_ event: String, enabled: Bool, reply: @escaping (Bool) -> Void) {
@@ -81,6 +86,11 @@ extension SensorService: SensorProtocol {
             if event == YaraScan.subscriptionName {
                 guard let capture, capture.setScansWrittenFiles(enabled) else { return false }
                 scansWrittenFiles = enabled
+                return true
+            }
+            if event == NetworkFlowEvent.urlPathsSubscriptionName {
+                guard let capture, capture.setRecordsURLPaths(enabled) else { return false }
+                recordsURLPaths = enabled
                 return true
             }
             if let filter = FieldFilter(rawValue: event) {

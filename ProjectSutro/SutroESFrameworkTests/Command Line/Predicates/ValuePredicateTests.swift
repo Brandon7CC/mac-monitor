@@ -11,8 +11,9 @@ import XCTest
 
 // MARK: - A value's predicate
 /// Pins ``ValuePredicate``: each kind of value's predicate in Mac Monitor's literal syntax, strings that survive being
-/// quoted, keys that are `NSPredicate`'s own words, and that the predicate of every value of every synthetic event's
-/// record passes the predicate checks and matches the record it came from.
+/// quoted, keys that are `NSPredicate`'s own words, that the predicate of every value of every synthetic event's
+/// record passes the predicate checks and matches the record it came from, and an event type's predicate, which for a
+/// network flow is its event's key.
 final class ValuePredicateTests: XCTestCase {
     /// - Parameter text: A record's JSON.
     /// - Returns: The predicate of each of its values, in order, `nil` for the record itself.
@@ -113,5 +114,45 @@ final class ValuePredicateTests: XCTestCase {
         XCTAssertLessThan(long, 10)
         XCTAssertTrue(kinds.isSuperset(of: ["string", "number", "boolean", "object", "array", "string in array",
                                             "number in array", "object in array"]), "\(kinds)")
+    }
+
+    /// A network flow's record has no `es_event_type` or `event_type`, so no value of one copies as a predicate on
+    /// either, and its event's own key does.
+    func testAFlowsValuesNeverNameItsType() throws {
+        let encoder = ExportEncoder(model: try XCTUnwrap(ExportEncoder.model), pretty: true)
+        for record in SyntheticCorpus.networkRecords() {
+            let text = String(decoding: encoder.line(for: record.message), as: UTF8.self)
+            encoder.reset()
+            let outline = JSONOutline(text)
+            let sources = outline.values.indices.compactMap {
+                ValuePredicate.predicate(for: $0, in: outline, text: text as NSString)
+            }
+            XCTAssertFalse(sources.contains { $0.hasPrefix("es_event_type") || $0.hasPrefix("event_type") },
+                           record.label)
+            let name = try XCTUnwrap(record.message.event.macMonitorEvent?.name)
+            XCTAssertTrue(sources.contains("event.\(name) != nil"), record.label)
+        }
+    }
+
+    /// An event type's predicate is its `es_event_type` for an Endpoint Security event, and its event's key for a
+    /// network flow, whose record has no `es_event_type`. Each matches its own type's records alone, and the Security
+    /// Extension can run it.
+    func testEventType() throws {
+        XCTAssertEqual(ValuePredicate.eventType("ES_EVENT_TYPE_NOTIFY_EXEC"),
+                       #"es_event_type == "ES_EVENT_TYPE_NOTIFY_EXEC""#)
+        XCTAssertEqual(ValuePredicate.eventType("new_flow"), "event.new_flow != nil")
+        XCTAssertEqual(ValuePredicate.eventType("flow_closed"), "event.flow_closed != nil")
+        let names = MacMonitorEvent.allCases.map(\.name) + ["ES_EVENT_TYPE_NOTIFY_EXEC"]
+        for name in names {
+            XCTAssertNil(IndicatorCompiler.problem(with: ValuePredicate.eventType(name)), name)
+        }
+        for record in try SyntheticCorpus.records() {
+            let values = try self.record(exportText(record.message))
+            let type = try XCTUnwrap(record.message.es_event_type)
+            for name in names {
+                let matches = try StreamFilter.Predicate(ValuePredicate.eventType(name), for: .indicator)
+                XCTAssertEqual(try matches.evaluate(on: values), name == type, "\(record.label): \(name)")
+            }
+        }
     }
 }

@@ -23,6 +23,11 @@ struct GeneralSettingsView: View {
     @State private var lastCheck: UpdateCheck?
     /// The check to show over Settings, as Mac Monitor > Check for Updates shows it.
     @State private var shownCheck: UpdateCheck?
+    /// What the Security Extension refused to turn on since Settings opened, such as the flow events on a Mac whose
+    /// network statistics can't be read.
+    @State private var refused: Set<String> = []
+    /// The two flow events, which Record network flows turns on and off together.
+    private static let flowEvents = MacMonitorEvent.allCases.map(\.name)
 
     var body: some View {
         SettingsForm(pane: .general) {
@@ -65,12 +70,27 @@ struct GeneralSettingsView: View {
                 }
             }
             Section("Enrichment") {
-                Toggle(isOn: scansWrittenFiles) {
+                Toggle(isOn: subscriptions([YaraScan.subscriptionName])) {
                     SettingsIconLabel("Scan written files with XProtect's rules",
                                       detail: "Mach-O files and scripts, while Close events are on.",
                                       symbol: "xmark.shield", tint: .red)
                 }
                 .disabled(!systemExtensionManager.hasEventSubscriptions)
+                let recordsFlows = subscriptions(Self.flowEvents)
+                Toggle(isOn: recordsFlows) {
+                    SettingsIconLabel("Record network flows",
+                                      detail: refused.isDisjoint(with: Self.flowEvents)
+                                        ? "The connections each process opens and closes, with their hosts and URLs."
+                                        : "Network flows can't be read on this Mac.",
+                                      symbol: "network", tint: .blue)
+                }
+                .disabled(!systemExtensionManager.hasEventSubscriptions)
+                Toggle(isOn: subscriptions([NetworkFlowEvent.urlPathsSubscriptionName])) {
+                    SettingsIconLabel("Record URL paths",
+                                      detail: "A flow's URL keeps its path. A query is never recorded.",
+                                      symbol: "link", tint: .teal)
+                }
+                .disabled(!systemExtensionManager.hasEventSubscriptions || !recordsFlows.wrappedValue)
             }
             Section("Process tree") {
                 ProcessTreePrefsView()
@@ -98,14 +118,23 @@ struct GeneralSettingsView: View {
         .onAppear { systemExtensionManager.requestEventSubscriptions() }
     }
 
-    /// Scanning written files with Apple's XProtect rules, as the Security Extension last said, which it keeps beside
-    /// the event subscriptions (``YaraScan/subscriptionName``).
-    private var scansWrittenFiles: Binding<Bool> {
+    /// An enrichment switch, as the Security Extension last said: scanning written files with Apple's XProtect rules
+    /// (``YaraScan/subscriptionName``), recording network flows (their two events), or keeping URL paths
+    /// (``NetworkFlowEvent/urlPathsSubscriptionName``). It's on while every name is subscribed. A name the Security
+    /// Extension refuses to turn on stays off and is kept in ``refused``.
+    ///
+    /// - Parameter names: The subscription names it turns on and off together.
+    /// - Returns: The switch's binding.
+    private func subscriptions(_ names: [String]) -> Binding<Bool> {
         Binding {
-            systemExtensionManager.monitoredEventStrings.contains(YaraScan.subscriptionName)
+            names.allSatisfy(systemExtensionManager.monitoredEventStrings.contains)
         } set: { enabled in
-            systemExtensionManager.setSubscription(YaraScan.subscriptionName, enabled: enabled) { _ in
-                systemExtensionManager.requestEventSubscriptions()
+            refused.subtract(names)
+            for name in names {
+                systemExtensionManager.setSubscription(name, enabled: enabled) { applied in
+                    if enabled, !applied { refused.insert(name) }
+                    systemExtensionManager.requestEventSubscriptions()
+                }
             }
         }
     }

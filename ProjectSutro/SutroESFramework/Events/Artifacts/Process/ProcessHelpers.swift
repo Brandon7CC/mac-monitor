@@ -95,11 +95,12 @@ public class ProcessHelpers {
     /// The name of the process an event is about: a fork's child, an exec's target, or else the event's process.
     ///
     /// - Parameter message: The event.
-    /// - Returns: The executable's name, "" for a fork child without one, or `EVENTS_CLEARED` when the event's process
-    ///   has none either.
+    /// - Returns: The executable's name, or "" for a fork child without one. A process without one, as a network
+    ///   flow's may be, is named by its pid as in `PID 4390`, and pid 0 `kernel_task`, as `ps` names it.
     public static func getTargetProcessName(message: ESMessage) -> String {
         if let fork = message.event.fork { return fork.child.executable?.name ?? "" }
-        return message.event.exec?.target.executable?.name ?? message.process.executable?.name ?? "EVENTS_CLEARED"
+        return message.event.exec?.target.executable?.name ?? message.process.executable?.name
+            ?? (message.process.pid == 0 ? "kernel_task" : "PID \(message.process.pid)")
     }
     
     // MARK: - Process event helper functions

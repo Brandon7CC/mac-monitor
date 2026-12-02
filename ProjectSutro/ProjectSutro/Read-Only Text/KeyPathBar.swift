@@ -43,8 +43,11 @@ struct KeyPathBar: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// What the schema says of the key path, if it says anything.
+    /// What the schema says of the key path, if it says anything: a network flow's record's own, whose process is a
+    /// `flow_process`.
     private var summary: String? {
-        status.keyPath.isEmpty ? nil : RecordKeyPaths.shared.nodes[status.keyPath.joined(separator: ".")]?.summary
+        guard !status.keyPath.isEmpty else { return nil }
+        return RecordKeyPaths.shared.node(status.keyPath.joined(separator: "."),
+                                          inNetworkRecord: status.isNetworkRecord)?.summary
     }
 }

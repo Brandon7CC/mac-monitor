@@ -48,6 +48,16 @@ public enum ValuePredicate {
         return (value.isInArray ? "ANY " : "") + "\(path) == \(literal)"
     }
 
+    /// The predicate that matches a record by its event's type: `es_event_type == "ES_EVENT_TYPE_NOTIFY_EXEC"`, or,
+    /// for a network flow, whose record has no `es_event_type`, its event's key: `event.new_flow != nil`.
+    ///
+    /// - Parameter name: The type's name, as a stored event's `es_event_type` holds it.
+    /// - Returns: The predicate.
+    public static func eventType(_ name: String) -> String {
+        MacMonitorEvent(name: name) == nil ? "es_event_type == " + IndicatorValue.literal(name[...])
+            : "event.\(name) != nil"
+    }
+
     /// A key path as a predicate names it.
     ///
     /// - Parameter path: The key path, keys joined by dots.

@@ -39,6 +39,8 @@ final class StreamHarness: NSObject, NSXPCListenerDelegate {
     ///   - closed: Called from a session's queue each time one closes, after it has said its clients are free.
     ///   - holdsSyncs: Every stream's clients hold their syncs from the start, so a stop waits until the test releases
     ///     them (``FakeEndpointSecurityClient/releaseSyncs()``).
+    ///   - flows: Reads every stream's network flows, and reports its status, such as a ``FlowClientHarness``'s
+    ///     client. `nil` records none.
     init(savedMutes: SavedMuteSet, capacity: Int = SensorXPC.maxCommandLineStreams, admits: Bool = true,
          grant: CommandLineGrant? = nil, admitting: ((NSXPCConnection?) -> CommandLineGrant)? = nil,
          refusals: [Int: NewClientResult] = [:], serializer: any EventSerializing = StubSerializer.globalSequence,
@@ -46,7 +48,7 @@ final class StreamHarness: NSObject, NSXPCListenerDelegate {
          appCapture: @escaping StreamService.AppCapture = { $0(SensorReport.App(connected: false, recording: false),
                                                               false) },
          probe: @escaping () -> NewClientResult = { .success }, updates: SensorUpdating? = nil,
-         closed: @escaping () -> Void = {}, holdsSyncs: Bool = false) {
+         closed: @escaping () -> Void = {}, holdsSyncs: Bool = false, flows: NetworkStatisticsClient? = nil) {
         let (made, releases) = (madeFactories, releaseCount)
         let fixed = grant ?? (admits ? .everything : .refused(CommandLineAccess.needsRoot))
         service = StreamService(savedMutes: savedMutes, savedIndicators: savedIndicators,
@@ -57,9 +59,9 @@ final class StreamHarness: NSObject, NSXPCListenerDelegate {
             factory.holdsSyncs = holdsSyncs
             made.append(factory)
             return try CaptureSession(configuration, clients: factory, serializer: serializer,
-                                      sensorID: { "SENSOR" }, emit: emit)
+                                      sensorID: { "SENSOR" }, flows: flows, emit: emit)
         }, released: { releases.withLock { $0 += 1 } }, closed: closed, appCapture: appCapture, probe: probe,
-                                updates: updates)
+                                updates: updates, flows: flows)
         super.init()
         listener.delegate = self
         listener.activate()

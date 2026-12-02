@@ -162,7 +162,9 @@ extension CompiledIndicatorsCountTests {
         let arrays = RecordKeyPaths.shared.nodes.filter { $0.value.type == "array" && !$0.value.isInArray }.keys
             .filter { !$0.hasPrefix("indicators") }.sorted()
         XCTAssertGreaterThan(arrays.count, 50)
-        let types = Set(messages.compactMap(\.es_event_type)).sorted().map { "\"\($0)\"" }
+        /// A network flow's record has no `es_event_type`, and no array outside its event.
+        let types = Set(messages.compactMap(\.es_event_type)).filter { MacMonitorEvent(name: $0) == nil }.sorted()
+            .map { "\"\($0)\"" }
         let everyType = "es_event_type IN {\(types.joined(separator: ", "))} AND "
         /// - Parameter path: An array's key path.
         /// - Returns: The type check of its event, `event.close != nil` for the close's.

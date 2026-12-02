@@ -137,7 +137,8 @@ final class ProcessAgeExportTests: XCTestCase {
 
     // MARK: The export
 
-    /// Every process object of every synthetic event's export has the key: its age, or `null` when it has none.
+    /// Every process object of every synthetic event's export has the key: its age, or `null` when it has none. A
+    /// network flow's process is a `flow_process`, which has no age.
     func testEveryProcessIsExportedWithItsAge() throws {
         /// Every process object in a JSON value: the objects with `codesigning_flag_names`, which only processes have.
         func processObjects(in value: Any) -> [[String: Any]] {
@@ -147,7 +148,7 @@ final class ProcessAgeExportTests: XCTestCase {
             }
             return (value as? [Any])?.flatMap(processObjects) ?? []
         }
-        for record in try SyntheticCorpus.records() {
+        for record in try SyntheticCorpus.records() where !record.message.event.isNetworkFlow {
             var event = record.message.event, expected = [record.message.process.process_age_ms]
             event.forEachProcess { expected.append($0.process_age_ms) }
             let objects = processObjects(in: try export(record.message))

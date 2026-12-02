@@ -726,6 +726,41 @@
 		997D0CC3B43B2A9A5D671D3C /* RecordSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB38265EEEF1C55BE25AE4F /* RecordSchema.swift */; };
 		431F0892C0CEF7D88A982039 /* RecordPathTrie.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB7536A4E5BDC18238FA776 /* RecordPathTrie.swift */; };
 		53BABD06D59FF934D11DDA33 /* RecordPathTrie+Walk.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DBF3045556A4024309D7C7 /* RecordPathTrie+Walk.swift */; };
+		F5A4712F0053FD46F9AD7383 /* NetworkStatisticsWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BCD787020D73631635DDC78 /* NetworkStatisticsWire.swift */; };
+		5754FA0928804BC7CE586059 /* DescriptorLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEB6268A34D3FA4B8F21B8F3 /* DescriptorLayout.swift */; };
+		F3BEC616E1D979560FC84A24 /* DescriptorEncoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4CD84DBC952E4D46EC0FB09 /* DescriptorEncoding.swift */; };
+		3D65CFB18C2BEF807826B8E1 /* FlowDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 989081891357B71B9A315018 /* FlowDescriptor.swift */; };
+		6D466C4C7AECFFD3442768AE /* FlowItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9983C7121DE52A4BB2D51127 /* FlowItems.swift */; };
+		16235DA48611BB69CD8DB6AF /* FlowURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6575F93B9737166EF1F46E8D /* FlowURL.swift */; };
+		DF75480D822251B227E30F9B /* FlowSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F1B7EAD4543F96559DA98A /* FlowSocket.swift */; };
+		0E6E3BB05EA887D64B90E29C /* FlowRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3B95CD8AF77251B4E0B9D4 /* FlowRecord.swift */; };
+		1A794F5888E6A01C3EECBBAE /* FlowSigning.swift in Sources */ = {isa = PBXBuildFile; fileRef = D69C47FAC2EE20ECC213058A /* FlowSigning.swift */; };
+		460910FDD019261576EF6678 /* FlowProcessResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D32FC1806A28271BFA3FDA /* FlowProcessResolver.swift */; };
+		9E153044D1F5A697E1F19B49 /* FlowSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2DC16CE68F271977798406A /* FlowSource.swift */; };
+		D7797A026D24EA80CCE3FA5A /* FlowSourceTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AD4CDC190722DDEEB64ED34 /* FlowSourceTable.swift */; };
+		8A83C446F26480386914F41D /* FlowSourceTable+Polls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49CE635B07D7E0D2002C80EE /* FlowSourceTable+Polls.swift */; };
+		612AB4FCC9AD8E66D9CAA6E9 /* FlowClientStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F3B570C1C2F856F85F359FB /* FlowClientStatus.swift */; };
+		0F4D2AF155E0CBB112FCD6AC /* NetworkStatisticsClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92223E3CF1884469230FF039 /* NetworkStatisticsClient.swift */; };
+		7305BD55A269311C77DD87CE /* NetworkStatisticsClient+Loss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8736C92883C03038BCFCC4DB /* NetworkStatisticsClient+Loss.swift */; };
+		CC6A3B3DA44152F33C48B003 /* FlowSourceTable+Flows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572A99A0AF1FC6C2FC4D4A9C /* FlowSourceTable+Flows.swift */; };
+		B6ED87DB28C9662A8859153C /* MacMonitorEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5191B6C9293BF07A25FFCF5C /* MacMonitorEvents.swift */; };
+		D50EF841FC6D9431B60A9A53 /* NetworkFlowEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64B433EFA0EEA6E071A2CFDE /* NetworkFlowEvent.swift */; };
+		9EA93F138332D1C163FFFA22 /* FlowProcessRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3790A2BE8DF8CEA359EB902D /* FlowProcessRecord.swift */; };
+		34E7C71DB4680A362A00B345 /* Message+NetworkFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E4344022EAD4A0B96AA739 /* Message+NetworkFlow.swift */; };
+		CF1886FA86BE00564CA431AD /* ESNetworkFlowEvent+CoreDataClass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77595D5C52CCCEC5D423BB7C /* ESNetworkFlowEvent+CoreDataClass.swift */; };
+		77923588E49BCA57FF39F475 /* ESMessage+NetworkFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 543E04EACE5D7FAA1B224E48 /* ESMessage+NetworkFlow.swift */; };
+		024A7314D99EDFABDCAA873A /* FlowLane.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5543818E910B188DEC2706 /* FlowLane.swift */; };
+		ADB10F62746737E02850BAB1 /* FlowMutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 189C3BCAEDE4C8A5EE6AFFAD /* FlowMutes.swift */; };
+		83E76724D6D4807B775B8AE7 /* CaptureSession+Flows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894A3819FF8B69AB6B2DBF6D /* CaptureSession+Flows.swift */; };
+		CED0D83C10D5DEDF3A4F32A4 /* CaptureSession+Scanning.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91BA7766859D36DF320EF2C /* CaptureSession+Scanning.swift */; };
+		D670C69BDBBF003781CE5A38 /* StreamCommand+Flows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */; };
+		0576AE1B56EF4ED1F37D45FA /* FlowLaneStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C22DEC0F05B928FF0388FCA /* FlowLaneStatistics.swift */; };
+		5C97E0C02043EEA0227EBD62 /* CommandLineParser+Stream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972F1EAD32F9F70301EE0F61 /* CommandLineParser+Stream.swift */; };
+		C4EF65E1E6802A9FA7E50CE8 /* EventFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF3A86634DC8DD8F7849B08 /* EventFact.swift */; };
+		616C78749D5068C5AB3C80C7 /* NetworkFlowFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE954D71E16FC20A1A804E75 /* NetworkFlowFacts.swift */; };
+		7B60888FAC3B3E98CCB07864 /* NetworkFlowMetadataView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0CDCFCB490AF216DE09577 /* NetworkFlowMetadataView.swift */; };
+		9626C9C5D1867CF0CDC15480 /* ESProcess+Unread.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6606A12B9659F77421B37CB /* ESProcess+Unread.swift */; };
+		D1C5E92B27A8D3263EBC4433 /* EventChartLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 500C5264397530AED2F52614 /* EventChartLabels.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1570,6 +1605,41 @@
 		1CB38265EEEF1C55BE25AE4F /* RecordSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordSchema.swift; sourceTree = "<group>"; };
 		DFB7536A4E5BDC18238FA776 /* RecordPathTrie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordPathTrie.swift; sourceTree = "<group>"; };
 		A4DBF3045556A4024309D7C7 /* RecordPathTrie+Walk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordPathTrie+Walk.swift"; sourceTree = "<group>"; };
+		6BCD787020D73631635DDC78 /* NetworkStatisticsWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStatisticsWire.swift; sourceTree = "<group>"; };
+		EEB6268A34D3FA4B8F21B8F3 /* DescriptorLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescriptorLayout.swift; sourceTree = "<group>"; };
+		C4CD84DBC952E4D46EC0FB09 /* DescriptorEncoding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescriptorEncoding.swift; sourceTree = "<group>"; };
+		989081891357B71B9A315018 /* FlowDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowDescriptor.swift; sourceTree = "<group>"; };
+		9983C7121DE52A4BB2D51127 /* FlowItems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowItems.swift; sourceTree = "<group>"; };
+		6575F93B9737166EF1F46E8D /* FlowURL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowURL.swift; sourceTree = "<group>"; };
+		72F1B7EAD4543F96559DA98A /* FlowSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowSocket.swift; sourceTree = "<group>"; };
+		7B3B95CD8AF77251B4E0B9D4 /* FlowRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowRecord.swift; sourceTree = "<group>"; };
+		D69C47FAC2EE20ECC213058A /* FlowSigning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowSigning.swift; sourceTree = "<group>"; };
+		B5D32FC1806A28271BFA3FDA /* FlowProcessResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowProcessResolver.swift; sourceTree = "<group>"; };
+		A2DC16CE68F271977798406A /* FlowSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowSource.swift; sourceTree = "<group>"; };
+		8AD4CDC190722DDEEB64ED34 /* FlowSourceTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowSourceTable.swift; sourceTree = "<group>"; };
+		49CE635B07D7E0D2002C80EE /* FlowSourceTable+Polls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FlowSourceTable+Polls.swift"; sourceTree = "<group>"; };
+		1F3B570C1C2F856F85F359FB /* FlowClientStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowClientStatus.swift; sourceTree = "<group>"; };
+		92223E3CF1884469230FF039 /* NetworkStatisticsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStatisticsClient.swift; sourceTree = "<group>"; };
+		8736C92883C03038BCFCC4DB /* NetworkStatisticsClient+Loss.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NetworkStatisticsClient+Loss.swift"; sourceTree = "<group>"; };
+		572A99A0AF1FC6C2FC4D4A9C /* FlowSourceTable+Flows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FlowSourceTable+Flows.swift"; sourceTree = "<group>"; };
+		5191B6C9293BF07A25FFCF5C /* MacMonitorEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMonitorEvents.swift; sourceTree = "<group>"; };
+		64B433EFA0EEA6E071A2CFDE /* NetworkFlowEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkFlowEvent.swift; sourceTree = "<group>"; };
+		3790A2BE8DF8CEA359EB902D /* FlowProcessRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowProcessRecord.swift; sourceTree = "<group>"; };
+		77E4344022EAD4A0B96AA739 /* Message+NetworkFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Message+NetworkFlow.swift"; sourceTree = "<group>"; };
+		77595D5C52CCCEC5D423BB7C /* ESNetworkFlowEvent+CoreDataClass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESNetworkFlowEvent+CoreDataClass.swift"; sourceTree = "<group>"; };
+		543E04EACE5D7FAA1B224E48 /* ESMessage+NetworkFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESMessage+NetworkFlow.swift"; sourceTree = "<group>"; };
+		CC5543818E910B188DEC2706 /* FlowLane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLane.swift; sourceTree = "<group>"; };
+		189C3BCAEDE4C8A5EE6AFFAD /* FlowMutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowMutes.swift; sourceTree = "<group>"; };
+		894A3819FF8B69AB6B2DBF6D /* CaptureSession+Flows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaptureSession+Flows.swift"; sourceTree = "<group>"; };
+		B91BA7766859D36DF320EF2C /* CaptureSession+Scanning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaptureSession+Scanning.swift"; sourceTree = "<group>"; };
+		0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Flows.swift"; sourceTree = "<group>"; };
+		8C22DEC0F05B928FF0388FCA /* FlowLaneStatistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLaneStatistics.swift; sourceTree = "<group>"; };
+		972F1EAD32F9F70301EE0F61 /* CommandLineParser+Stream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CommandLineParser+Stream.swift"; sourceTree = "<group>"; };
+		0FF3A86634DC8DD8F7849B08 /* EventFact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFact.swift; sourceTree = "<group>"; };
+		AE954D71E16FC20A1A804E75 /* NetworkFlowFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkFlowFacts.swift; sourceTree = "<group>"; };
+		2A0CDCFCB490AF216DE09577 /* NetworkFlowMetadataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkFlowMetadataView.swift; sourceTree = "<group>"; };
+		B6606A12B9659F77421B37CB /* ESProcess+Unread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESProcess+Unread.swift"; sourceTree = "<group>"; };
+		500C5264397530AED2F52614 /* EventChartLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventChartLabels.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2211,6 +2281,7 @@
 				28AF165F2923099400AA75A5 /* ESMessage+CoreDataClass.swift */,
 				7E5A1C000000000000000026 /* ESMessage+LaunchedByParent.swift */,
 				4D4D0000000000000000003D /* ESMessage+Indicators.swift */,
+				543E04EACE5D7FAA1B224E48 /* ESMessage+NetworkFlow.swift */,
 			);
 			path = Message;
 			sourceTree = "<group>";
@@ -2227,6 +2298,7 @@
 				BA3368B4287624F100794525 /* ESManager.swift */,
 				CB1C00000000000000000001 /* Streaming */,
 				F31C33CFEC331904B0BE6EDD /* Scanning */,
+				DDBF4060891465A448314BCD /* Network */,
 			);
 			path = ESM;
 			sourceTree = "<group>";
@@ -2335,6 +2407,7 @@
 				CA9700000000000000000036 /* MuteList+Changes.swift */,
 				CBA200000000000000000001 /* Mute Files */,
 				CBA200000000000000000002 /* Saved Mute Set */,
+				189C3BCAEDE4C8A5EE6AFFAD /* FlowMutes.swift */,
 			);
 			path = "Path Muting";
 			sourceTree = "<group>";
@@ -2565,6 +2638,7 @@
 				CAE9E4522E4FF823001143C2 /* TCC Events */,
 				D9FFED512FF34BD08E227BB2 /* Authentication Events */,
 				CA4CE5B42E53F7DD00C057EB /* Gatekeeper Events */,
+				628D2FDC1A6A5FD1366A1513 /* Network Events */,
 			);
 			path = CoreDataModels;
 			sourceTree = "<group>";
@@ -3110,6 +3184,9 @@
 				CA4CE59C2E53DB5F00C057EB /* Gatekeeper */,
 				75775C82A135DCF2A6BF3E04 /* Message+YaraScan.swift */,
 				F9665689CC2BD485918FAB83 /* EventDetails.swift */,
+				67EB8A92E777AD8C0F2E0197 /* Network Events */,
+				77E4344022EAD4A0B96AA739 /* Message+NetworkFlow.swift */,
+				0FF3A86634DC8DD8F7849B08 /* EventFact.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -3140,6 +3217,7 @@
 				CAC48AF62E247C1600260C5F /* Code Signing */,
 				CAC48AF22E2471B900260C5F /* Process */,
 				CAC48AF52E247B6100260C5F /* Interprocess */,
+				49D3114AB8C473A67009F274 /* Network */,
 			);
 			path = "Event Metadata Views";
 			sourceTree = "<group>";
@@ -3300,6 +3378,8 @@
 				28FE271929E4E0740003B1B9 /* ESEventsEnumerated.swift */,
 				2885A33929EF99CE001C0420 /* TargetPathEvents.swift */,
 				5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */,
+				5191B6C9293BF07A25FFCF5C /* MacMonitorEvents.swift */,
+				500C5264397530AED2F52614 /* EventChartLabels.swift */,
 			);
 			path = "ES Translation";
 			sourceTree = "<group>";
@@ -3808,6 +3888,8 @@
 				F17E7E00000000000000000F /* ReadingThreadPolicy.swift */,
 				CA970000000000000000002E /* SequenceGapCounter.swift */,
 				7E5A1C0000000000000F0001 /* EventHold.swift */,
+				894A3819FF8B69AB6B2DBF6D /* CaptureSession+Flows.swift */,
+				B91BA7766859D36DF320EF2C /* CaptureSession+Scanning.swift */,
 			);
 			path = "Capture Session";
 			sourceTree = "<group>";
@@ -4133,6 +4215,7 @@
 				A6E000000000000000000003 /* EventAge.swift */,
 				CA9C061E2E907D2C00A0D5C8 /* Thread */,
 				CA9C061D2E907D2400A0D5C8 /* Audit Token */,
+				B6606A12B9659F77421B37CB /* ESProcess+Unread.swift */,
 			);
 			path = Process;
 			sourceTree = "<group>";
@@ -4576,6 +4659,7 @@
 				CB1C00000000000000000051 /* CommandLineHelp.swift */,
 				F17E00000000000000000009 /* CommandLineCompletion.swift */,
 				CB1C0000000000000000002F /* CommandLineEvents.swift */,
+				972F1EAD32F9F70301EE0F61 /* CommandLineParser+Stream.swift */,
 			);
 			path = Parsing;
 			sourceTree = "<group>";
@@ -4593,6 +4677,7 @@
 				3D4F0000000000000000004A /* StreamSnapshots.swift */,
 				CB1C00000000000000000031 /* EventHeader.swift */,
 				CB1C00000000000000000039 /* TextEventFormatter.swift */,
+				0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */,
 			);
 			path = Stream;
 			sourceTree = "<group>";
@@ -4825,6 +4910,74 @@
 			path = Details;
 			sourceTree = "<group>";
 		};
+		DDBF4060891465A448314BCD /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				6EAB9F89C3B248DA53538A83 /* Wire */,
+				DD5294E3E0E38B5911F594B4 /* Client */,
+				CC5543818E910B188DEC2706 /* FlowLane.swift */,
+				8C22DEC0F05B928FF0388FCA /* FlowLaneStatistics.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
+		6EAB9F89C3B248DA53538A83 /* Wire */ = {
+			isa = PBXGroup;
+			children = (
+				6BCD787020D73631635DDC78 /* NetworkStatisticsWire.swift */,
+				EEB6268A34D3FA4B8F21B8F3 /* DescriptorLayout.swift */,
+				C4CD84DBC952E4D46EC0FB09 /* DescriptorEncoding.swift */,
+				989081891357B71B9A315018 /* FlowDescriptor.swift */,
+				9983C7121DE52A4BB2D51127 /* FlowItems.swift */,
+				6575F93B9737166EF1F46E8D /* FlowURL.swift */,
+			);
+			path = Wire;
+			sourceTree = "<group>";
+		};
+		DD5294E3E0E38B5911F594B4 /* Client */ = {
+			isa = PBXGroup;
+			children = (
+				72F1B7EAD4543F96559DA98A /* FlowSocket.swift */,
+				7B3B95CD8AF77251B4E0B9D4 /* FlowRecord.swift */,
+				D69C47FAC2EE20ECC213058A /* FlowSigning.swift */,
+				B5D32FC1806A28271BFA3FDA /* FlowProcessResolver.swift */,
+				A2DC16CE68F271977798406A /* FlowSource.swift */,
+				8AD4CDC190722DDEEB64ED34 /* FlowSourceTable.swift */,
+				49CE635B07D7E0D2002C80EE /* FlowSourceTable+Polls.swift */,
+				1F3B570C1C2F856F85F359FB /* FlowClientStatus.swift */,
+				92223E3CF1884469230FF039 /* NetworkStatisticsClient.swift */,
+				8736C92883C03038BCFCC4DB /* NetworkStatisticsClient+Loss.swift */,
+				572A99A0AF1FC6C2FC4D4A9C /* FlowSourceTable+Flows.swift */,
+			);
+			path = Client;
+			sourceTree = "<group>";
+		};
+		67EB8A92E777AD8C0F2E0197 /* Network Events */ = {
+			isa = PBXGroup;
+			children = (
+				64B433EFA0EEA6E071A2CFDE /* NetworkFlowEvent.swift */,
+				3790A2BE8DF8CEA359EB902D /* FlowProcessRecord.swift */,
+				AE954D71E16FC20A1A804E75 /* NetworkFlowFacts.swift */,
+			);
+			path = "Network Events";
+			sourceTree = "<group>";
+		};
+		628D2FDC1A6A5FD1366A1513 /* Network Events */ = {
+			isa = PBXGroup;
+			children = (
+				77595D5C52CCCEC5D423BB7C /* ESNetworkFlowEvent+CoreDataClass.swift */,
+			);
+			path = "Network Events";
+			sourceTree = "<group>";
+		};
+		49D3114AB8C473A67009F274 /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				2A0CDCFCB490AF216DE09577 /* NetworkFlowMetadataView.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -5054,9 +5207,43 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D1C5E92B27A8D3263EBC4433 /* EventChartLabels.swift in Sources */,
+				9626C9C5D1867CF0CDC15480 /* ESProcess+Unread.swift in Sources */,
+				616C78749D5068C5AB3C80C7 /* NetworkFlowFacts.swift in Sources */,
+				C4EF65E1E6802A9FA7E50CE8 /* EventFact.swift in Sources */,
+				5C97E0C02043EEA0227EBD62 /* CommandLineParser+Stream.swift in Sources */,
+				0576AE1B56EF4ED1F37D45FA /* FlowLaneStatistics.swift in Sources */,
+				D670C69BDBBF003781CE5A38 /* StreamCommand+Flows.swift in Sources */,
+				CED0D83C10D5DEDF3A4F32A4 /* CaptureSession+Scanning.swift in Sources */,
+				83E76724D6D4807B775B8AE7 /* CaptureSession+Flows.swift in Sources */,
+				ADB10F62746737E02850BAB1 /* FlowMutes.swift in Sources */,
+				024A7314D99EDFABDCAA873A /* FlowLane.swift in Sources */,
+				77923588E49BCA57FF39F475 /* ESMessage+NetworkFlow.swift in Sources */,
+				CF1886FA86BE00564CA431AD /* ESNetworkFlowEvent+CoreDataClass.swift in Sources */,
+				34E7C71DB4680A362A00B345 /* Message+NetworkFlow.swift in Sources */,
+				9EA93F138332D1C163FFFA22 /* FlowProcessRecord.swift in Sources */,
+				D50EF841FC6D9431B60A9A53 /* NetworkFlowEvent.swift in Sources */,
+				B6ED87DB28C9662A8859153C /* MacMonitorEvents.swift in Sources */,
 				53BABD06D59FF934D11DDA33 /* RecordPathTrie+Walk.swift in Sources */,
 				431F0892C0CEF7D88A982039 /* RecordPathTrie.swift in Sources */,
 				997D0CC3B43B2A9A5D671D3C /* RecordSchema.swift in Sources */,
+				CC6A3B3DA44152F33C48B003 /* FlowSourceTable+Flows.swift in Sources */,
+				7305BD55A269311C77DD87CE /* NetworkStatisticsClient+Loss.swift in Sources */,
+				0F4D2AF155E0CBB112FCD6AC /* NetworkStatisticsClient.swift in Sources */,
+				612AB4FCC9AD8E66D9CAA6E9 /* FlowClientStatus.swift in Sources */,
+				8A83C446F26480386914F41D /* FlowSourceTable+Polls.swift in Sources */,
+				D7797A026D24EA80CCE3FA5A /* FlowSourceTable.swift in Sources */,
+				9E153044D1F5A697E1F19B49 /* FlowSource.swift in Sources */,
+				460910FDD019261576EF6678 /* FlowProcessResolver.swift in Sources */,
+				1A794F5888E6A01C3EECBBAE /* FlowSigning.swift in Sources */,
+				0E6E3BB05EA887D64B90E29C /* FlowRecord.swift in Sources */,
+				DF75480D822251B227E30F9B /* FlowSocket.swift in Sources */,
+				16235DA48611BB69CD8DB6AF /* FlowURL.swift in Sources */,
+				6D466C4C7AECFFD3442768AE /* FlowItems.swift in Sources */,
+				3D65CFB18C2BEF807826B8E1 /* FlowDescriptor.swift in Sources */,
+				F3BEC616E1D979560FC84A24 /* DescriptorEncoding.swift in Sources */,
+				5754FA0928804BC7CE586059 /* DescriptorLayout.swift in Sources */,
+				F5A4712F0053FD46F9AD7383 /* NetworkStatisticsWire.swift in Sources */,
 				0E1DFF429F3B8ECBBF775B18 /* EnvironmentVariable.swift in Sources */,
 				C0C411CCFAF7C14FB0D06DBA /* EventDetails.swift in Sources */,
 				5275DB3AD590043C1A5EBD13 /* SymbolStandIn.swift in Sources */,
@@ -5571,6 +5758,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7B60888FAC3B3E98CCB07864 /* NetworkFlowMetadataView.swift in Sources */,
 				3D1BA088629AA12AAADE655F /* ChevronDisclosureStyle.swift in Sources */,
 				3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */,
 				911374FC75CCFC07C39B8BC5 /* EventDetailsBox.swift in Sources */,

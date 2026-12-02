@@ -10,9 +10,9 @@ import SutroESFramework
 
 
 // MARK: - Details box
-/// Event Facts' Details section: an event's details in one box, a tab at a time. A segmented control picks the tab
-/// when there's more than one, each titled with its count. The tab picked last shows on every event that has it,
-/// and the first tab shows on one that doesn't.
+/// Event Facts' Details section: an event's details in one box, a network flow's facts above them, then a tab at a
+/// time. A segmented control picks the tab when there's more than one, each titled with its count. The tab picked last
+/// shows on every event that has it, and the first tab shows on one that doesn't.
 struct EventDetailsBox: View {
     /// The details.
     let details: EventDetails
@@ -26,14 +26,17 @@ struct EventDetailsBox: View {
     /// Nothing when there are no details.
     var body: some View {
         let tabs = details.tabs
-        if let shown = details.shownTab(picked: picked) {
+        if !details.isEmpty {
             Divider()
             Label("**Details**", systemImage: "list.bullet.rectangle").font(.title2).padding(.leading, 5)
             FactsBox {
-                if tabs.count > 1 {
-                    picker(tabs, Binding { shown } set: { picked = $0 })
+                ForEach(details.facts) { fact in FactRow { EventFactView(fact: fact) } }
+                if let shown = details.shownTab(picked: picked) {
+                    if tabs.count > 1 {
+                        picker(tabs, Binding { shown } set: { picked = $0 })
+                    }
+                    content(shown)
                 }
-                content(shown)
             }
         }
     }

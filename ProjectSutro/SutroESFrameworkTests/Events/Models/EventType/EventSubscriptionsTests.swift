@@ -87,12 +87,13 @@ final class EventSubscriptionsTests: XCTestCase {
     }
 
     /// Every event name, and two Mac Monitor doesn't know, shows the icon the `switch` gave it before
-    /// ``ModeledEvent/symbols`` on a macOS that draws them all. Each shows the icon this Mac draws for it.
+    /// ``ModeledEvent/symbols`` on a macOS that draws them all, and the network events theirs. Each shows the icon
+    /// this Mac draws for it.
     func testIconsMatchTheSwitch() {
-        XCTAssertEqual(ModeledEvent.symbols(on: tahoe), Self.switchIcons)
+        XCTAssertEqual(ModeledEvent.symbols(on: tahoe), Self.icons)
         let thisMac = ModeledEvent.symbols(on: ProcessInfo.processInfo.operatingSystemVersion)
         XCTAssertEqual(ModeledEvent.symbols, thisMac)
-        for name in esEventTypeNames + ["ES_EVENT_TYPE_LAST", ""] {
+        for name in esEventTypeNames + MacMonitorEvent.allCases.map(\.name) + ["ES_EVENT_TYPE_LAST", ""] {
             XCTAssertEqual(eventStringToImage(from: name), thisMac[name] ?? Self.unknownEventIcon, name)
         }
     }
@@ -108,7 +109,7 @@ final class EventSubscriptionsTests: XCTestCase {
         let deploymentTarget = OperatingSystemVersion(majorVersion: 13, minorVersion: 1, patchVersion: 0)
         let standIns = [(deploymentTarget, macOS13)] + zip(Self.gates, [macOS13, sockets, sockets, sockets, [:]])
         for (os, shown) in standIns {
-            XCTAssertEqual(ModeledEvent.symbols(on: os), Self.switchIcons.merging(shown) { $1 }, "\(os)")
+            XCTAssertEqual(ModeledEvent.symbols(on: os), Self.icons.merging(shown) { $1 }, "\(os)")
         }
     }
 }
@@ -156,6 +157,9 @@ private extension EventSubscriptionsTests {
         ES_EVENT_TYPE_NOTIFY_AUTHORIZATION_PETITION, ES_EVENT_TYPE_NOTIFY_AUTHORIZATION_JUDGEMENT,
         ES_EVENT_TYPE_NOTIFY_OD_CREATE_GROUP
     ]
+
+    /// Every event's icon: the `switch`'s, and Mac Monitor's own network events', which every macOS draws.
+    static let icons = switchIcons.merging(["new_flow": "network", "flow_closed": "xmark.circle"]) { $1 }
 
     /// The icon each event name got from the `switch`, which had no others.
     static let switchIcons = [

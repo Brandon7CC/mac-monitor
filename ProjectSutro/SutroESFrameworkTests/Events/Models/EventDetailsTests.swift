@@ -11,7 +11,8 @@ import EndpointSecurity
 
 
 // MARK: - Event details
-/// Pins which tabs Event Facts' Details box shows for an event, their counts, and which tab shows first.
+/// Pins which tabs Event Facts' Details box shows for an event, their counts, which tab shows first, and the facts a
+/// network flow adds above them.
 final class EventDetailsTests: XCTestCase {
     /// The names of a process's own audit tokens, in order.
     private let processTokens = ["Process audit token", "Responsible audit token", "Parent audit token"]
@@ -99,5 +100,33 @@ final class EventDetailsTests: XCTestCase {
         }
         XCTAssertEqual(details.tabs, [])
         XCTAssertNil(details.shownTab(picked: .auditTokens))
+        XCTAssertTrue(details.isEmpty)
+    }
+
+    /// An Endpoint Security event's details have no facts above their tabs.
+    func testEndpointSecurityEventsHaveNoFacts() throws {
+        XCTAssertEqual(try execDetails().facts, [])
+        XCTAssertEqual(try exitDetails().facts, [])
+        XCTAssertFalse(try exitDetails().isEmpty)
+    }
+
+    /// A network flow's details are its identifier and when it opened, then its process's audit token alone, which a
+    /// process whose token wasn't read doesn't have.
+    func testNetworkFlow() {
+        for kind in [FlowRecord.Kind.opened, .closed] {
+            let flow = withStoredEvent(SyntheticFlows.message(SyntheticFlows.record(kind))) {
+                EventDetails(message: $0, target: nil)
+            }
+            XCTAssertEqual(flow.facts.map(\.name), ["Flow ID", "Opened"])
+            XCTAssertEqual(flow.tabs, [.auditTokens])
+            XCTAssertEqual(flow.auditTokens.map(\.name), ["Process audit token"])
+            let token = SyntheticFlows.process().token.map(AuditToken.init(from:))
+            XCTAssertEqual(flow.auditTokens.first?.token, token?.toString())
+        }
+        let reaped = SyntheticFlows.record(.opened, process: SyntheticFlows.process(state: .reaped))
+        let unread = withStoredEvent(SyntheticFlows.message(reaped)) { EventDetails(message: $0, target: nil) }
+        XCTAssertEqual(unread.facts.map(\.name), ["Flow ID", "Opened"])
+        XCTAssertEqual(unread.tabs, [])
+        XCTAssertFalse(unread.isEmpty)
     }
 }

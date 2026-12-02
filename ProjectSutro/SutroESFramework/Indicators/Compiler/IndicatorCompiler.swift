@@ -134,6 +134,8 @@ public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
     case contradictoryTypes
     /// The event types it names aren't ones this build knows.
     case unknownEventTypes([String])
+    /// It compares `es_event_type` with a Mac Monitor event, whose record has none: the event's name.
+    case noEventType(String)
     /// It uses an operator, a modifier or an expression the Security Extension doesn't evaluate.
     case unsupported(String)
     /// It reads a key path an event's record doesn't have (``IndicatorField/record(_:)``).
@@ -166,6 +168,7 @@ public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
         case .contradictoryTypes: "Its event type checks can never all pass, so it matches no event."
         case .unknownEventTypes(let names):
             "It names no event type this build knows: \(names.joined(separator: ", "))."
+        case .noEventType(let name): "\(name) records have no es_event_type. Use event.\(name) != nil."
         case .unsupported(let part): "The Security Extension doesn't evaluate \(part)."
         case .unservedField(let path): "'\(path)' isn't a key path of an event's record."
         case .unservedKind(let path, let reason): "'\(path)' can't be compared on its own: \(reason)."

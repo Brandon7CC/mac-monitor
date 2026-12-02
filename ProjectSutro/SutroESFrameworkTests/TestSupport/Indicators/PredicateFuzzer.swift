@@ -60,13 +60,16 @@ struct PredicateFuzzer {
         self.strings = strings
     }
 
-    /// - Returns: A rule: a type check, maybe nested, and comparisons.
+    /// - Returns: A rule: a type check, maybe nested, and comparisons. A network flow's type check is its payload
+    ///   test, since its record has no `es_event_type`.
     mutating func rule() -> String {
         let name = types.randomElement(using: &generator)!
-        payload = "event." + name.replacingOccurrences(of: "ES_EVENT_TYPE_NOTIFY_", with: "").lowercased()
-        let type = IndicatorValue.literal(name[...])
-        let check = Bool.random(using: &generator) ? "es_event_type == \(type)"
-            : "es_event_type IN {\(type), \"ES_EVENT_TYPE_NOTIFY_EXIT\"}"
+        payload = "event." + EventNames.shortName(name)
+        let type = IndicatorValue.literal(name[...]), exit = "\"ES_EVENT_TYPE_NOTIFY_EXIT\""
+        let alone = Bool.random(using: &generator)
+        let check = MacMonitorEvent(name: name) != nil
+            ? (alone ? "\(payload) != nil" : "(\(payload) != nil OR es_event_type == \(exit))")
+            : (alone ? "es_event_type == \(type)" : "es_event_type IN {\(type), \(exit)}")
         return check + " AND " + expression(depth: 0)
     }
 

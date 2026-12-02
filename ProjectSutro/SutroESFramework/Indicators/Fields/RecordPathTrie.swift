@@ -112,14 +112,20 @@ final class RecordPathTrie: @unchecked Sendable {
     var isEmpty: Bool { fields.isEmpty }
 
     /// Read every field's value from an event, as its record has it. A field the event doesn't have is
-    /// ``IndicatorValue/null``.
+    /// ``IndicatorValue/null``. A network flow's record is walked as it's written (``NetworkRecordView``), so the
+    /// keys it doesn't have, such as `process.cdhash` or `version`, read as `nil` there too.
     ///
     /// - Parameters:
     ///   - message: The event.
     ///   - found: Takes each field and its value.
     func read(_ message: borrowing Message, _ found: (IndicatorField, IndicatorValue) -> Void) {
         let walk = RecordWalk(self)
-        try? message.encode(to: RecordWalkEncoder(walk: walk, node: 0))
+        let encoder = RecordWalkEncoder(walk: walk, node: 0)
+        if message.event.isNetworkFlow {
+            try? NetworkRecordView.encode(message, to: encoder)
+        } else {
+            try? message.encode(to: encoder)
+        }
         for (node, value) in walk.found {
             if let field = nodes[Int(node)].field { found(field, value) }
         }

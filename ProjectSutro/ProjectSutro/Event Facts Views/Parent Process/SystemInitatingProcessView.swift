@@ -36,12 +36,12 @@ struct SystemInitiatingProcessView: View {
                         UserFact(process: process)
                     }
 
-                    FactRow(name: "Parent process name", value: process.executable?.name ?? "")
+                    FactRow(name: "Parent process name", value: process.executable?.name)
                     /// The process row may be shared: its age is the event's.
                     if let age = selectedMessage.processAgeText {
                         FactRow(name: "Parent process age", value: age)
                     }
-                    FactRow(name: "Parent process path", value: process.executable?.path ?? "")
+                    FactRow(name: "Parent process path", value: process.executable?.path)
                 }
 
                 // MARK: Launched by parent

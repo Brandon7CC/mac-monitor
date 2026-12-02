@@ -23,6 +23,8 @@ final class EditorStatus: ObservableObject {
     @Published var selected = 0
     /// The keys to the value at the cursor, in an event's record.
     @Published var keyPath: [String] = []
+    /// Is the record a network flow's, whose keys the schema describes apart (``RecordKeyPaths/networkNodes``)?
+    @Published var isNetworkRecord = false
     /// The text's language as the status bar names it.
     @Published var language = ""
     /// How many lines the text has. A final line feed doesn't start another.
@@ -122,12 +124,14 @@ final class ReadOnlyTextController: NSObject, ObservableObject, NSTextViewDelega
         let name = language == .json ? language.rawValue
             : ReadOnlyTextView.Language.interpreter(of: text) ?? language.rawValue
         let (lineCount, byteCount) = (text.lineCount, text.utf8.count)
+        let isNetworkRecord = outline.map(RecordKeyPaths.isNetworkRecord) == true
         publish { controller in
             controller.isFolded = false
             controller.canFold = canFold
             controller.status.language = name
             controller.status.lineCount = lineCount
             controller.status.byteCount = byteCount
+            controller.status.isNetworkRecord = isNetworkRecord
         }
         selectionChanged()
     }

@@ -215,7 +215,8 @@ extension IndicatorCompilerTests {
         let stored = try StreamFilter.Predicate("event.btm_launch_item_add != nil", for: .indicator)
         XCTAssertTrue(StoredEventValues.canEvaluate(stored.parsed))
         XCTAssertEqual(PredicateEventTypes.payloads["event.lw_session_login"], "ES_EVENT_TYPE_NOTIFY_LW_SESSION_LOGIN")
-        XCTAssertEqual(PredicateEventTypes.payloads.count, 52)
+        XCTAssertEqual(PredicateEventTypes.payloads["event.new_flow"], "new_flow")
+        XCTAssertEqual(PredicateEventTypes.payloads.count, 52 + MacMonitorEvent.allCases.count)
     }
 
     /// An `AND`'s or an `OR`'s comparisons of record fields run after its others, at every depth, so a direct field

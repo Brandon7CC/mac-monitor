@@ -84,7 +84,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
                          summary: "Updates, warnings, enrichment, and how Event Facts draws the process tree.",
                          symbol: "gearshape.fill", tint: .gray,
                          keywords: ["update", "release notes", "version", "quit", "clear", "dark", "process tree",
-                                    "enrichment", "xprotect", "yara", "scan"])
+                                    "enrichment", "xprotect", "yara", "scan", "network", "flows", "url"])
         case .eventTables:
             return Facts(title: "Context Menus",
                          summary: "What right-clicking an event offers: filter by it, mute it, or unsubscribe from "
