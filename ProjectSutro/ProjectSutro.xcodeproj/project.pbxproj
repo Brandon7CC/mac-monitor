@@ -719,6 +719,9 @@
 		5275DB3AD590043C1A5EBD13 /* SymbolStandIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */; };
 		C0C411CCFAF7C14FB0D06DBA /* EventDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9665689CC2BD485918FAB83 /* EventDetails.swift */; };
 		0E1DFF429F3B8ECBBF775B18 /* EnvironmentVariable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */; };
+		8C39CB153E524A9DA75646F1 /* IndicatorChangeNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */; };
+		83338C6EE296899EABAEE5D0 /* DarwinObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52AABCC8355490A27578283D /* DarwinObserver.swift */; };
+		BA59088CBAEEAE39E3EE6161 /* EndpointSecurityManager+Indicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1556,6 +1559,9 @@
 		5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolStandIn.swift; sourceTree = "<group>"; };
 		F9665689CC2BD485918FAB83 /* EventDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetails.swift; sourceTree = "<group>"; };
 		B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentVariable.swift; sourceTree = "<group>"; };
+		66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorChangeNotice.swift; sourceTree = "<group>"; };
+		52AABCC8355490A27578283D /* DarwinObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarwinObserver.swift; sourceTree = "<group>"; };
+		898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EndpointSecurityManager+Indicators.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -3444,6 +3450,8 @@
 				4D4D00000000000000000063 /* IndicatorViews.swift */,
 				4D4D0000000000000000005F /* IndicatorEngine.swift */,
 				3D4F00000000000000000017 /* IndicatorPackOffer.swift */,
+				66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */,
+				898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */,
 			);
 			path = Indicators;
 			sourceTree = "<group>";
@@ -4323,6 +4331,7 @@
 				4D4D0000000000000000D301 /* Contract */,
 				4D4D0000000000000000D302 /* Requests */,
 				4D4D0000000000000000D303 /* Access */,
+				52AABCC8355490A27578283D /* DarwinObserver.swift */,
 			);
 			path = XPC;
 			sourceTree = "<group>";
@@ -5042,6 +5051,9 @@
 				CE9ED3EB3E4FC17DBF144E7D /* JSONOutline+Scanning.swift in Sources */,
 				E367A59ED1942A19E85B44DE /* JSONOutline.swift in Sources */,
 				982376326B20F4BADE2980C3 /* TextLines.swift in Sources */,
+				BA59088CBAEEAE39E3EE6161 /* EndpointSecurityManager+Indicators.swift in Sources */,
+				83338C6EE296899EABAEE5D0 /* DarwinObserver.swift in Sources */,
+				8C39CB153E524A9DA75646F1 /* IndicatorChangeNotice.swift in Sources */,
 				B75867850B89C517E09AE69C /* Message+YaraScan.swift in Sources */,
 				18D85F994A4F274CC212549B /* FileScanTicket.swift in Sources */,
 				AFC3A41911D68CC19C12335D /* FileScanKind.swift in Sources */,

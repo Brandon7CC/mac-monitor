@@ -48,6 +48,8 @@ public protocol SensorUpdating: AnyObject {
 /// **Saved mute set and indicators:** any user's Mac Monitor may change them, administrator or not, while it owns the
 /// event stream or nobody does. `macmonitor` changes them as root, or as any user when Settings allows it
 /// (``CommandLineAccess``). Capture follows both while it runs, and stamps each event with the indicators it matches.
+/// After each change to the indicators, whoever made it, the service posts ``SensorXPC/indicatorsChangedNotification``
+/// so every Mac Monitor asks for them again.
 ///
 /// **Command line access:** any Mac Monitor may read who can use `macmonitor` without `sudo`. Like the saved mute set,
 /// any user's Mac Monitor may change it, administrator or not, while it owns the event stream or nobody does.
@@ -120,9 +122,12 @@ public final class SensorService: NSObject {
     /// `indicatorSubscription` is held, and stamps each event with those it matches.
     let savedIndicators: SavedIndicatorSet
     var indicatorSubscription: AnyCancellable?
+    /// Posts the change notification after each change to the indicators, for the life of the service.
+    let indicatorAnnouncements: AnyCancellable
 
-    /// The live service: capture on live Endpoint Security clients, and the owner going away posts
-    /// ``SensorXPC/sensorReleasedNotification``.
+    /// The live service: capture on live Endpoint Security clients, the owner going away posts
+    /// ``SensorXPC/sensorReleasedNotification``, and each change to the indicators posts
+    /// ``SensorXPC/indicatorsChangedNotification``.
     ///
     /// - Parameters:
     ///   - savedMutes: The saved mute set, loaded before the listener starts.
@@ -133,7 +138,8 @@ public final class SensorService: NSObject {
                             commandLineAccess: CommandLineAccessStore, updates: SensorUpdating) {
         self.init(savedMutes: savedMutes, savedIndicators: savedIndicators, commandLineAccess: commandLineAccess,
                   updates: updates, makeCapture: { try CaptureSession($0, emit: $1) },
-                  released: { notify_post(SensorXPC.sensorReleasedNotification) })
+                  released: { notify_post(SensorXPC.sensorReleasedNotification) },
+                  changes: SensorXPC.indicatorsChangedNotification)
     }
 
     /// - Parameters:
@@ -143,10 +149,13 @@ public final class SensorService: NSObject {
     ///   - updates: Checks for and installs releases.
     ///   - makeCapture: Makes the capture session when the stream is claimed.
     ///   - released: Called when the owner goes away.
+    ///   - changes: The notification posted after each change to the indicators.
     init(savedMutes: SavedMuteSet, savedIndicators: SavedIndicatorSet, commandLineAccess: CommandLineAccessStore,
-         updates: SensorUpdating, makeCapture: @escaping CaptureMaker, released: @escaping () -> Void) {
+         updates: SensorUpdating, makeCapture: @escaping CaptureMaker, released: @escaping () -> Void,
+         changes: String) {
         self.savedMutes = savedMutes
         self.savedIndicators = savedIndicators
+        indicatorAnnouncements = savedIndicators.announceChanges(as: changes)
         self.commandLineAccess = commandLineAccess
         self.updates = updates
         self.makeCapture = makeCapture

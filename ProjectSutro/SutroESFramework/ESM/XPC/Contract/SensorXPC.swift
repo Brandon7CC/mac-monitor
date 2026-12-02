@@ -45,7 +45,12 @@ public enum SensorXPC {
     /// (`.streamOwned`) or by Endpoint Security (`.tooManyClients`), re-runs the `start` handshake to claim the stream.
     /// Like ``sensorReadyNotification`` it's only a hint.
     public static let sensorReleasedNotification: String = "com.swiftlydetecting.agent.securityextension.released"
-    
+
+    /// Darwin notification the Security Extension posts after each change to the Mac's indicator set, whoever made
+    /// it: Mac Monitor, `macmonitor`, or a pack the daily look installed. Mac Monitor asks for the set again when it
+    /// sees it (``IndicatorChangeNotice``). Like ``sensorReadyNotification`` it's only a hint.
+    public static let indicatorsChangedNotification: String = "com.swiftlydetecting.agent.securityextension.indicators"
+
     /// The most event batches the Security Extension sends before waiting for Mac Monitor's replies.
     ///
     /// Mac Monitor only replies once a batch is saved to Core Data, so it must flush by the time half of this window is

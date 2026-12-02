@@ -42,9 +42,10 @@ final class SensorServiceOwnershipTests: XCTestCase {
                              commandLineAccess: commandLineAccess, refusals: refusals)
     }
 
-    /// How many capture sessions follow each saved set.
+    /// How many capture sessions follow each saved set. The service's change notification follows the indicators
+    /// too, for its whole life.
     private var followers: [Int] {
-        [savedMutes.followerCount, savedIndicators.followerCount]
+        [savedMutes.followerCount, savedIndicators.followerCount - 1]
     }
 
     /// Ask to record or not.
