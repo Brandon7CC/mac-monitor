@@ -131,12 +131,18 @@ struct ProcessLineageIndex {
     /// sightings without a path are ignored. So within `rows` the first sighting wins, and it replaces what older rows
     /// said.
     ///
+    /// A network flow names its process and no parent. It places a process only when no Endpoint Security event has,
+    /// as a root with the flow's path, so the process is found by its path. An Endpoint Security event, in these
+    /// rows or later ones, places it under its parent.
+    ///
     /// - Parameter rows: Rows from ``fetchRequest(_:)``, newest first.
     /// - Returns: The audit tokens no earlier event mentioned.
     @discardableResult
     mutating func add(_ rows: [NSDictionary]) -> Set<String> {
         var claimed = Set<String>()
         var fresh = Set<String>()
+        /// The path of each process a flow among `rows` names.
+        var flows: [String: String] = [:]
         func sighting(_ token: String, parent: String, path: String?) {
             if seen.insert(token).inserted { fresh.insert(token) }
             guard let path, claimed.insert(token).inserted else { return }
@@ -154,9 +160,12 @@ struct ProcessLineageIndex {
             let parent = row["instigator_parent_audit_token"] as? String ?? ""
             let eventType = (row["event_type"] as? NSNumber)?.int32Value
             if let eventType, ESMessage.isNetworkFlow(eventType) {
-                /// A flow names no parent, so it marks its process seen and never places it. One with no token names
-                /// no process.
-                if !token.isEmpty { sighting(token, parent: parent, path: nil) }
+                /// A flow names no parent, so it marks its process seen. One with no token names no process.
+                guard !token.isEmpty else { continue }
+                sighting(token, parent: parent, path: nil)
+                if let path = row["initiating_path"] as? String, !path.isEmpty, flows[token] == nil {
+                    flows[token] = path
+                }
                 continue
             }
             sighting(token, parent: parent, path: row["initiating_path"] as? String)
@@ -173,6 +182,10 @@ struct ProcessLineageIndex {
             default:
                 break
             }
+        }
+        for (token, path) in flows where nodes[token] == nil {
+            nodes[token] = Node(parent: "", path: path)
+            children["", default: []].insert(token)
         }
         return fresh
     }
