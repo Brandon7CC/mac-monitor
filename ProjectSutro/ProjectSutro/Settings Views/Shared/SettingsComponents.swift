@@ -24,7 +24,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     /// The pane's name.
     var title: String { facts.title }
-    /// What the pane is for, in a sentence, under its header.
+    /// What the pane is for, in a sentence short enough to fit on its header's one line.
     var summary: String { facts.summary }
     /// The pane's SF Symbol.
     var symbol: String { facts.symbol }
@@ -47,8 +47,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .securityExtension:
             return Facts(title: "Security Extension",
-                         summary: "The part of Mac Monitor that runs as root and talks to Endpoint Security. It "
-                            + "needs to be allowed, and it needs Full Disk Access.",
+                         summary: "Runs as root, talks to Endpoint Security, and needs Full Disk Access.",
                          symbol: "checkmark.shield.fill", tint: Color(red: 0.2, green: 0.29, blue: 0.37),
                          keywords: ["full disk access", "fda", "install", "uninstall", "requirements"])
         case .subscriptions:
@@ -57,31 +56,28 @@ enum SettingsPane: String, CaseIterable, Identifiable {
                          keywords: ["events", "exec", "fork", "subscribe", "close", "modified", "filter"])
         case .pathMuting:
             return Facts(title: "Path Muting",
-                         summary: "Paths whose events Mac Monitor never captures. Mac Monitor and macmonitor share "
-                            + "one saved set.",
+                         summary: "Paths whose events are never captured, shared with macmonitor.",
                          symbol: "speaker.slash.fill", tint: .gray,
                          keywords: ["mute", "unmute", "path", "import", "export"])
         case .indicators:
             return Facts(title: "Indicators",
-                         summary: "What Event Facts points out among an exec's correlated events and a group's "
-                            + "execs, and what marks events in the tables: a predicate each.",
+                         summary: "Predicates that mark events in the tables and in Event Facts.",
                          symbol: "sparkle.magnifyingglass", tint: .orange,
                          keywords: ["findings", "correlation", "groups", "predicate", "reflective",
                                     "applescript", "script", "marks"])
         case .xprotectRules:
             return Facts(title: "XProtect Rules",
-                         summary: "The YARA rules Mac Monitor scans files and scripts with, from this Mac's XProtect.",
+                         summary: "The XProtect YARA rules Mac Monitor scans files and scripts with.",
                          symbol: "hand.raised.fill", tint: .indigo,
                          keywords: ["xprotect", "yara", "rules", "scan", "report only", "hunting"])
         case .commandLine:
             return Facts(title: "Command Line",
-                         summary: "Stream events to a terminal or a pipe with sudo macmonitor, while Mac Monitor "
-                            + "keeps recording.",
+                         summary: "Stream events to a terminal or a pipe with sudo macmonitor.",
                          symbol: "terminal.fill", tint: Color(white: 0.22),
                          keywords: ["macmonitor", "terminal", "cli", "sudo"])
         case .telemetrySchema:
             return Facts(title: "Telemetry Schema",
-                         summary: "eslogger's JSON plus Mac Monitor's enrichments, in every export and stream.",
+                         summary: "eslogger's JSON plus enrichments, in every export and stream.",
                          symbol: "curlybraces", tint: .purple,
                          keywords: ["schema", "json", "validate", "trace", "export"])
         case .general:
@@ -92,14 +88,12 @@ enum SettingsPane: String, CaseIterable, Identifiable {
                                     "enrichment", "xprotect", "yara", "scan", "network", "flows", "url"])
         case .eventTables:
             return Facts(title: "Context Menus",
-                         summary: "What right-clicking an event offers: filter by it, mute it, or unsubscribe from "
-                            + "its type.",
+                         summary: "What right-clicking an event offers: filter, mute or unsubscribe.",
                          symbol: "tablecells.fill", tint: .green,
                          keywords: ["event tables", "right click", "filter", "mute"])
         case .systemDetails:
             return Facts(title: "System Details",
-                         summary: "This Mac, System Integrity Protection, and the Sensor ID Mac Monitor records "
-                            + "with every event.",
+                         summary: "This Mac, System Integrity Protection, and the Sensor ID.",
                          symbol: "cpu", tint: Color(white: 0.4),
                          keywords: ["sip", "csr", "macos", "sensor id", "processor", "memory"])
         }
