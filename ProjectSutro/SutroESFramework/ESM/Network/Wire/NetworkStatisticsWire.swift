@@ -62,7 +62,8 @@ enum NStat {
     /// The interface bits a loopback source can have. That's loopback, and the local or non-local bit the kernel
     /// adds to most sources.
     static let loopbackInterfaces = UInt64(loopbackInterface) | 0x800 | 0x1000
-    /// The event a kernel TCP socket sends an update for when it connects, from Darwin 23.
+    /// The event a kernel TCP socket is asked to send an update for when it connects, from Darwin 23. It didn't come
+    /// on macOS 27.2, so the client polls as well.
     static let flowStateOutbound: UInt64 = 0x2000
 
     /// The filter bits for interfaces. A filter that sets some gets a source's updates only when its interface has

@@ -9,14 +9,15 @@ import Foundation
 
 
 // MARK: - An update's items
-/// What a flow's process asked for, from the items after an extended update's descriptor. That's the host it named,
-/// the URL of its request, and the site that request was for.
+/// What the kernel keeps of a flow's destination, from the items after an extended update's descriptor. That's its
+/// host, the URL of its request, and the site that request was for.
 ///
-/// Each value is what the process gave, not observed DNS. The domain item is the host the kernel keeps for the
-/// socket (a kernel socket's is whatever its process set with `SO_NECP_ATTRIBUTES`, and a userland flow its client
-/// marked as a tracker carries the tracker's domain). The NECP parameters item is the process's own NECP client
-/// parameters, copied unfiltered. TLV 3 is the host, TLV 42 (Darwin 25 and later) or 153 (Darwin 22) the URL, and
-/// TLV 34 the first-party site.
+/// Mac Monitor reads no DNS traffic for them. The domain item is the host the kernel keeps for the socket. A kernel
+/// socket's is what its process set with `SO_NECP_ATTRIBUTES`, or else the name mDNSResponder last resolved its
+/// remote address to for the same program, as for curl and Python. A userland flow its client marked as a tracker
+/// carries the tracker's domain. The NECP parameters item is the process's own NECP client parameters, copied
+/// unfiltered. TLV 3 is the host, TLV 42 (Darwin 25 and later) or 153 (Darwin 22) the URL, and TLV 34 the first-party
+/// site.
 struct FlowItems: Equatable {
     var hostname: String?
     /// The URL with its path, sanitized (``FlowURL``).

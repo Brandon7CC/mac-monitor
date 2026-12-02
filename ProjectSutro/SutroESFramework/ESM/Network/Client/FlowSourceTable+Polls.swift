@@ -12,6 +12,8 @@ import Foundation
 extension FlowSourceTable {
     /// When a pending source is queried again, after its first query or poll, and how many times at most.
     static let firstPoll: TimeInterval = 0.1, laterPolls: TimeInterval = 2, pollLimit = 5
+    /// The most polls one pass sends. The rest are sent at the next pass, 0.1 s later.
+    static let pollBatch = 200
 
     /// Polls in the order they're due. Each delay has a queue of its own, and the clock doesn't go back, so a poll
     /// added later is never due sooner. A pass reads only the polls that are due.
@@ -61,8 +63,10 @@ extension FlowSourceTable {
         sources[reference] = source
     }
 
-    /// Query a pending source again, 0.1 s from now, then every 2 s, 5 times in all. Darwin 22 polls each kernel
-    /// TCP source this way until it connects, since it has no event for that.
+    /// Query a pending source again, 0.1 s from now, then every 2 s, 5 times in all. A kernel TCP source that isn't
+    /// connected at its first update is polled this way, so it opens at the poll after it connects. Darwin 22 has no
+    /// event for that, and the one Darwin 23 and later have didn't come on macOS 27.2. So a source that connects after
+    /// its last poll opens at its close.
     ///
     /// - Parameters:
     ///   - source: The source.
@@ -78,19 +82,26 @@ extension FlowSourceTable {
         }
     }
 
-    /// Send the polls that are due. A poll of a source that's gone, no longer pending, or rescheduled is passed over.
+    /// Send the polls that are due, at most ``pollBatch``. A poll of a source that's gone, no longer pending, a
+    /// listener, or rescheduled is passed over.
     ///
-    /// - Returns: When the next poll is due, in seconds of uptime, or `nil` when none is.
-    func poll() -> TimeInterval? {
+    /// - Parameter sending: May polls be sent? The client holds them back while its socket has many bytes waiting.
+    /// - Returns: When the next poll is due, in seconds of uptime, or `nil` when none is. Polls still due are tried
+    ///   again 0.1 s later.
+    func poll(sending: Bool = true) -> TimeInterval? {
         let now = clock.seconds
-        while let (reference, due) = pollsDue.soon.take(dueBy: now) ?? pollsDue.later.take(dueBy: now) {
-            guard var source = sources[reference], source.stage == .pending, source.nextPoll == due else { continue }
+        var sent = 0
+        while sending, sent < Self.pollBatch,
+              let (reference, due) = pollsDue.soon.take(dueBy: now) ?? pollsDue.later.take(dueBy: now) {
+            guard var source = sources[reference], source.stage == .pending, !source.isListener,
+                  source.nextPoll == due else { continue }
             source.polls += 1
+            sent += 1
             _ = query(.query(reference))
             schedulePoll(&source, reference)
             sources[reference] = source
         }
-        return pollsDue.soon.next.earlier(pollsDue.later.next)
+        return pollsDue.soon.next.earlier(pollsDue.later.next).map { $0 > now ? $0 : now + Self.firstPoll }
     }
 
     /// The source references of the open and adopted flows, for a check that finds the ones whose removal was lost.

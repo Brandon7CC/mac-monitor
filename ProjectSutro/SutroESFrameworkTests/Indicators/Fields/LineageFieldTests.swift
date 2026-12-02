@@ -225,6 +225,55 @@ final class LineageFieldTests: XCTestCase {
         XCTAssertEqual(names(&untracked, try exit(of: 310, parent: 300)), [])
     }
 
+    /// A network flow's process has its ancestors, by its audit token, as an Endpoint Security event's process does.
+    /// A rule on a flow reads curl's parent and the app that started its chain, on its new_flow and its flow_closed.
+    /// A flow whose process was gone before its socket was reported has no token, so no ancestors. One whose process
+    /// the table hasn't heard of yet, though it's running, has its ancestors read from the system.
+    func testAFlowsProcessHasItsAncestors() throws {
+        lineage.seed([(ProcessProgram(key: ProcessKey(pid: 753, pidversion: 2_341), path: "/usr/bin/curl",
+                                      commandLine: "curl -s http://192.0.2.1/", signingID: "com.apple.curl",
+                                      codesigningType: "PLATFORM"), 200)])
+        let curl = SyntheticFlows.process(pid: 753, path: "/usr/bin/curl", signingID: "com.apple.curl")
+        let opened = SyntheticFlows.message(SyntheticFlows.record(.opened, process: curl))
+        let values = values(of: opened, table: lineage)
+        XCTAssertEqual(values["lineage.parent.executable.path"], "/bin/zsh")
+        XCTAssertEqual(values["lineage.parent.command_line"], "/bin/zsh --run")
+        XCTAssertEqual(values["lineage.grandparent.signing_id"], "com.microsoft.Word")
+        XCTAssertEqual(values["lineage.origin.team_id"], "UBF8T346G9")
+        XCTAssertEqual(values["launched_by.parent.executable.path"], "/bin/zsh")
+        XCTAssertEqual((values["lineage.command_lines"] as? [String])?.count, 2)
+
+        let compiled = CompiledIndicators([Indicator(
+            name: "Flow from Word", description: "", symbol: "star", color: .red,
+            predicate: #"(event.new_flow != nil OR event.flow_closed != nil) AND "#
+                + #"lineage.parent.command_line CONTAINS "zsh" AND ANY lineage.signing_ids == "com.microsoft.Word""#)])
+        XCTAssertEqual(compiled.problems.map(\.reason), [])
+        var cache = MessageValueCache()
+        cache.lineage = lineage
+        let closed = SyntheticFlows.message(SyntheticFlows.record(.closed, process: curl))
+        for flow in [opened, closed] {
+            XCTAssertEqual(compiled.hits(for: flow, values: &cache).map(\.name), ["Flow from Word"])
+            cache.reset()
+        }
+        let reaped = SyntheticFlows.message(SyntheticFlows.record(.opened,
+                                                                  process: SyntheticFlows.process(state: .reaped)))
+        XCTAssertEqual(compiled.hits(for: reaped, values: &cache).map(\.name), [])
+        XCTAssertEqual(Set(self.values(of: reaped, table: lineage).values), [NSNull(), [String]()])
+
+        let reading = ProcessLineage(reader: { pid in
+            pid == 754 ? (ProcessProgram(key: ProcessKey(pid: 754, pidversion: 2_341), path: "/usr/bin/curl"), 200)
+                : nil
+        })
+        reading.seed([(program(100, "/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word",
+                               "com.microsoft.Word", "UBF8T346G9", "DEVELOPER_ID"), 1),
+                      (program(200, "/bin/zsh", "com.apple.zsh", nil, "PLATFORM"), 100)])
+        let unknown = SyntheticFlows.message(SyntheticFlows.record(.opened, process: SyntheticFlows.process(
+            pid: 754, path: "/usr/bin/curl", signingID: "com.apple.curl")))
+        let read = self.values(of: unknown, table: reading)
+        XCTAssertEqual(read["lineage.parent.executable.path"], "/bin/zsh", "Read from the system, as it's running")
+        XCTAssertEqual(read["lineage.origin.signing_id"], "com.microsoft.Word")
+    }
+
     /// The launched-by chain follows who really caused each process to run: an XPC service launchd forked has no
     /// Unix ancestors, and its host app as its launched-by parent, with the app's own ancestors behind it. A process
     /// with no launched-by parent of its own has the same ancestors along both chains.

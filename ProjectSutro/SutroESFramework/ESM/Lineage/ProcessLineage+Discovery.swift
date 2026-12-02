@@ -23,8 +23,9 @@ extension ProcessLineage {
     }
 
     /// The nearest ancestor a lookup has to learn of before it can answer: the parent the event names when the
-    /// table knows neither it nor the process, or the nearest ancestor the table has when that's known by its key
-    /// alone, as the parent of an exec a capture lane told the table of first. Call under the lock.
+    /// table knows neither it nor the process, the process itself when its event names no parent, as a network
+    /// flow's doesn't, or the nearest ancestor the table has when that's known by its key alone, as the parent of an
+    /// exec a capture lane told the table of first. Call under the lock.
     ///
     /// - Parameters:
     ///   - key: The process.
@@ -35,7 +36,8 @@ extension ProcessLineage {
             guard let nearest = node.parent, lacks(nearest.program.key) else { return nil }
             return nearest.program.key
         }
-        guard let parent, !parent.isRoot, lacks(parent) else { return nil }
+        guard let parent else { return key.isRoot ? nil : key }
+        guard !parent.isRoot, lacks(parent) else { return nil }
         return parent
     }
 

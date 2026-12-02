@@ -34,7 +34,7 @@ extension NetworkStatisticsClient {
     }
 
     /// How often open flows are checked at most, how many are queried a tick, how far apart the ticks are, and
-    /// how few bytes must be waiting for a tick to query.
+    /// how few bytes must be waiting for a tick to query or poll.
     static let checkInterval: TimeInterval = 10, checkBatch = 200, checkSpacing: TimeInterval = 0.1,
                checkBelow = 1 << 20
     /// How often the kernel's add failures are looked at, and the shortest and longest wait between reopens.

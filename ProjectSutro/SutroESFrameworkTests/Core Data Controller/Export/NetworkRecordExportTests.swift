@@ -19,8 +19,9 @@ final class NetworkRecordExportTests: XCTestCase {
                                                 "boot_session_uuid", "sensor_id", "process", "event", "context",
                                                 "target_path"]
     /// The keys a full flow's event has.
-    private static let flowKeys: Set<String> = ["identifier", "remote_endpoint", "local_endpoint", "remote_hostname",
-                                                "url", "first_party_site", "direction", "socket_family",
+    private static let flowKeys: Set<String> = ["identifier", "remote_endpoint", "remote_address_scope",
+                                                "local_endpoint", "remote_hostname", "url", "first_party_site",
+                                                "direction", "socket_family",
                                                 "socket_family_string", "socket_type", "socket_type_string",
                                                 "socket_protocol", "socket_protocol_string", "start_time"]
     /// The keys a live process has.
@@ -54,6 +55,7 @@ final class NetworkRecordExportTests: XCTestCase {
         XCTAssertEqual(Set(flow.keys), Self.flowKeys)
         XCTAssertEqual(flow["identifier"] as? String, SyntheticFlows.identifier.uuidString)
         XCTAssertEqual(flow["remote_endpoint"] as? [String: AnyHashable], ["address": "198.35.26.224", "port": 443])
+        XCTAssertEqual(flow["remote_address_scope"] as? String, "public")
         XCTAssertEqual(flow["local_endpoint"] as? [String: AnyHashable], ["address": "192.168.64.2", "port": 49_310])
         XCTAssertEqual(flow["remote_hostname"] as? String, "en.wikipedia.org")
         XCTAssertEqual(flow["url"] as? String, "https://en.wikipedia.org/wiki/Endpoint_security")

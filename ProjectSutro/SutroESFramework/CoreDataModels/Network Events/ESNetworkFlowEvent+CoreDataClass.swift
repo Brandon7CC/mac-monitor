@@ -16,6 +16,7 @@ public class ESNetworkFlowEvent: NSManagedObject, Identifiable {
     @NSManaged public var identifier: UUID?
     @NSManaged public var remote_address: String?
     @NSManaged public var remote_port: Int32
+    @NSManaged public var remote_address_scope: String?
     @NSManaged public var local_address: String?
     @NSManaged public var local_port: NSNumber?
     @NSManaged public var remote_hostname: String?
@@ -38,7 +39,8 @@ public class ESNetworkFlowEvent: NSManagedObject, Identifiable {
 
     /// The keys of the flow's event in its record.
     enum CodingKeys: CodingKey {
-        case identifier, remote_endpoint, local_endpoint, remote_hostname, url, first_party_site, direction
+        case identifier, remote_endpoint, remote_address_scope, local_endpoint, remote_hostname, url
+        case first_party_site, direction
         case socket_family, socket_family_string, socket_type, socket_type_string, socket_protocol
         case socket_protocol_string, source_app, start_time, bytes_inbound_count, bytes_outbound_count
     }
@@ -56,6 +58,7 @@ public class ESNetworkFlowEvent: NSManagedObject, Identifiable {
         self.init(insertingInto: context)
         identifier = event.identifier
         (remote_address, remote_port) = (event.remote_endpoint.address, Int32(clamping: event.remote_endpoint.port))
+        remote_address_scope = event.remote_address_scope?.rawValue
         local_address = event.local_endpoint?.address
         local_port = event.local_endpoint.map { NSNumber(value: $0.port) }
         (remote_hostname, url, first_party_site) = (event.remote_hostname, event.url, event.first_party_site)
@@ -82,6 +85,7 @@ extension ESNetworkFlowEvent: Encodable {
         try container.encodeIfPresent(identifier, forKey: .identifier)
         try container.encode(FlowEndpoint(address: remote_address ?? "", port: Int(remote_port)),
                              forKey: .remote_endpoint)
+        try container.encodeIfPresent(remote_address_scope, forKey: .remote_address_scope)
         if let local_address, let local_port {
             try container.encode(FlowEndpoint(address: local_address, port: local_port.intValue),
                                  forKey: .local_endpoint)

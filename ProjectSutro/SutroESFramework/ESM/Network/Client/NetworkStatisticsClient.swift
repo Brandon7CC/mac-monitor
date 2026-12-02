@@ -243,7 +243,7 @@ public final class NetworkStatisticsClient: @unchecked Sendable {
     ///   - previous: The table of the socket it replaces.
     /// - Returns: The table.
     func makeTable(clock: FlowClock, replacing previous: FlowSourceTable?) -> FlowSourceTable {
-        FlowSourceTable(clock: clock, darwin: darwin, resolver: resolver, fallback: fallback, replacing: previous,
+        FlowSourceTable(clock: clock, resolver: resolver, fallback: fallback, replacing: previous,
                         query: { [unowned self] in send($0) }, emit: { [unowned self] in deliver($0) })
     }
 
@@ -309,7 +309,8 @@ public final class NetworkStatisticsClient: @unchecked Sendable {
         guard let table else { return }
         table.clock = clock()
         let now = table.clock.seconds
-        let next = table.poll().earlier(checkLosses(now)).earlier(checkAddFailures(now))
+        let sending = (socket?.pending() ?? 0) < Self.checkBelow
+        let next = table.poll(sending: sending).earlier(checkLosses(now)).earlier(checkAddFailures(now))
         timer?.schedule(deadline: next.map { .now() + max($0 - now, 0) } ?? .distantFuture)
     }
 

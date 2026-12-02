@@ -1572,13 +1572,19 @@
           "x-mac-monitor-origin": "mac-monitor",
           "$ref": "#/$defs/flow_endpoint"
         },
+        "remote_address_scope": {
+          "description": "Where the remote address is in the address space, from IANA's special-purpose address registries: public, private (RFC 1918 and IPv6 unique local), shared (100.64.0.0/10, for carrier-grade NAT), link_local, loopback, multicast, or reserved (documentation, benchmarking and other addresses never routed across the internet, and IPv6 outside 2000::/3). An IPv4-mapped address, or one in NAT64's well-known prefix 64:ff9b::/96, has its IPv4 address's scope.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string",
+          "enum": ["public", "private", "shared", "link_local", "loopback", "multicast", "reserved"]
+        },
         "remote_endpoint": {
           "description": "The remote address and port. An IPv4-mapped IPv6 address is written as IPv4.",
           "x-mac-monitor-origin": "mac-monitor",
           "$ref": "#/$defs/flow_endpoint"
         },
         "remote_hostname": {
-          "description": "The host the flow is to, with no trailing dot. What the process asked for, from its own network parameters, not observed DNS. Absent when the process named none.",
+          "description": "The name of the host the flow is to, with no trailing dot. For a Network.framework or NSURLSession connection, it's the host the process asked for. For a BSD socket, as curl and Python use, it's the name the process set on the socket, or else the name mDNSResponder last resolved the remote address to for the same program, which can come from an earlier run of it. Absent when the process named none, and mDNSResponder resolved no name to the address for it.",
           "x-mac-monitor-origin": "mac-monitor",
           "type": "string"
         },
@@ -1631,6 +1637,7 @@
       },
       "required": [
         "identifier",
+        "remote_address_scope",
         "remote_endpoint",
         "socket_family",
         "socket_family_string",
@@ -2956,13 +2963,19 @@
           "x-mac-monitor-origin": "mac-monitor",
           "$ref": "#/$defs/flow_endpoint"
         },
+        "remote_address_scope": {
+          "description": "Where the remote address is in the address space, from IANA's special-purpose address registries: public, private (RFC 1918 and IPv6 unique local), shared (100.64.0.0/10, for carrier-grade NAT), link_local, loopback, multicast, or reserved (documentation, benchmarking and other addresses never routed across the internet, and IPv6 outside 2000::/3). An IPv4-mapped address, or one in NAT64's well-known prefix 64:ff9b::/96, has its IPv4 address's scope.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string",
+          "enum": ["public", "private", "shared", "link_local", "loopback", "multicast", "reserved"]
+        },
         "remote_endpoint": {
           "description": "The remote address and port. An IPv4-mapped IPv6 address is written as IPv4.",
           "x-mac-monitor-origin": "mac-monitor",
           "$ref": "#/$defs/flow_endpoint"
         },
         "remote_hostname": {
-          "description": "The host the flow is to, with no trailing dot. What the process asked for, from its own network parameters, not observed DNS. Absent when the process named none.",
+          "description": "The name of the host the flow is to, with no trailing dot. For a Network.framework or NSURLSession connection, it's the host the process asked for. For a BSD socket, as curl and Python use, it's the name the process set on the socket, or else the name mDNSResponder last resolved the remote address to for the same program, which can come from an earlier run of it. Absent when the process named none, and mDNSResponder resolved no name to the address for it.",
           "x-mac-monitor-origin": "mac-monitor",
           "type": "string"
         },
@@ -3015,6 +3028,7 @@
       },
       "required": [
         "identifier",
+        "remote_address_scope",
         "remote_endpoint",
         "socket_family",
         "socket_family_string",

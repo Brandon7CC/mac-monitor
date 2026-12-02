@@ -13,14 +13,18 @@ import Foundation
 /// reported it. Mac Monitor's own event: no Endpoint Security message makes it. The keys follow Apple's
 /// `NEFilterSocketFlow` and `NEFilterReport`.
 ///
-/// The hostname, URL and first-party site are what the process asked for, not observed DNS. A closed flow carries
-/// the kernel's byte totals when its final counts came.
+/// The URL and first-party site are what the process asked for, not observed DNS. So is the hostname of a
+/// Network.framework connection. A BSD socket's is the name mDNSResponder last resolved its remote address to for
+/// the same program, unless the process set one. A closed flow carries the kernel's byte totals when its final counts
+/// came.
 public struct NetworkFlowEvent: Codable, IdentityHashable {
     public var id = UUID.buffered()
 
     /// Made when the flow opened, or was adopted: the same in its `new_flow` and its `flow_closed`.
     public var identifier: UUID
     public var remote_endpoint: FlowEndpoint
+    /// Where the remote address is in the address space, as public or private.
+    public var remote_address_scope: FlowAddressScope?
     public var local_endpoint: FlowEndpoint?
     public var remote_hostname: String?
     /// A Network.framework connection's URL: no query or fragment, and its path only while URL paths are recorded.
@@ -104,8 +108,9 @@ public struct NetworkFlowEvent: Codable, IdentityHashable {
 
 // MARK: - Mac Monitor enrichment
 extension NetworkFlowEvent: ESEnrichable {
-    /// Derive the names of the socket's family, type and protocol.
+    /// Derive the remote address's scope, and the names of the socket's family, type and protocol.
     public mutating func enrich() {
+        remote_address_scope = FlowAddressScope(address: remote_endpoint.address)
         socket_family_string = resolve(domain: socket_family)
         socket_type_string = resolve(type: socket_type)
         socket_protocol_string = resolve(protocol: socket_protocol)

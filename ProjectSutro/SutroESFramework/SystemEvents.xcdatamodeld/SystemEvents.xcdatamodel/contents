@@ -339,6 +339,7 @@
         <attribute name="local_address" optional="YES" attributeType="String"/>
         <attribute name="local_port" optional="YES" attributeType="Integer 32" usesScalarValueType="NO"/>
         <attribute name="remote_address" optional="YES" attributeType="String"/>
+        <attribute name="remote_address_scope" optional="YES" attributeType="String"/>
         <attribute name="remote_hostname" optional="YES" attributeType="String"/>
         <attribute name="remote_port" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="socket_family" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>

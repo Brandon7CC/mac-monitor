@@ -34,7 +34,7 @@ final class FlowTableHarness {
     init(darwin: Int = 27, replacing previous: FlowTableHarness? = nil) {
         (self.darwin, build) = (darwin, NStatMessageBuilder(darwin: darwin))
         reads.processes = [100: FakeFlowReads.Process(upid: 5_000, pidversion: 7, path: "/usr/bin/nscurl")]
-        table = FlowSourceTable(clock: Self.clock(), darwin: darwin, resolver: FlowProcessResolver(reads: reads.reads),
+        table = FlowSourceTable(clock: Self.clock(), resolver: FlowProcessResolver(reads: reads.reads),
                                 fallback: { _ in nil }, replacing: previous?.table,
                                 query: { [unowned self] in queries.append($0); return sends },
                                 emit: { [unowned self] in records.append($0) })

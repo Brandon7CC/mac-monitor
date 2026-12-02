@@ -24,7 +24,7 @@ struct FlowSource {
         case skipped
     }
 
-    /// What a source's first update says of its process and its items, set once.
+    /// What a source's first update says of its process, and its items from the first update that has any.
     final class Details {
         /// The socket's last user.
         let process: FlowProcess

@@ -51,8 +51,8 @@ final class FlowSourceTableTests: XCTestCase {
         XCTAssertTrue(harness.table.sources.isEmpty)
     }
 
-    /// A kernel TCP socket is added at `socket()`, with no remote end. It becomes a flow at the update the kernel
-    /// sends when it connects, from Darwin 23, stamped with that update's time. A listener never does.
+    /// A kernel TCP socket is added at `socket()`, with no remote end. It becomes a flow at the first update after it
+    /// connects, stamped with that update's time, and isn't polled after. A listener never does, and isn't polled.
     func testAKernelSocketOpensWhenItConnects() {
         let harness = FlowTableHarness()
         let build = harness.build
@@ -60,7 +60,6 @@ final class FlowSourceTableTests: XCTestCase {
         descriptor.state = 0
         harness.feed(build.added(2, .tcpKernel), build.update(2, .tcpKernel, descriptor))
         XCTAssertTrue(harness.records.isEmpty)
-        XCTAssertNil(harness.table.poll(), "Darwin 27 sends an update at connect, so nothing is polled")
         let connected = harness.descriptor(timestamp: 900_000)
         harness.feed(build.update(2, .tcpKernel, connected, event: NStat.flowStateOutbound))
         XCTAssertEqual(harness.records.map(\.kind), [.opened])
@@ -69,13 +68,110 @@ final class FlowSourceTableTests: XCTestCase {
         listener.state = 1
         harness.feed(build.added(3, .tcpKernel), build.update(3, .tcpKernel, listener))
         XCTAssertEqual(harness.records.count, 1)
+        for later in [0.2, 2.2, 4.2] {
+            harness.at(later)
+            _ = harness.table.poll()
+        }
+        XCTAssertEqual(harness.queries, [.query(2), .query(3)], "Only the adds' queries")
     }
 
-    /// On Darwin 22 a kernel TCP socket is polled until it connects: 0.1 s after its first update, then every 2 s,
-    /// 5 times at most. A poll answered with `ENOENT` ends them, for a source the kernel no longer has or its filter
-    /// holds back, as a loopback socket once it connects.
-    func testDarwin22PollsAKernelSocket() {
-        let harness = FlowTableHarness(darwin: 22)
+    /// A poll stops once its source connects at a poll's reply, or turns out to be a listener, as a server's socket
+    /// does when its first update came before `listen()`.
+    func testPollsStopWhenTheSourceConnectsOrListens() {
+        let harness = FlowTableHarness()
+        let build = harness.build
+        var unconnected = harness.descriptor(remote: nil)
+        unconnected.state = 0
+        harness.feed(build.added(2, .tcpKernel), build.update(2, .tcpKernel, unconnected),
+                     build.added(3, .tcpKernel), build.update(3, .tcpKernel, unconnected))
+        harness.queries = []
+        harness.at(0.1)
+        _ = harness.table.poll()
+        XCTAssertEqual(harness.queries, [.query(2), .query(3)])
+        var listening = harness.descriptor(remote: nil)
+        listening.state = 1
+        harness.feed(build.update(2, .tcpKernel, harness.descriptor(timestamp: 100_000_000)),
+                     build.update(3, .tcpKernel, listening))
+        XCTAssertEqual(harness.records.map(\.kind), [.opened])
+        harness.queries = []
+        for later in [2.1, 4.1, 6.1, 8.1] {
+            harness.at(later)
+            _ = harness.table.poll()
+        }
+        XCTAssertEqual(harness.queries, [], "Neither is polled again")
+    }
+
+    /// A pass the client holds back, while its socket has many bytes waiting, sends nothing and goes 0.1 s later.
+    func testAHeldBackPassSendsNothing() throws {
+        let harness = FlowTableHarness()
+        var unconnected = harness.descriptor(remote: nil)
+        unconnected.state = 0
+        harness.feed(harness.build.added(2, .tcpKernel), harness.build.update(2, .tcpKernel, unconnected))
+        harness.queries = []
+        harness.at(0.1)
+        XCTAssertEqual(try XCTUnwrap(harness.table.poll(sending: false)), FlowTableHarness.clock(0.2).seconds,
+                       accuracy: 0.001)
+        XCTAssertEqual(harness.queries, [])
+        harness.at(0.2)
+        _ = harness.table.poll()
+        XCTAssertEqual(harness.queries, [.query(2)])
+    }
+
+    /// A pass sends at most 200 polls, and the rest go 0.1 s later.
+    func testAPassSendsABatch() {
+        let harness = FlowTableHarness()
+        let build = harness.build
+        var unconnected = harness.descriptor(remote: nil)
+        unconnected.state = 0
+        for reference in UInt64(1)...300 {
+            harness.feed(build.added(reference, .tcpKernel), build.update(reference, .tcpKernel, unconnected))
+        }
+        harness.queries = []
+        harness.at(0.1)
+        XCTAssertEqual(try XCTUnwrap(harness.table.poll()), FlowTableHarness.clock(0.2).seconds, accuracy: 0.001)
+        XCTAssertEqual(harness.queries.count, FlowSourceTable.pollBatch)
+        harness.at(0.2)
+        XCTAssertEqual(try XCTUnwrap(harness.table.poll()), FlowTableHarness.clock(2.1).seconds, accuracy: 0.001)
+        let polled = harness.queries.compactMap { request -> UInt64? in
+            guard case .query(let reference) = request else { return nil }
+            return reference
+        }
+        XCTAssertEqual(Set(polled), Set(1...300), "Each source once")
+    }
+
+    /// A kernel TCP socket is polled until it connects: 0.1 s after its first update, then every 2 s, 5 times at most.
+    /// A poll answered with `ENOENT` ends them, for a source the kernel no longer has or its filter holds back, as a
+    /// loopback socket once it connects. Darwin 22 has no event at connect, and on macOS 27.2 Darwin 27's didn't come.
+    func testAKernelSocketIsPolledUntilItConnects() {
+        for darwin in [22, 27] {
+            pollsAKernelSocket(darwin: darwin)
+        }
+    }
+
+    /// A kernel TCP socket's host is read at the update it connects in, though its first update had none. A program
+    /// that looks its host up after `socket()` connects at a poll.
+    func testAKernelSocketsHostIsReadWhenItConnects() throws {
+        let harness = FlowTableHarness()
+        let build = harness.build
+        var descriptor = harness.descriptor(remote: nil)
+        descriptor.state = 0
+        harness.feed(build.added(2, .tcpKernel), build.update(2, .tcpKernel, descriptor))
+        harness.feed(build.update(2, .tcpKernel, harness.descriptor(timestamp: 500_000),
+                                  items: [.domain("example.com")]))
+        let opened = try XCTUnwrap(harness.records.first)
+        XCTAssertEqual(opened.hostname, "example.com")
+        let other: [NStatMessageBuilder.Item] = [.domain("other.test")]
+        harness.feed(build.update(2, .tcpKernel, harness.descriptor(timestamp: 900_000), items: other),
+                     build.update(2, .tcpKernel, harness.descriptor(timestamp: 950_000), flags: NStat.closing,
+                                  items: other), build.removed(2))
+        XCTAssertEqual(harness.records.map(\.hostname), ["example.com", "example.com"], "The host it opened with stays")
+    }
+
+    /// Polls a kernel TCP socket on a Darwin version, for ``testAKernelSocketIsPolledUntilItConnects()``.
+    ///
+    /// - Parameter darwin: The Darwin version.
+    private func pollsAKernelSocket(darwin: Int) {
+        let harness = FlowTableHarness(darwin: darwin)
         var descriptor = harness.descriptor(remote: nil)
         descriptor.state = 0
         harness.feed(harness.build.added(2, .tcpKernel), harness.build.update(2, .tcpKernel, descriptor))
@@ -87,8 +183,8 @@ final class FlowSourceTableTests: XCTestCase {
             _ = harness.table.poll()
             if harness.queries.count > before { sent.append(Double(tenth) / 10) }
         }
-        XCTAssertEqual(sent.count, 5)
-        XCTAssertEqual(sent.first ?? 0, 0.1, accuracy: 0.11)
+        XCTAssertEqual(sent.count, 5, "Darwin \(darwin)")
+        XCTAssertEqual(sent.first ?? 0, 0.1, accuracy: 0.11, "Darwin \(darwin)")
         for (earlier, later) in zip(sent, sent.dropFirst()) {
             XCTAssertEqual(later - earlier, 2, accuracy: 0.11)
         }
@@ -100,7 +196,7 @@ final class FlowSourceTableTests: XCTestCase {
             harness.at(Double(tenth) / 10)
             _ = harness.table.poll()
         }
-        XCTAssertEqual(harness.queries, [.query(3), .query(3)], "Its add's query and one poll")
+        XCTAssertEqual(harness.queries, [.query(3), .query(3)], "Its add's query and one poll, Darwin \(darwin)")
     }
 
     /// A loopback flow and one past 200 opened in a second are skipped, counted, and never closed either. So is a

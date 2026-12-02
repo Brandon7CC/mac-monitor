@@ -46,6 +46,16 @@ final class CompiledIndicatorsNetworkTests: XCTestCase {
                               + #" AND process.executable.name == "nscurl""#, opened))
     }
 
+    /// A rule reads a flow's remote address scope, as N1 in the indicators repository does with `NOT ... IN`.
+    func testARuleReadsTheAddressScope() {
+        let local = #"NOT event.new_flow.remote_address_scope IN {"private", "shared", "link_local", "loopback"}"#
+        XCTAssertTrue(matches(#"event.new_flow != nil AND event.new_flow.remote_address_scope == "public""#, opened))
+        XCTAssertTrue(matches("event.new_flow != nil AND " + local, opened))
+        XCTAssertTrue(matches(#"event.flow_closed != nil AND event.flow_closed.remote_address_scope == "public""#,
+                              closed))
+        XCTAssertFalse(matches(#"event.new_flow != nil AND event.new_flow.remote_address_scope == "private""#, opened))
+    }
+
     /// A rule reads a flow's process as its record writes it: no platform binary flag, and a code signing type only
     /// when it's known.
     func testRulesReadTheRecordsProcess() {

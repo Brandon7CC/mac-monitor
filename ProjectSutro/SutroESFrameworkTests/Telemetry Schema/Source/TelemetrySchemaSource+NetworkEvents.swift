@@ -56,10 +56,22 @@ extension TelemetrySchemaSource {
                         + "across it."),
             enrichment("remote_endpoint", .ref("flow_endpoint"), "The remote address and port. An IPv4-mapped IPv6 "
                         + "address is written as IPv4."),
+            enrichment("remote_address_scope", .values(FlowAddressScope.allCases.map(\.rawValue)),
+                       "Where the remote address is in the address space, from IANA's special-purpose address "
+                        + "registries: public, private (RFC 1918 and IPv6 unique local), shared (100.64.0.0/10, for "
+                        + "carrier-grade NAT), link_local, loopback, multicast, or reserved (documentation, "
+                        + "benchmarking and other addresses never routed across the internet, and IPv6 outside "
+                        + "2000::/3). An IPv4-mapped address, or one in NAT64's well-known prefix 64:ff9b::/96, has "
+                        + "its IPv4 address's scope."),
             enrichment("local_endpoint", .ref("flow_endpoint"), "The local address and port.",
                        absent: Absence("the kernel gives none")),
-            enrichment("remote_hostname", .string, "The host the flow is to, with no trailing dot. " + asked,
-                       absent: Absence("the process named none")),
+            enrichment("remote_hostname", .string, "The name of the host the flow is to, with no trailing dot. For "
+                        + "a Network.framework or NSURLSession connection, it's the host the process asked for. For "
+                        + "a BSD socket, as curl and Python use, it's the name the process set on the socket, or else "
+                        + "the name mDNSResponder last resolved the remote address to for the same program, which "
+                        + "can come from an earlier run of it.",
+                       absent: Absence("the process named none, and mDNSResponder resolved no name to the address "
+                                       + "for it")),
             enrichment("url", .string, "A Network.framework connection's URL: its scheme, host and port, and its "
                         + "path unless Record URL paths is off. Never a user, password, query or fragment. A path "
                         + "segment shaped like a secret (a bot or webhook token, a JWT, 32 or more hex or mixed "

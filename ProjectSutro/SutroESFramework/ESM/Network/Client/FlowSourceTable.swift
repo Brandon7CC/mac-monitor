@@ -44,7 +44,6 @@ final class FlowSourceTable {
     /// Set by each sign that the kernel dropped a message to the client. The client clears it.
     var lossSignalled = false
 
-    let darwin: Int
     /// Sends a query for a source's update, and says whether it was sent.
     let query: (NStat.Request) -> Bool
     private let resolver: FlowProcessResolver
@@ -66,17 +65,16 @@ final class FlowSourceTable {
 
     /// - Parameters:
     ///   - clock: The clocks when the socket opened.
-    ///   - darwin: This Mac's Darwin major version.
     ///   - resolver: Tells which process a socket names.
     ///   - fallback: The descriptor layout to try when no known one fits.
     ///   - previous: The table of the socket this one replaces, whose flows and counts it carries on.
     ///   - query: Sends a query for a source's update.
     ///   - emit: Takes each record.
-    init(clock: FlowClock, darwin: Int, resolver: FlowProcessResolver,
+    init(clock: FlowClock, resolver: FlowProcessResolver,
          fallback: @escaping (DescriptorLayout.Kind) -> DescriptorLayout? = DescriptorEncoding.layout(of:),
          replacing previous: FlowSourceTable? = nil, query: @escaping (NStat.Request) -> Bool,
          emit: @escaping (FlowRecord) -> Void) {
-        (self.clock, self.darwin, self.resolver, self.fallback) = (clock, darwin, resolver, fallback)
+        (self.clock, self.resolver, self.fallback) = (clock, resolver, fallback)
         (self.query, self.emit) = (query, emit)
         existingBefore = UInt64(clock.continuous)
         guard let previous else { return }
@@ -153,7 +151,9 @@ final class FlowSourceTable {
         if descriptor.remote.isKnown { source.remote = descriptor.remote }
         (source.state, source.ifnetProperties) = (descriptor.state, descriptor.ifnetProperties)
         let matched = first && describe(&source, descriptor)
-        if let details = source.details, details.items.isEmpty, first || closing,
+        // A source's items are read at each update while it's pending and has none, since a kernel socket can
+        // connect at a later update than its first.
+        if let details = source.details, details.items.isEmpty, first || closing || source.stage == .pending,
            header.type == NStat.MessageType.sourceExtendedUpdate.rawValue {
             let items = UnsafeRawBufferPointer(rebasing: message[(offset + layout.size)...])
             details.items = FlowItems.read(items: items, provider: provider)
@@ -170,7 +170,7 @@ final class FlowSourceTable {
         if source.stage == .pending, provider != .udpKernel, source.remote.isKnown, !source.isListener {
             // A source seen again after a reopen was adopted or not at its first update before it.
             open(&source, at: descriptor.timestamp, first: first && !matched)
-        } else if first, source.stage == .pending, provider == .tcpKernel, darwin < 23, !source.isListener {
+        } else if first, source.stage == .pending, provider == .tcpKernel, !source.isListener {
             schedulePoll(&source, reference)
         }
         sources[reference] = source

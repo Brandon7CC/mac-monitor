@@ -145,8 +145,8 @@ final class NetworkStatisticsClientTests: XCTestCase {
         XCTAssertEqual(client.status.openSources, 3, "Sources 2, 6 and 7: the second big datagram was read whole")
     }
 
-    /// Darwin 22 polls a kernel TCP socket until it connects. Darwin 27 waits for its connect update.
-    func testDarwin22PollsAKernelSocket() throws {
+    /// A kernel TCP socket is polled until it connects, on Darwin 22 and 27 alike.
+    func testAKernelSocketIsPolledUntilItConnects() throws {
         for darwin in [22, 27] {
             let client = makeClient(darwin: darwin), build = NStatMessageBuilder(darwin: darwin)
             var descriptor = FlowTableHarness().descriptor(remote: nil)
@@ -156,7 +156,7 @@ final class NetworkStatisticsClientTests: XCTestCase {
             later.withLock { $0 += 0.15 }
             feed(client)
             let queries = try XCTUnwrap(sockets.all.last).queries
-            XCTAssertEqual(queries, darwin == 22 ? [.query(2), .query(2)] : [.query(2)], "Darwin \(darwin)")
+            XCTAssertEqual(queries, [.query(2), .query(2)], "Darwin \(darwin)")
             client.unregister(consumer)
             later.withLock { $0 = 0 }
         }
