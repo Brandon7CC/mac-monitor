@@ -16,7 +16,7 @@ extension TelemetrySchemaSource {
         ["process": process, "file": file, "stat": stat, "audit_token": auditToken, "thread": thread,
          "action": action, "launched_by_parent": launchedByParent, "launch_item": launchItem, "od_member": odMember,
          "thread_state": threadState, "signed_file_info": signedFileInfo, "launch_item_bundle": launchItemBundle,
-         "indicator": indicator, "indicator_undetermined": indicatorUndetermined,
+         "indicator": indicator, "indicator_undetermined": indicatorUndetermined, "yara_scan": yaraScan,
          TelemetrySchema.snapshotDefinition: processSnapshotRecord, "process_snapshot": processSnapshot]
     }
 
@@ -257,6 +257,35 @@ extension TelemetrySchemaSource {
         ])
     }
     
+    /// What scanning a written file with Apple's XProtect rules found.
+    static var yaraScan: SchemaObject {
+        let statuses = [YaraScan.scanned, YaraScan.tooLarge, YaraScan.overBudget, YaraScan.busy, YaraScan.unreadable,
+                        YaraScan.changed, YaraScan.unavailable, YaraScan.timedOut, YaraScan.tooManyMatches]
+        return SchemaObject("What scanning a written file with Apple's XProtect rules found. The rules are the ones the "
+                            + "recording Mac's XProtect has, run with the YARA that macOS ships, and a match is what "
+                            + "XProtect's rules say of the file. XProtect.yara applies to every file scanned, and "
+                            + "XPScripts.yr to AppleScript and JXA, as XProtect itself applies them.", [
+            enrichment("status", .values(statuses.sorted()),
+                       "scanned, or why the file wasn't: too_large (over 32 MB), over_budget (the scanner's share "
+                       + "of the CPU was spent), busy (the scan couldn't finish within half a second behind the "
+                       + "files before it), unreadable (gone, dataless, or not readable by the process that wrote "
+                       + "it), changed (written again before it was read, so the close of that write is scanned), "
+                       + "unavailable (Apple's rules couldn't be loaded on that Mac), timed_out or too_many_matches "
+                       + "(libyara stopped the scan)."),
+            enrichment("xprotect_version", .nullable(.string),
+                       "The XProtect version whose rules scanned it, such as 5377. null when no rules were loaded."),
+            enrichment("rules", .array(.string),
+                       "Every rule that matched, by its identifier, such as XProtect_MACOS_OSASCRIPT_BOZO. Empty when "
+                       + "none did, or the file wasn't scanned."),
+            enrichment("names", .array(.string),
+                       "XProtect's name for each rule in `rules`, in the same order, from the rule's description, "
+                       + "such as MACOS.OSASCRIPT.BOZO. A rule without a description is named by its identifier."),
+            enrichment("report_only", .array(.string),
+                       "The rules in `rules` that XProtect only reports and never acts on (match_type = 4), such as "
+                       + "its hunting rules, by identifier."),
+        ])
+    }
+
     /// A background task's launch item: `es_btm_launch_item_t`.
     static var launchItem: SchemaObject {
         SchemaObject("A launch item: es_btm_launch_item_t.", named("item_type", "The item's es_btm_item_type_t.") + [

@@ -45,8 +45,13 @@ final class SensorServiceHarness: NSObject, NSXPCListenerDelegate {
             let refused = pending.withLockUnchecked { $0.isEmpty ? [:] : $0.removeFirst() }
             let factory = FakeEndpointSecurityClientFactory(refusals: refused)
             made.append(factory)
+            /// A scanner with no rules, so Settings can turn scanning on and off as on a Mac.
+            let scanner = setup.scanningCanChange
+                ? FileScanner(generation: .yara4, currentVersion: { nil }) { .failure(.missing("No rules in tests.")) }
+                : nil
             return try CaptureSession(setup, clients: factory, serializer: StubSerializer.globalSequence,
-                                      sensorID: { sensorIDs.withLock { $0 += 1 }; return "SENSOR" }, emit: emit)
+                                      sensorID: { sensorIDs.withLock { $0 += 1 }; return "SENSOR" }, scanner: scanner,
+                                      emit: emit)
         }, released: { releases.withLock { $0 += 1 } })
         super.init()
         listener.delegate = self

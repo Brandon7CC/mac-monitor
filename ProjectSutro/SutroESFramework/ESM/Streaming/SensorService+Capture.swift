@@ -31,6 +31,8 @@ extension SensorService {
             configuration.mutes = mutes
             configuration.fieldFilters = fieldFilters
             configuration.indicators = indicators
+            configuration.scansWrittenFiles = scansWrittenFiles
+            configuration.scanningCanChange = true
             /// One wake of `queue` for each run of events, not one for each event (``EventHandoff``).
             let handoff = EventHandoff(queue: queue) { [weak self] events in
                 guard let batcher = self?.sink?.batcher else { return }

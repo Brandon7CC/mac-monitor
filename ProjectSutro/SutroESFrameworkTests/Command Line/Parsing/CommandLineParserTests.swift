@@ -112,6 +112,10 @@ final class CommandLineParserTests: XCTestCase {
                      "--no-mutes --include-self --format jsonl -- exec"] {
             XCTAssertEqual(try stream(line), expected, line)
         }
+        XCTAssertTrue(try stream("close --yara-scan").scansWrittenFiles)
+        XCTAssertTrue(try stream("close --yara-scan").options.scansWrittenFiles)
+        XCTAssertFalse(try stream("close").options.scansWrittenFiles)
+        XCTAssertEqual(usageError("stream --yara-scan=on")?.hasPrefix("--yara-scan takes no value."), true)
         XCTAssertEqual(try stream("--format text").format, .text)
         XCTAssertEqual(try stream("--format pretty").format, .pretty)
         XCTAssertEqual(usageError("stream -- --no-mutes"),

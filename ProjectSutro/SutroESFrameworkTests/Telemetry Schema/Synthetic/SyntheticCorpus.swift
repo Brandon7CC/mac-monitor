@@ -94,6 +94,10 @@ enum SyntheticCorpus {
             let type = event.type == ES_EVENT_TYPE_NOTIFY_MMAP ? "MMapEvent" : "FileCloseEvent"
             all.append(variant("not Mach-O", absent: [unflagged, "\(type).mach_o_type"]))
             all.append(variant("file unread", absent: [unflagged, "\(type).file_type", "\(type).mach_o_type"]))
+            /// A scan with no rules loaded, which names no XProtect version.
+            if event.type == ES_EVENT_TYPE_NOTIFY_CLOSE {
+                all.append(variant("scan without rules", absent: [unflagged, "YaraScan.xprotect_version"]))
+            }
         case ES_EVENT_TYPE_NOTIFY_SETMODE:
             /// A regular file, rw-r--r--, given rwsr-xr-x: `mode_added` lists what that added.
             all.append(variant("execute and setuid added", ["mode": 0o4755, "st_mode": 0o100644]))

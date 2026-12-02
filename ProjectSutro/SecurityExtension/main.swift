@@ -11,6 +11,10 @@ import OSLog
 import SutroESFramework
 
 
+/// Started to compile Apple's XProtect rules for the scanner: compile them as `nobody` and exit, before anything else
+/// runs (``XProtectRuleCompiler``).
+if let status = XProtectRuleCompiler.runIfAsked(CommandLine.arguments) { exit(status) }
+
 /// The one saved mute set, shared by Mac Monitor's capture and every `macmonitor` stream.
 let savedMutes = SavedMuteSet()
 

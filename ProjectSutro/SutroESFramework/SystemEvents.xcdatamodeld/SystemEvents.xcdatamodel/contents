@@ -121,6 +121,7 @@
         <attribute name="mach_o_type" optional="YES" attributeType="String"/>
         <attribute name="modified" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
         <attribute name="was_mapped_writable" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
+        <attribute name="yara_scan_json" optional="YES" attributeType="Binary"/>
         <relationship name="target" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ESFile"/>
     </entity>
     <entity name="ESFileCreateEvent" representedClassName="ESFileCreateEvent" syncable="YES">
@@ -149,6 +150,7 @@
         <attribute name="file_type" optional="YES" attributeType="String"/>
         <attribute name="is_quarantined" optional="YES" attributeType="Integer 16" usesScalarValueType="YES"/>
         <attribute name="mach_o_type" optional="YES" attributeType="String"/>
+        <attribute name="yara_scan_json" optional="YES" attributeType="Binary"/>
         <relationship name="destination" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ESFileDestination"/>
         <relationship name="source" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ESFile"/>
     </entity>

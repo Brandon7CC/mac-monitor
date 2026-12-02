@@ -67,12 +67,13 @@ struct SubscriptionsSettingsView: View {
         systemExtensionManager.requestEventSubscriptions()
     }
 
-    /// The event names in what the Security Extension reports, without its field filters' wire names.
+    /// The event names in what the Security Extension reports, without its field filters' wire names or scanning,
+    /// which Settings > General turns on and off.
     ///
     /// - Parameter names: ``EndpointSecurityManager/monitoredEventStrings``.
     /// - Returns: The events alone.
     private func events(in names: Set<String>) -> Set<String> {
-        names.filter { FieldFilter(rawValue: $0) == nil }
+        names.filter { FieldFilter(rawValue: $0) == nil && $0 != YaraScan.subscriptionName }
     }
 }
 

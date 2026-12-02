@@ -103,6 +103,8 @@ enum SyntheticValues {
         case "sip_status": return "disabled"
         case "boot_session_uuid": return uuid.uuidString
         case "ancestor_keys": return "4242.7"
+        /// A written file's scan, the one `status` string.
+        case "status": return "scanned"
         case _ where key.hasSuffix("_url"): return "file:///synthetic/\(key)"
         case _ where key.hasSuffix("path") || key == "dir" || key == "file_path": return "/synthetic/\(key)"
         default: return "synthetic \(key)"

@@ -10,8 +10,8 @@ import SutroESFramework
 
 
 // MARK: - Settings > General
-/// Settings > General: Mac Monitor's updates, the warnings before quitting and clearing, dark mode, and which parents
-/// Event Facts' process tree follows.
+/// Settings > General: Mac Monitor's updates, the warnings before quitting and clearing, dark mode, what the Security
+/// Extension adds to events, and which parents Event Facts' process tree follows.
 struct GeneralSettingsView: View {
     @EnvironmentObject var userPrefs: UserPrefs
     @EnvironmentObject var systemExtensionManager: EndpointSecurityManager
@@ -64,6 +64,14 @@ struct GeneralSettingsView: View {
                                       symbol: "moon.fill", tint: .indigo)
                 }
             }
+            Section("Enrichment") {
+                Toggle(isOn: scansWrittenFiles) {
+                    SettingsIconLabel("Scan written files with XProtect's rules",
+                                      detail: "Mach-O files and scripts, while Close events are on.",
+                                      symbol: "xmark.shield", tint: .red)
+                }
+                .disabled(!systemExtensionManager.hasEventSubscriptions)
+            }
             Section("Process tree") {
                 ProcessTreePrefsView()
             }
@@ -87,6 +95,19 @@ struct GeneralSettingsView: View {
             ReleaseNotesSheet(notes: releaseNotes)
         }
         .updateCheckResult($shownCheck)
+        .onAppear { systemExtensionManager.requestEventSubscriptions() }
+    }
+
+    /// Scanning written files with Apple's XProtect rules, as the Security Extension last said, which it keeps beside
+    /// the event subscriptions (``YaraScan/subscriptionName``).
+    private var scansWrittenFiles: Binding<Bool> {
+        Binding {
+            systemExtensionManager.monitoredEventStrings.contains(YaraScan.subscriptionName)
+        } set: { enabled in
+            systemExtensionManager.setSubscription(YaraScan.subscriptionName, enabled: enabled) { _ in
+                systemExtensionManager.requestEventSubscriptions()
+            }
+        }
     }
 
     /// The version row's second line. It says how the last Check Now went.

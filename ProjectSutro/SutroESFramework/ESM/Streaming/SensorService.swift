@@ -100,6 +100,11 @@ public final class SensorService: NSObject {
     /// when the Security Extension restarts.
     var fieldFilters = Set(defaultFieldFilters)
 
+    /// Does Mac Monitor's capture scan written files with Apple's XProtect rules? Settings > General turns it on and
+    /// off through `setSubscription(_:enabled:reply:)` as ``YaraScan/subscriptionName``. Like `subscriptions`, it
+    /// outlives a capture session, and is off again when the Security Extension restarts.
+    var scansWrittenFiles = false
+
     /// Endpoint Security's default mutes (``ESMutedPath`` JSON), from the first capture session this process started.
     var appleDefaultMutes: Set<String> = []
 

@@ -122,12 +122,16 @@ public struct StreamOptions: Codable, Equatable, Sendable {
     /// ``FieldFilter`` wire names to apply. Missing means a 3.0.0 request: no field filters, and default events
     /// without those that are default only with one. `macmonitor` 3.1.0 and later always sends it.
     public var fieldFilters: [String]? = nil
+    /// Scan the stream's written files with Apple's XProtect rules (``YaraScan``)? `macmonitor stream --yara-scan`
+    /// sends `true`. Missing means `false`, as from a `macmonitor` before 3.3.0.
+    public var scansWrittenFiles: Bool = false
 }
 
 
 extension StreamOptions {
     /// Missing events mean the defaults, and missing `appliesSavedMutes` means `true`: a stream applies the saved set
-    /// unless it says otherwise. Missing `fieldFilters` stays `nil`: a 3.0.0 request.
+    /// unless it says otherwise. Missing `fieldFilters` stays `nil`: a 3.0.0 request. Missing `scansWrittenFiles`
+    /// means `false`.
     ///
     /// - Parameter decoder: The decoder.
     /// - Throws: A `DecodingError` for a field of the wrong type.
@@ -136,6 +140,7 @@ extension StreamOptions {
         events = try container.decodeIfPresent([String].self, forKey: .events) ?? []
         appliesSavedMutes = try container.decodeIfPresent(Bool.self, forKey: .appliesSavedMutes) ?? true
         fieldFilters = try container.decodeIfPresent([String].self, forKey: .fieldFilters)
+        scansWrittenFiles = try container.decodeIfPresent(Bool.self, forKey: .scansWrittenFiles) ?? false
     }
 }
 

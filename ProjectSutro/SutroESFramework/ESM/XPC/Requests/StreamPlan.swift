@@ -25,6 +25,8 @@ public struct StreamPlan: Equatable {
     public let appliesSavedMutes: Bool
     /// The field filters to apply, only those on subscribed events, or `nil` for a 3.0.0 request that named none.
     public let fieldFilters: Set<FieldFilter>?
+    /// Scan the stream's written files with Apple's XProtect rules, while it subscribes to closes?
+    public var scansWrittenFiles = false
 }
 
 
@@ -49,7 +51,8 @@ extension StreamPlan {
             : try Self.events(named: options.events)
         var filters: Set<FieldFilter>?
         if let names = options.fieldFilters { filters = try Self.fieldFilters(named: names, over: events) }
-        self.init(events: events, appliesSavedMutes: options.appliesSavedMutes, fieldFilters: filters)
+        self.init(events: events, appliesSavedMutes: options.appliesSavedMutes, fieldFilters: filters,
+                  scansWrittenFiles: options.scansWrittenFiles)
     }
     
     /// The events a request names.

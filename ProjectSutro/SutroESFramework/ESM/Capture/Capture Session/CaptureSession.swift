@@ -32,11 +32,11 @@ import OSLog
 /// goes out unevaluated.
 ///
 /// **Order:** each class's events are emitted in the order its client delivers them, so `fork`, `exec`, and `exit`
-/// keep Endpoint Security's order, including while an app's exec is held (``LaunchServicesHold``). Classes interleave
+/// keep Endpoint Security's order, including while an app's exec is held (``EventHold``). Classes interleave
 /// in the order their events are handled. Nothing re-sorts them by `mach_time`.
 ///
 /// **Threading:** not thread-safe. Create the session and call it on one serial queue. Only the clients' handlers and
-/// the exec lane's ``LaunchServicesHold`` run elsewhere, and they call `emit`, which must not block or call back into
+/// the exec lane's ``EventHold`` run elsewhere, and they call `emit`, which must not block or call back into
 /// the session. The hold calls it from the upgrader's queue or a utility queue, when it releases a held exec and the
 /// events behind it. Either way a class's events are emitted one at a time.
 public final class CaptureSession {
@@ -66,6 +66,12 @@ public final class CaptureSession {
     let lanes: [CaptureLane]
     /// Kept running until the session stops (``LineageMonitor/acquire(seeded:)``), or `nil` when it tracks none.
     private let lineage: LineageMonitor?
+    /// Scans the file lane's written files, or `nil` when the session doesn't scan.
+    private let scanner: FileScanner?
+    /// Has the session acquired the scanner? Only while it scans and subscribes to closes.
+    private var isScanning = false
+    /// Does the session scan written files, while it subscribes to closes? Only one with a scanner can.
+    public private(set) var scansWrittenFiles: Bool
     /// Computes the Sensor ID stamped on events.
     private let makeSensorID: () -> String
     private(set) var isStopped: Bool = false
@@ -91,6 +97,7 @@ public final class CaptureSession {
                             emit: @escaping (CapturedEvent) -> Void) throws {
         try self.init(configuration, clients: LiveEndpointSecurityClientFactory(), serializer: MessageSerializer(),
                       sensorID: EndpointSecurityManager.makeSensorID, launchServices: LaunchServicesReader.shared,
+                      scanner: configuration.scansWrittenFiles || configuration.scanningCanChange ? .shared : nil,
                       lineage: .shared, emit: emit)
     }
     
@@ -106,7 +113,9 @@ public final class CaptureSession {
     ///   - factory: Makes the clients.
     ///   - serializer: Builds each event's JSON.
     ///   - makeSensorID: Computes the Sensor ID stamped on events, now and on ``refreshSensorID()``.
-    ///   - launchServices: Lets the exec lane hold app execs (``LaunchServicesHold``). `nil` holds nothing.
+    ///   - launchServices: Lets the exec lane hold app execs (``EventHold``). `nil` holds nothing.
+    ///   - scanner: Scans the written files the file lane's closes name, while the session subscribes to closes.
+    ///     `nil` scans nothing.
     ///   - lineage: Kept running while the session captures, so its execs and forks are stamped with their
     ///     ancestors' keys and its indicators can read an event's ancestors (``LineageMonitor``). `nil` tracks
     ///     none, as does a monitor Endpoint Security refuses a client.
@@ -114,7 +123,7 @@ public final class CaptureSession {
     /// - Throws: ``CaptureStartError``, once every client already created is deleted.
     init(_ configuration: CaptureConfiguration, clients factory: any EndpointSecurityClientFactory,
          serializer: any EventSerializing, sensorID makeSensorID: @escaping () -> String,
-         launchServices: LaunchServicesReading? = nil, lineage: LineageMonitor? = nil,
+         launchServices: LaunchServicesReading? = nil, scanner: FileScanner? = nil, lineage: LineageMonitor? = nil,
          emit: @escaping (CapturedEvent) -> Void) throws {
         let label = configuration.label
         let events = Self.capturable(configuration.events, label: label)
@@ -134,7 +143,8 @@ public final class CaptureSession {
         let lanes = EventClass.allCases.map {
             CaptureLane($0, label: label, sensorID: sensorID, serializer: serializer, fieldFilters: table,
                         indicators: configuration.indicators, chains: chains, launchServices: launchServices,
-                        lineage: ancestry, snapshots: snapshots, emit: emit)
+                        scanner: scanner, scansWrittenFiles: configuration.scansWrittenFiles, lineage: ancestry,
+                        snapshots: snapshots, emit: emit)
         }
         do {
             try Self.createClients(for: lanes, with: factory, label: label)
@@ -153,6 +163,8 @@ public final class CaptureSession {
             throw error
         }
         self.lineage = lineage
+        self.scanner = scanner
+        scansWrittenFiles = scanner != nil && configuration.scansWrittenFiles
 
         self.label = label
         self.lanes = lanes
@@ -163,6 +175,7 @@ public final class CaptureSession {
         indicators = configuration.indicators
         self.chains = chains
         chainBudget = configuration.chainBudget
+        updateScanning()
         let shares = lanes.map { lane in "\(lane.eventClass.rawValue) \(events.filter(lane.serves).count)" }
         let filters = configuration.fieldFilters.map(\.rawValue).sorted().joined(separator: ", ")
         Self.logger.log("""
@@ -208,6 +221,7 @@ public final class CaptureSession {
         } else if !subscribedEvents.contains(event) {
             subscribedEvents.append(event)
         }
+        updateScanning()
         return true
     }
     
@@ -247,8 +261,39 @@ public final class CaptureSession {
         isStopped = true
         Self.tearDown(lanes, timeout: closeTimeout)
         lineage?.release()
+        updateScanning()
         Self.logger.log("\(self.label, privacy: .public): stopped capturing and deleted its Endpoint Security clients.")
         logStatistics()
+    }
+}
+
+
+// MARK: - Scanning
+extension CaptureSession {
+    /// Scan written files from the next close on, or stop. A session made without a scanner can't scan.
+    ///
+    /// - Parameter scans: Whether to scan.
+    /// - Returns: `false` when the session has no scanner, or has stopped.
+    @discardableResult
+    public func setScansWrittenFiles(_ scans: Bool) -> Bool {
+        guard scanner != nil, !isStopped else { return false }
+        scansWrittenFiles = scans
+        lanes.forEach { $0.setScansWrittenFiles(scans) }
+        updateScanning()
+        Self.logger.log("""
+            \(self.label, privacy: .public): scanning written files \(scans ? "on" : "off", privacy: .public).
+            """)
+        return true
+    }
+
+    /// Acquire the scanner while the session subscribes to closes and hasn't stopped, and release it otherwise, so
+    /// Apple's rules are loaded only while there are closes to scan.
+    func updateScanning() {
+        guard let scanner else { return }
+        let wanted = scansWrittenFiles && !isStopped && subscribedEvents.contains(ES_EVENT_TYPE_NOTIFY_CLOSE)
+        guard wanted != isScanning else { return }
+        isScanning = wanted
+        if wanted { scanner.acquire() } else { scanner.release() }
     }
 }
 

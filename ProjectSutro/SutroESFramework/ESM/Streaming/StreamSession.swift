@@ -181,6 +181,7 @@ extension StreamSession {
         var configuration = CaptureConfiguration(events: plan.events, label: label)
         configuration.fieldFilters = plan.fieldFilters ?? []
         configuration.chainBudget = SessionChains.streamBudget
+        configuration.scansWrittenFiles = plan.scansWrittenFiles
         /// Every stream is evaluated, `--no-mutes` too: its records carry the verdicts. Changes hop onto `queue`.
         if let savedIndicators = service.savedIndicators {
             let (indicators, subscription) = savedIndicators.follow { [weak self] compiled in

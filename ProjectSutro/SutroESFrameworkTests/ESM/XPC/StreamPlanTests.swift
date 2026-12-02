@@ -25,6 +25,17 @@ final class StreamPlanTests: XCTestCase {
         XCTAssertFalse(try StreamPlan(StreamOptions(appliesSavedMutes: false)).appliesSavedMutes)
     }
     
+    /// A stream scans written files only when its request asks, and a request from a `macmonitor` before 3.3.0,
+    /// which never names it, doesn't.
+    func testScanningIsAskedFor() throws {
+        XCTAssertFalse(try StreamPlan(StreamOptions()).scansWrittenFiles)
+        XCTAssertTrue(try StreamPlan(StreamOptions(scansWrittenFiles: true)).scansWrittenFiles)
+        let older = Data(#"{"events":[],"appliesSavedMutes":true}"#.utf8)
+        XCTAssertFalse(try JSONDecoder().decode(StreamOptions.self, from: older).scansWrittenFiles)
+        let asked = try JSONEncoder().encode(StreamOptions(scansWrittenFiles: true))
+        XCTAssertTrue(try JSONDecoder().decode(StreamOptions.self, from: asked).scansWrittenFiles)
+    }
+
     /// Each event is kept once, in the order it was first named.
     func testDuplicatesAreDroppedInOrder() throws {
         let names = ["ES_EVENT_TYPE_NOTIFY_FORK", "ES_EVENT_TYPE_NOTIFY_EXEC", "ES_EVENT_TYPE_NOTIFY_FORK"]

@@ -177,7 +177,7 @@ public enum CommandLineParser {
     }
     
     /// `stream [EVENT...] [--format text|jsonl|pretty] [--json] [--pretty] [--text] [--no-mutes] [--include-self]
-    /// [--every EVENT] [--for DURATION] [--count N] [--pid PID] [--process|--signing-id|--target|--grep REGEX]
+    /// [--yara-scan] [--every EVENT] [--for DURATION] [--count N] [--pid PID] [--process|--signing-id|--target|--grep REGEX]
     /// [--predicate PREDICATE] [--indicator NAME|ID]`.
     ///
     /// `--json`, `--pretty` and `--text` are short for `--format jsonl|pretty|text`. Each filter option may be given
@@ -209,6 +209,8 @@ public enum CommandLineParser {
                 invocation.appliesSavedMutes = false
             case .option("--include-self", nil):
                 invocation.includeSelf = true
+            case .option("--yara-scan", nil):
+                invocation.scansWrittenFiles = true
             case .option("--every", let attached):
                 try every(cursor.value(of: "--every", attached: attached, command: "stream"), in: &invocation)
             case .option("--for", let attached):
@@ -250,7 +252,7 @@ public enum CommandLineParser {
     }
     
     static let formatShorthands: [String: StreamOutputFormat] = ["--json": .jsonl, "--pretty": .pretty, "--text": .text]
-    static let flags = Set(formatShorthands.keys).union(["--no-mutes", "--include-self"])
+    static let flags = Set(formatShorthands.keys).union(["--no-mutes", "--include-self", "--yara-scan"])
     /// The filter options that take a regular expression, and where each keeps them.
     static let patternOptions: [String: WritableKeyPath<StreamFilter, [StreamFilter.Pattern]>] = [
         "--process": \.processes, "--signing-id": \.signingIDs, "--target": \.targets, "--grep": \.greps

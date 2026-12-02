@@ -80,9 +80,11 @@ enum SettingsPane: String, CaseIterable, Identifiable {
                          symbol: "curlybraces", tint: .purple,
                          keywords: ["schema", "json", "validate", "trace", "export"])
         case .general:
-            return Facts(title: "General", summary: "Updates, warnings, and how Event Facts draws the process tree.",
+            return Facts(title: "General",
+                         summary: "Updates, warnings, enrichment, and how Event Facts draws the process tree.",
                          symbol: "gearshape.fill", tint: .gray,
-                         keywords: ["update", "release notes", "version", "quit", "clear", "dark", "process tree"])
+                         keywords: ["update", "release notes", "version", "quit", "clear", "dark", "process tree",
+                                    "enrichment", "xprotect", "yara", "scan"])
         case .eventTables:
             return Facts(title: "Context Menus",
                          summary: "What right-clicking an event offers: filter by it, mute it, or unsubscribe from "

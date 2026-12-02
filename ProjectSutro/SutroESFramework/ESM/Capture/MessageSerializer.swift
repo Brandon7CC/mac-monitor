@@ -24,8 +24,11 @@ struct LaneContext {
     /// The types of the files the lane's mmaps mapped (``FileTypeMemory``). The lane's own: only one thread uses it at
     /// a time.
     var fileTypes = FileTypeMemory()
-    /// Does the lane hold app execs (``LaunchServicesHold``)?
-    var holdsForLaunchServices = false
+    /// Does the lane hold events (``EventHold``): app execs on the exec lane, written files' closes on the file lane
+    /// while scanning? A lane that holds defers its events' sequence steps to the hold.
+    var holdsEvents = false
+    /// The scanner, on the file lane of a session that scans written files. `nil` scans nothing.
+    var scanner: FileScanner? = nil
     /// The indicators the message was admitted with, which its event is stamped with. `nil` evaluates nothing, and
     /// the event carries no verdicts.
     var indicators: CompiledIndicators? = nil
@@ -47,8 +50,11 @@ enum SerializedEvent {
     case json(Data)
     /// An app exec to hold, not encoded yet, and the sequence steps its stamp deferred
     case held(Message, steps: ContiguousArray<Int32> = [])
+    /// A written file's close or rename to hold until its scan is done, not encoded yet, and the sequence steps its
+    /// stamp deferred
+    case scanning(Message, steps: ContiguousArray<Int32>, ticket: FileScanTicket)
     /// An event of a lane that holds app execs which matched sequence steps, not encoded yet: its steps advance as
-    /// the hold sends it, in the lane's order (``LaunchServicesHold``)
+    /// the hold sends it, in the lane's order (``EventHold``)
     case stamped(Message, steps: ContiguousArray<Int32>)
 }
 
@@ -113,14 +119,16 @@ struct MessageSerializer: EventSerializing {
     ///   - lane: The lane's context.
     /// - Returns: The JSON, the event for the hold, or `nil` if the event couldn't be encoded.
     func serializeEvent(_ message: UnsafePointer<es_message_t>, in lane: LaneContext) -> SerializedEvent? {
-        let (event, steps) = build(message, in: lane)
-        if lane.holdsForLaunchServices && LaunchServicesHold.holds(event) { return .held(event, steps: steps) }
+        let (event, steps, ticket) = build(message, in: lane)
+        if let ticket { return .scanning(event, steps: steps, ticket: ticket) }
+        if lane.holdsEvents && EventHold.holds(event) { return .held(event, steps: steps) }
         if !steps.isEmpty { return .stamped(event, steps: steps) }
         return (try? lane.encoder.encode(event)).map(SerializedEvent.json)
     }
     
     /// Build the `Message` with the Sensor ID, macOS version, SIP status, for execs and forks the launched-by parent
-    /// and the ancestors' keys, for mmaps and modified closes the file's type, and the indicators it matches.
+    /// and the ancestors' keys, for mmaps and modified closes the file's type, for written files their scan when the
+    /// lane scans, and the indicators it matches.
     ///
     /// A lane that holds app execs defers every event's sequence steps to the hold, which advances them as it sends
     /// the event.
@@ -128,9 +136,10 @@ struct MessageSerializer: EventSerializing {
     /// - Parameters:
     ///   - message: The message. Only valid during the call.
     ///   - lane: The lane's context.
-    /// - Returns: The event, and the sequence steps it matched, left for the hold.
+    /// - Returns: The event, the sequence steps it matched, left for the hold, and where its scan's answer will come
+    ///   when the scan is queued.
     private func build(_ message: UnsafePointer<es_message_t>,
-                       in lane: LaneContext) -> (Message, ContiguousArray<Int32>) {
+                       in lane: LaneContext) -> (Message, ContiguousArray<Int32>, FileScanTicket?) {
         var event = Message(from: message, sensorID: lane.sensorID, macOS: macOSVersion, sipStatus: sipStatus,
                             bootSession: bootSession)
         let paths = lane.processPaths
@@ -144,8 +153,9 @@ struct MessageSerializer: EventSerializing {
             lane.snapshots?.describe(event, naming: ancestors, from: lineage)
         }
         event.identifyFileType(of: message, in: lane.fileTypes)
+        let ticket = lane.scanner.flatMap { event.requestYaraScan(of: message, from: $0) }
         let steps = lane.indicatorState.stamp(&event, with: lane.indicators, chains: lane.chains,
-                                              deferringSteps: lane.holdsForLaunchServices, lineage: lane.lineage)
-        return (event, steps)
+                                              deferringSteps: lane.holdsEvents, lineage: lane.lineage)
+        return (event, steps, ticket)
     }
 }

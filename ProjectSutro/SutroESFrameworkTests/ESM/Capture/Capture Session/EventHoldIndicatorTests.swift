@@ -1,5 +1,5 @@
 //
-//  LaunchServicesHoldIndicatorTests.swift
+//  EventHoldIndicatorTests.swift
 //  SutroESFrameworkTests
 //
 //  Created by Brandon Dalton on 11/8/26.
@@ -15,9 +15,9 @@ import EndpointSecurity
 /// so they're read from eslogger's JSON and stamped as the serializer stamps what it builds. A stamped app exec held
 /// for Launch Services keeps its verdicts whichever way it leaves the hold: settled with Launch Services' answer,
 /// sent at once past the hold's bound, or released as the lane closes. Its undetermined indicators stay with it too.
-final class LaunchServicesHoldIndicatorTests: XCTestCase {
+final class EventHoldIndicatorTests: XCTestCase {
     /// The process that asked Launch Services to launch the apps.
-    private let launcher = LaunchServicesHoldIndicatorTests.target(700)
+    private let launcher = EventHoldIndicatorTests.target(700)
     /// Events the hold sent, in order.
     private let emitted = EmittedEvents()
     /// eslogger's exec of curl, which the apps' execs are made from.
@@ -128,7 +128,7 @@ final class LaunchServicesHoldIndicatorTests: XCTestCase {
 
 
 // MARK: - Helpers
-extension LaunchServicesHoldIndicatorTests {
+extension EventHoldIndicatorTests {
     /// The target token of an app's exec: a user's process in audit session 100001.
     ///
     /// - Parameter pid: The app's pid. Its pid version is ten times that.
@@ -153,7 +153,7 @@ extension LaunchServicesHoldIndicatorTests {
         message.id = UUID()
         var values = MessageValueCache()
         Self.shippedIndicators.stamp(&message, values: &values)
-        XCTAssertTrue(LaunchServicesHold.holds(message))
+        XCTAssertTrue(EventHold.holds(message))
         XCTAssertFalse(try XCTUnwrap(message.indicators).hits.isEmpty)
         return message
     }
@@ -168,7 +168,7 @@ extension LaunchServicesHoldIndicatorTests {
         var values = MessageValueCache()
         values.scan.limit = 0
         Self.shippedIndicators.stamp(&message, values: &values)
-        XCTAssertTrue(LaunchServicesHold.holds(message))
+        XCTAssertTrue(EventHold.holds(message))
         XCTAssertFalse(try XCTUnwrap(message.indicators_undetermined).entries.isEmpty)
         return message
     }
@@ -188,9 +188,9 @@ extension LaunchServicesHoldIndicatorTests {
     ///   - reader: The Launch Services reader.
     ///   - maxHeld: The most execs held at a time.
     /// - Returns: The hold.
-    func hold(_ reader: LaunchServicesReading, maxHeld: Int = 64) -> LaunchServicesHold {
+    func hold(_ reader: LaunchServicesReading, maxHeld: Int = 64) -> EventHold {
         let upgrader = LaunchedByParentUpgrader(reader: reader, delays: [0, 0.01]) { pid, _ in "/path/of/\(pid)" }
-        return LaunchServicesHold(eventClass: .process, upgrader: upgrader, maxHeld: maxHeld, maxWait: 5,
+        return EventHold(eventClass: .process, upgrader: upgrader, maxHeld: maxHeld, maxWait: 5,
                                   emit: emitted.append)
     }
 

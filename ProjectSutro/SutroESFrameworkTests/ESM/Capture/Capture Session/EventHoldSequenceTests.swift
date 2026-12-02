@@ -1,5 +1,5 @@
 //
-//  LaunchServicesHoldSequenceTests.swift
+//  EventHoldSequenceTests.swift
 //  SutroESFrameworkTests
 //
 //  Created by Brandon Dalton on 11/15/26.
@@ -13,9 +13,9 @@ import XCTest
 /// Pins the sequences of the exec lane, whose events advance them as the Launch Services hold sends them: an app's
 /// held exec with the launched-by parent it leaves with, and an event behind it after it, in Endpoint Security's
 /// order. A step can read the launched-by parent, whether it starts the chain or completes it.
-final class LaunchServicesHoldSequenceTests: XCTestCase {
+final class EventHoldSequenceTests: XCTestCase {
     /// The process that asked Launch Services to launch the apps.
-    private let launcher = LaunchServicesHoldIndicatorTests.target(700)
+    private let launcher = EventHoldIndicatorTests.target(700)
     /// Events the hold sent, in order.
     private let emitted = EmittedEvents()
     /// eslogger's exec of curl, which the apps' execs are made from.
@@ -86,7 +86,7 @@ final class LaunchServicesHoldSequenceTests: XCTestCase {
 
 
 // MARK: - Helpers
-extension LaunchServicesHoldSequenceTests {
+extension EventHoldSequenceTests {
     /// An app's exec as the exec lane builds it: held for Launch Services, and stamped deferring its sequence steps.
     ///
     /// - Parameters:
@@ -99,7 +99,7 @@ extension LaunchServicesHoldSequenceTests {
         var message: Message = exec
         if case .exec(var event) = message.event {
             event.target.pid = pid
-            event.target.audit_token = LaunchServicesHoldIndicatorTests.target(pid)
+            event.target.audit_token = EventHoldIndicatorTests.target(pid)
             message.event = .exec(event)
         }
         message.setLaunchedByParent(.appJob())
@@ -107,7 +107,7 @@ extension LaunchServicesHoldSequenceTests {
         message.message_darwin_time += time
         var values = MessageValueCache()
         let steps = indicators.stamp(&message, values: &values, deferringSteps: true)
-        XCTAssertTrue(LaunchServicesHold.holds(message))
+        XCTAssertTrue(EventHold.holds(message))
         return (message, steps)
     }
 
@@ -124,7 +124,7 @@ extension LaunchServicesHoldSequenceTests {
     /// - Parameter pid: The app's pid.
     /// - Returns: The record.
     private func launch(of pid: pid_t) -> LaunchServicesRecord {
-        LaunchServicesRecord(token: LaunchServicesHoldIndicatorTests.target(pid), launchedByLaunchServices: true,
+        LaunchServicesRecord(token: EventHoldIndicatorTests.target(pid), launchedByLaunchServices: true,
                              hasParentASN: true, parentToken: launcher)
     }
 
@@ -132,9 +132,9 @@ extension LaunchServicesHoldSequenceTests {
     ///
     /// - Parameter reader: The Launch Services reader.
     /// - Returns: The hold.
-    private func hold(_ reader: LaunchServicesReading) -> LaunchServicesHold {
+    private func hold(_ reader: LaunchServicesReading) -> EventHold {
         let upgrader = LaunchedByParentUpgrader(reader: reader, delays: [0]) { pid, _ in "/path/of/\(pid)" }
-        return LaunchServicesHold(eventClass: .process, upgrader: upgrader, maxWait: 5, emit: emitted.append)
+        return EventHold(eventClass: .process, upgrader: upgrader, maxWait: 5, emit: emitted.append)
     }
 
     /// Wait for the hold to send events, and read them as Mac Monitor decodes them.

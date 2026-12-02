@@ -64,18 +64,25 @@ extension SensorService: SensorProtocol {
     public func eventSubscriptions(reply: @escaping ([String]) -> Void) {
         perform(reply) { [self] in
             Set((capture?.subscribedEvents ?? subscriptions).map { eventTypeToString(from: $0) })
-                .union((capture?.fieldFilters ?? fieldFilters).map(\.rawValue)).sorted()
+                .union((capture?.fieldFilters ?? fieldFilters).map(\.rawValue))
+                .union(scansWrittenFiles ? [YaraScan.subscriptionName] : []).sorted()
         }
     }
     
-    /// Subscribe to an event, or turn on a field filter, or the reverse. Only the owner may, while capture runs.
+    /// Subscribe to an event, or turn on a field filter or scanning written files, or the reverse. Only the owner
+    /// may, while capture runs.
     ///
     /// - Parameters:
-    ///   - event: An event name or a ``FieldFilter`` wire name.
+    ///   - event: An event name, a ``FieldFilter`` wire name, or ``YaraScan/subscriptionName``.
     ///   - enabled: Whether to subscribe.
     ///   - reply: `true` if capture took the change.
     public func setSubscription(_ event: String, enabled: Bool, reply: @escaping (Bool) -> Void) {
         performForOwner(refusing: false, reply) { [self] in
+            if event == YaraScan.subscriptionName {
+                guard let capture, capture.setScansWrittenFiles(enabled) else { return false }
+                scansWrittenFiles = enabled
+                return true
+            }
             if let filter = FieldFilter(rawValue: event) {
                 guard let capture, capture.setFieldFilter(filter, enabled: enabled) else { return false }
                 fieldFilters = capture.fieldFilters
