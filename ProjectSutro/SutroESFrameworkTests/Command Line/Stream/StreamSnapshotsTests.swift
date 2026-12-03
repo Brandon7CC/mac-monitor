@@ -56,7 +56,8 @@ final class StreamSnapshotsTests: XCTestCase {
 
     /// A stream of one process's events leaves out the execs its ancestors had. The first record written is
     /// preceded by every ancestor it names, farthest first: the two the Security Extension described, and the one
-    /// whose exec was left out, made from that exec.
+    /// whose exec was left out, made from that exec. The process the exec is from, made from the fork that was
+    /// left out, isn't written: it has no command line to add.
     func testAnAncestorWhoseExecWasLeftOutIsWrittenAsASnapshot() throws {
         var filter = StreamFilter()
         filter.pids = [300]
@@ -69,6 +70,20 @@ final class StreamSnapshotsTests: XCTestCase {
         XCTAssertEqual(made.process_snapshot.executable?.path, "/bin/sh")
         XCTAssertEqual(made.process_snapshot.ancestor_keys, ["100.1", "50.1"])
         XCTAssertNotNil(made.process_snapshot.command_line)
+    }
+
+    /// An exec is from the program that called it, which the Security Extension describes when it was running
+    /// before the capture. Its snapshot is written ahead of the exec, after its ancestors', and carries the command
+    /// line an indicator reads on the exec.
+    func testAnExecsCallerIsDescribed() throws {
+        let lines = try captureOfAnExecByARunningProcess()
+        let stream = pipeline()
+        let output = stream.process(lines)
+        XCTAssertEqual(kinds(output), ["50.1", "400.1", "EXEC"])
+        let caller = try XCTUnwrap(ProcessSnapshotRecord.read(Data(output.split(separator: 0x0A)[1])))
+        XCTAssertEqual(caller.process_snapshot.command_line, "bash ./install.sh")
+        XCTAssertEqual(caller.process_snapshot.ancestor_keys, ["50.1"])
+        XCTAssertEqual(kinds(stream.process([try XCTUnwrap(lines.last)])), ["EXEC"], "Once")
     }
 
     /// A record that creates no process needs its own process described. A stream of exits alone leaves out every

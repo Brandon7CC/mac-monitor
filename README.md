@@ -1,7 +1,7 @@
 ## Welcome to Mac Monitor
 ![Feature overview](./Resources/v3.0.0/overview-graphic-v3.0.png)
 
-Mac Monitor is an **advanced, stand-alone system monitoring tool tailor-made for macOS security research, malware triage, and system troubleshooting**. Built on Apple's Endpoint Security (ES) and System Extension APIs, it collects and enriches process, interprocess, memory, XPC and file events, and helps you surface only the ones relevant to you.
+Mac Monitor is an **advanced, stand-alone system monitoring tool tailor-made for macOS security research, malware triage, and system troubleshooting**. Built on Apple's Endpoint Security (ES) and System Extension APIs, it collects and enriches process, interprocess, memory, XPC and file events, records each process's network flows, and helps you surface only the ones relevant to you.
 
 ### OBTS v8.0 Presentation
 **Introducing the Next Generation of Mac Monitor**:
@@ -64,10 +64,13 @@ sudo macmonitor stream exec fork exit      # only these events
 sudo macmonitor stream all | jq -c .       # every event, as JSONL
 sudo macmonitor stream exec --for 30s      # 30 seconds of execs
 sudo macmonitor stream close --every close # every close, not only those of modified files
+sudo macmonitor stream new_flow flow_closed # the connections each process opens and closes
+sudo macmonitor stream close exec --yara-scan # with what XProtect's rules found in written files and scripts
 
-# an osascript script asking for a password, as macOS stealers do
-sudo macmonitor stream exec --target '/osascript$' \
-    --predicate 'event.exec.script_content CONTAINS[c] "display dialog" AND event.exec.script_content CONTAINS[c] "password"'
+# an osascript script asking for a password
+sudo macmonitor stream exec --target '/osascript$' --predicate '
+    (event.exec.script_content CONTAINS[c] "display dialog" AND event.exec.script_content CONTAINS[c] "password") OR
+    (event.exec.command_line CONTAINS[c] "display dialog" AND event.exec.command_line CONTAINS[c] "password")'
 
 sudo macmonitor mute list                  # the saved mute set
 sudo macmonitor indicators list            # this Mac's indicators, with each one's severity
@@ -87,7 +90,11 @@ macmonitor status                          # versions, what the Security Extensi
 ## What are some standout features?
 - **High fidelity ES events, enriched**: code signing, quarantine, script content, and the process that really launched each one.
   - More on each event: a process's age, the bundle behind a background item, an mmap's protections, what a setmode added, and the driver behind an IOKit open.
+  - Each Mach-O file or script a process writes, and each script an exec runs, is scanned with the YARA rules in this Mac's XProtect. The close, rename or exec carries the result as `yara_scan`. Settings > XProtect Rules lists the rules.
+  - An exec carries `where_froms`: the URL the script or executable it runs was downloaded from, and the page it was found on.
 - **File type identification**: mmaps, modified closes and renames say what a file is from its content, never its name: a Mach-O, a script, an archive, a disk image. Search `event.close.mach_o_type == "MH_EXECUTE"` for executables written to disk.
+- **Network flows**: `new_flow` and `flow_closed` records of the connections each process opens and closes, read from the kernel's network statistics, with their hosts, URLs and byte counts.
+  - Settings > General > Enrichment turns flows, URL paths and XProtect scanning on or off.
 - **Dynamic event subscriptions**: change what you subscribe to on the fly to cut down on noise.
 - **Path muting at the API level**: `es_mute_path` and `es_mute_path_events`, with every `ES_MUTE_PATH_TYPE_*`.
 
@@ -100,7 +107,7 @@ macmonitor status                          # versions, what the Security Extensi
 ![Event facts overview](./Resources/v3.0.0/event-metadata-overview-v3.0.png)
 
 - **Indicators**: predicates that point out events worth a look. Change Mac Monitor's own or write your own in Settings > Indicators.
-  - They run in the Security Extension, so every record and every `macmonitor` stream lists what it matched. 45 ship by default, each with a severity and an ATT&CK tactic.
+  - They run in the Security Extension, so every record and every `macmonitor` stream lists what it matched. 48 ship by default, each with a severity and an ATT&CK tactic.
 
 ![Custom indicators](./Resources/v3.1.0/indicators-v3.1.png)
 

@@ -66,7 +66,8 @@ struct RequirementRows: View {
 }
 
 
-/// One requirement: its status, what it is, and the button that fixes it.
+/// One requirement: its status, what it is, and the button that fixes it. The button keeps its title's width, and
+/// the text beside it wraps.
 struct RequirementRow: View {
     @EnvironmentObject var systemExtensionManager: EndpointSecurityManager
     let row: SetupRequirements.Row
@@ -88,6 +89,7 @@ struct RequirementRow: View {
                 Button(RequirementActions.title(of: action)) {
                     RequirementActions.perform(action, with: systemExtensionManager)
                 }
+                .fixedSize()
             }
         }
         .padding(.vertical, padded ? 12 : 2)
@@ -165,7 +167,7 @@ enum RequirementActions {
         case .showInFinder: return "Show in Finder"
         case .installExtension: return "Install"
         case .openExtensions:
-            return hasExtensionsPane ? "Open Endpoint Security Extensions" : "Open Privacy & Security"
+            return hasExtensionsPane ? "Open Extensions" : "Open Privacy & Security"
         case .openFullDiskAccess: return "Open Full Disk Access"
         case .openPrivacySecurity: return "Open Privacy & Security"
         }

@@ -131,12 +131,18 @@ struct ProcessLineageIndex {
     /// sightings without a path are ignored. So within `rows` the first sighting wins, and it replaces what older rows
     /// said.
     ///
+    /// A network flow names its process and no parent. It places a process only when no Endpoint Security event has,
+    /// as a root with the flow's path, so the process is found by its path. An Endpoint Security event, in these
+    /// rows or later ones, places it under its parent.
+    ///
     /// - Parameter rows: Rows from ``fetchRequest(_:)``, newest first.
     /// - Returns: The audit tokens no earlier event mentioned.
     @discardableResult
     mutating func add(_ rows: [NSDictionary]) -> Set<String> {
         var claimed = Set<String>()
         var fresh = Set<String>()
+        /// The path of each process a flow among `rows` names.
+        var flows: [String: String] = [:]
         func sighting(_ token: String, parent: String, path: String?) {
             if seen.insert(token).inserted { fresh.insert(token) }
             guard let path, claimed.insert(token).inserted else { return }
@@ -152,10 +158,20 @@ struct ProcessLineageIndex {
         for row in rows {
             guard let token = row["instigator_audit_token"] as? String else { continue }
             let parent = row["instigator_parent_audit_token"] as? String ?? ""
+            let eventType = (row["event_type"] as? NSNumber)?.int32Value
+            if let eventType, ESMessage.isNetworkFlow(eventType) {
+                /// A flow names no parent, so it marks its process seen. One with no token names no process.
+                guard !token.isEmpty else { continue }
+                sighting(token, parent: parent, path: nil)
+                if let path = row["initiating_path"] as? String, !path.isEmpty, flows[token] == nil {
+                    flows[token] = path
+                }
+                continue
+            }
             sighting(token, parent: parent, path: row["initiating_path"] as? String)
             
             guard let created = row["created_audit_token"] as? String else { continue }
-            switch (row["event_type"] as? NSNumber)?.int32Value {
+            switch eventType {
             case ESMessage.execEventType:
                 /// An exec that keeps its pid replaces the process, so it hangs off the instigator's parent.
                 let samePid = (row["created_pid"] as? NSNumber)?.int32Value
@@ -166,6 +182,10 @@ struct ProcessLineageIndex {
             default:
                 break
             }
+        }
+        for (token, path) in flows where nodes[token] == nil {
+            nodes[token] = Node(parent: "", path: path)
+            children["", default: []].insert(token)
         }
         return fresh
     }
@@ -197,30 +217,5 @@ struct ProcessLineageIndex {
             }
         }
         return result
-    }
-}
-
-
-// MARK: - Chart labels
-/// The mini-chart's label for each `es_event_type`. Matches `SystemChartEventView`, which also sets the bars' order.
-enum EventChartLabels {
-    private static let prefix = "ES_EVENT_TYPE_NOTIFY_"
-    private static let renamed: [String: String] = [
-        "BTM_LAUNCH_ITEM_ADD": "LAUNCH_ITEM_ADD",
-        "BTM_LAUNCH_ITEM_REMOVE": "LAUNCH_ITEM_REMOVE",
-        "LW_SESSION_UNLOCK": "LW_UNLOCK",
-        "LW_SESSION_LOGIN": "LW_LOGIN",
-        "REMOTE_THREAD_CREATE": "REMOTE_THREAD",
-        "AUTHORIZATION_PETITION": "AUTH_PETITION",
-        "AUTHORIZATION_JUDGEMENT": "AUTH_JUDGEMENT",
-        "OD_CREATE_GROUP": "OD_GROUP_CREATE",
-        "OD_ATTRIBUTE_VALUE_ADD": "OD_ATTR_ADD",
-    ]
-    
-    /// - Parameter eventType: An `ES_EVENT_TYPE_NOTIFY_*` name.
-    /// - Returns: The chart label (e.g. `EXEC`, `LW_UNLOCK`).
-    static func label(for eventType: String) -> String {
-        let name = eventType.droppingPrefix(prefix)
-        return renamed[name] ?? name
     }
 }

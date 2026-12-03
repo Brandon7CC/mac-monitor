@@ -18,7 +18,7 @@ final class EventAgeTests: XCTestCase {
     func testThresholds() {
         let cases: [(TimeInterval, String)] = [
             (0, "0.00s"), (0.29, "0.29s"), (3.25, "3.25s"), (3.256, "3.25s"), (59.994, "59.99s"), (59.996, "59.99s"),
-            (59.9996, "1min"), (60, "1min"), (3599, "59min"), (3600, "1h"), (86_399, "23h"), (86_400, "1 day"),
+            (59.9996, "1 min"), (60, "1 min"), (3599, "59 min"), (3600, "1 h"), (86_399, "23 h"), (86_400, "1 day"),
             (2 * 86_400 - 1, "1 day"), (2 * 86_400, "2 days"), (12 * 86_400 + 5, "12 days"),
         ]
         for (seconds, text) in cases {

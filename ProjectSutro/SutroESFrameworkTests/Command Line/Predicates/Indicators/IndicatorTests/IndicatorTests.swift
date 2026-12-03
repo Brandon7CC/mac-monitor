@@ -197,14 +197,15 @@ final class IndicatorTests: XCTestCase {
         XCTAssertFalse(StoredEventValues.canEvaluate(try StreamFilter.Predicate(arrays, for: .search).parsed))
     }
 
-    /// Each key path an indicator may read from the stored event holds the record's value there, for every event of the
-    /// synthetic corpus and the fixtures: `nil` where the record has `null` or nothing, and "" where it has "".
+    /// Each key path an indicator may read from the stored event holds the record's value there, for every Endpoint
+    /// Security event of the synthetic corpus and the fixtures: `nil` where the record has `null` or nothing, and ""
+    /// where it has "". A network flow is matched on its record (`testFlowsAreMatchedOnTheirRecords`).
     func testStoredValuesAreTheRecords() throws {
         /// `null` and a missing key read alike.
         func normalized(_ value: Any?) -> NSObject? { value is NSNull ? nil : value as? NSObject }
         try withEventStore(try SyntheticCorpus.records().map(\.message) + (try lineageTrace())) { _, stored in
             var compared = 0
-            for event in stored {
+            for event in stored where !event.isNetworkFlow {
                 let record = PredicateRecord(try XCTUnwrap(JSONSerialization.jsonObject(
                     with: JSONEncoder().encode(event)) as? NSDictionary))
                 for keyPath in StoredEventValues.keyPaths.sorted() {
@@ -344,15 +345,17 @@ final class IndicatorTests: XCTestCase {
         XCTAssertNil(read[1].technique)
     }
 
-    /// Every default has a tactic and a technique, and the search finds it by either, and finds by a tactic's
+    /// Every default has a tactic, and most a technique. The search finds it by either, and finds by a tactic's
     /// identifier only the defaults of that tactic.
     func testDefaultsHaveTactics() throws {
+        XCTAssertGreaterThan(Indicator.defaults.filter { $0.technique != nil }.count, Indicator.defaults.count / 2)
         for indicator in Indicator.defaults {
             let tactic = try XCTUnwrap(indicator.tactic, indicator.name)
-            let technique = try XCTUnwrap(indicator.technique, indicator.name)
-            XCTAssertTrue(technique.hasPrefix("T1"), indicator.name)
             XCTAssertTrue(indicator.matches(search: tactic.identifier), indicator.name)
-            XCTAssertTrue(indicator.matches(search: technique), indicator.name)
+            if let technique = indicator.technique {
+                XCTAssertTrue(technique.hasPrefix("T1"), indicator.name)
+                XCTAssertTrue(indicator.matches(search: technique), indicator.name)
+            }
             XCTAssertTrue(Indicator.defaults.filter { $0.matches(search: tactic.identifier) }
                 .allSatisfy { $0.tactic == tactic }, tactic.identifier)
         }

@@ -90,6 +90,8 @@ final class LaneSnapshots {
     /// Queue the snapshots an event owes.
     ///
     /// - An exec or a fork owes one for each ancestor it names, and the process it creates counts as described.
+    ///   An exec also owes one for the program that called it, when that was running before the capture
+    ///   (``caller(of:in:)``).
     /// - Any other event owes one for its own process and that process's ancestors, the first time the lane sees
     ///   the process, unless a record described it: a process that was running before the capture has no exec
     ///   in the trace, and nothing else would say who its ancestors are. The ancestors are looked up as an
@@ -107,7 +109,7 @@ final class LaneSnapshots {
         switch event.event {
         case .exec(let exec):
             if let created = exec.target.audit_token { ledger.recorded(ProcessKey(created)) }
-            chain = ancestors ?? []
+            chain = caller(of: event, in: lineage) + (ancestors ?? [])
         case .fork(let fork):
             if let created = fork.child.audit_token { ledger.recorded(ProcessKey(created)) }
             chain = ancestors ?? []
@@ -122,6 +124,49 @@ final class LaneSnapshots {
             guard let program = known ?? ProcessProgram(event.process) else { return }
             chain = [program] + ancestors
         }
+        queue(chain, before: event)
+    }
+
+    /// The program that called an exec, when it was running before the capture and nothing has described it. Its
+    /// ancestors are the exec's. The trace would otherwise have its key alone, and its command line, which an
+    /// indicator reads on the exec (`lineage.process.command_line`), wouldn't replay.
+    ///
+    /// A forked child runs its parent's program until it execs, and owes none: its fork describes it. A capture
+    /// that leaves forks out has one such child for nearly every exec.
+    ///
+    /// - Parameters:
+    ///   - event: The exec.
+    ///   - lineage: The table, already asked for the exec's ancestors (``Message/stampAncestorKeys(from:)``).
+    /// - Returns: The program, or none.
+    private func caller(of event: Message, in lineage: ProcessLineage) -> [ProcessProgram] {
+        guard let key = event.process.audit_token.map(ProcessKey.init), !ledger.isDescribed(key),
+              let program = lineage.ownProgram(key) else { return [] }
+        return [program]
+    }
+
+    /// Queue the snapshots a network flow owes: one for its process and its ancestors, the first time the lane sees
+    /// the process, unless a record described it. Only a program the lineage table knows is described. A flow's
+    /// process is only what its socket said, so for one the table doesn't know nothing is written and nothing is
+    /// remembered. The process's next record, its flow's close at the latest, tries again.
+    ///
+    /// - Parameters:
+    ///   - event: The flow's event.
+    ///   - lineage: The table.
+    func describeFlow(_ event: Message, from lineage: ProcessLineage) {
+        guard let key = event.process.audit_token.map(ProcessKey.init), !seen.contains(key) else { return }
+        guard !ledger.isDescribed(key) else { return remember(key) }
+        guard let program = lineage.program(key), program.isKnown else { return }
+        remember(key)
+        queue([program] + lineage.ancestors(of: key, reading: true, at: UInt64(clamping: event.mach_time)),
+              before: event)
+    }
+
+    /// Queue the snapshots due for a chain of processes, before an event that names them.
+    ///
+    /// - Parameters:
+    ///   - chain: The processes, nearest first.
+    ///   - event: The event, whose Sensor ID and boot session the snapshots carry.
+    private func queue(_ chain: [ProcessProgram], before event: Message) {
         guard !chain.isEmpty else { return }
         pending += ledger.due(for: chain).compactMap {
             ProcessSnapshotRecord($0, sensorID: event.sensor_id, bootSession: event.boot_session_uuid).line

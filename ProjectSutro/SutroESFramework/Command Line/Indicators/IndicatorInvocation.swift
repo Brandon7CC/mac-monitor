@@ -70,8 +70,8 @@ public enum IndicatorPackInvocation: Equatable {
     public enum Name: String, CaseIterable, Sendable {
         case status, check, install, mode, verify
 
-        /// The commands this build has: without those that ask GitHub while pack updates wait for a later release
-        /// (``IndicatorPackUpdates/isAvailable``).
+        /// The commands this build has: without those that ask GitHub, since indicator pack updates are
+        /// held back for a later release (``IndicatorPackUpdates/isAvailable``).
         public static var offered: [Name] {
             IndicatorPackUpdates.isAvailable ? allCases : [.status, .install, .verify]
         }

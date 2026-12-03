@@ -73,6 +73,22 @@ final class StoredSnapshotsTests: XCTestCase {
         XCTAssertEqual(file.split(separator: 0x0A).prefix(2).map { Data($0) }, sent, "As they were sent")
     }
 
+    /// An exec by a process that was running before the capture: Mac Monitor keeps the snapshot the Security
+    /// Extension sent of that process, and an export writes it ahead of the exec, with its command line.
+    func testAnExportDescribesTheProgramThatCalledAnExec() throws {
+        let store = CoreDataController(model: eventModel)
+        let lines = try captureOfAnExecByARunningProcess()
+        lines.compactMap(ProcessSnapshotRecord.read).forEach(store.recordedSnapshots.add)
+        let exec = try JSONDecoder().decode(Message.self, from: try XCTUnwrap(lines.last))
+        let saved = expectation(description: "saved")
+        store.insertSystemEvents(messages: [exec]) { saved.fulfill() }
+        wait(for: [saved], timeout: 60)
+        let file = try export(of: store).file
+        XCTAssertEqual(kinds(file), ["50.1", "400.1", "EXEC"])
+        let caller = try XCTUnwrap(ProcessSnapshotRecord.read(Data(file.split(separator: 0x0A)[1])))
+        XCTAssertEqual(caller.process_snapshot.command_line, "bash ./install.sh")
+    }
+
     /// A selection of the last exec alone: its ancestors are the two snapshots and its parent, whose exec the
     /// selection leaves out and the export makes a snapshot from.
     func testASelectionsExportDescribesTheAncestorsItLeavesOut() throws {

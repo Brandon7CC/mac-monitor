@@ -89,7 +89,7 @@ extension LaunchItemBundle {
         EventAge.seconds(fromMilliseconds: age_ms.map { NSNumber(value: $0) })
     }
 
-    /// ``age`` as text (``EventAge/text(seconds:)``), such as "4min" or "12 days", or `nil`.
+    /// ``age`` as text (``EventAge/text(seconds:)``), such as "4 min" or "12 days", or `nil`.
     public var ageText: String? { EventAge.text(seconds: age) }
 
     /// Does the app run without a Dock icon (`LSUIElement` or `LSBackgroundOnly`)? Hidden apps are a persistence tell.

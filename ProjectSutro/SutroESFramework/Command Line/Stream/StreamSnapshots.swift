@@ -29,6 +29,8 @@ final class StreamSnapshots {
         /// The process the record is from, for an event that creates none. An exec's and a fork's ancestors say
         /// everything about theirs.
         let subject: ProcessKey?
+        /// The program that called an exec, which a trace may have nothing else of.
+        let caller: ProcessKey?
         /// The process an exec or a fork creates.
         let creates: ProcessKey?
         /// The ancestors an exec or a fork names, nearest first.
@@ -41,9 +43,13 @@ final class StreamSnapshots {
         ///   no keys: a capture without lineage.
         init?(_ message: Message) {
             let created: Process, commandLine: String?, named: [String]?
+            var caller: ProcessKey?
             switch message.event {
-            case .exec(let exec): (created, commandLine, named) = (exec.target, exec.command_line, exec.ancestor_keys)
-            case .fork(let fork): (created, commandLine, named) = (fork.child, nil, fork.ancestor_keys)
+            case .exec(let exec):
+                (created, commandLine, named) = (exec.target, exec.command_line, exec.ancestor_keys)
+                caller = message.process.audit_token.map(ProcessKey.init)
+            case .fork(let fork):
+                (created, commandLine, named) = (fork.child, nil, fork.ancestor_keys)
             default:
                 guard let token = message.process.audit_token else { return nil }
                 self.init(from: ProcessKey(token))
@@ -54,7 +60,7 @@ final class StreamSnapshots {
                                          commandLine: commandLine, signingID: created.signing_id,
                                          teamID: created.team_id,
                                          codesigningType: created.codesigning_type.rawValue)
-            self.init(creating: program, naming: named, sensorID: message.sensor_id,
+            self.init(creating: program, naming: named, from: caller, sensorID: message.sensor_id,
                       bootSession: message.boot_session_uuid)
         }
 
@@ -63,10 +69,14 @@ final class StreamSnapshots {
         /// - Parameters:
         ///   - program: The process the record creates.
         ///   - names: Its ancestors' keys, nearest first.
+        ///   - caller: For an exec, the program that called exec. An exec gives its program a new key. A record
+        ///     that gives both the same key describes the caller itself.
         ///   - sensorID: The record's Sensor ID.
         ///   - bootSession: The record's boot session.
-        init(creating program: ProcessProgram, naming names: [String], sensorID: String?, bootSession: String?) {
+        init(creating program: ProcessProgram, naming names: [String], from caller: ProcessKey? = nil,
+             sensorID: String?, bootSession: String?) {
             subject = nil
+            self.caller = caller == program.key ? nil : caller
             creates = program.key
             self.names = names.compactMap { ProcessKey($0) }
             snapshot = ProcessSnapshotRecord(ProcessSnapshot(program, ancestors: self.names), sensorID: sensorID,
@@ -78,7 +88,7 @@ final class StreamSnapshots {
         /// - Parameter subject: The process the record is from.
         init(from subject: ProcessKey) {
             self.subject = subject
-            (creates, names, snapshot) = (nil, [], nil)
+            (caller, creates, names, snapshot) = (nil, nil, [], nil)
         }
     }
 
@@ -153,12 +163,20 @@ final class StreamSnapshots {
     /// describes, and for each those name in turn, farthest first. The process the record creates then counts as
     /// described.
     ///
+    /// The program that called an exec comes last, when the Security Extension sent its snapshot: it was running
+    /// before the capture, and only that snapshot has its command line. One made from a fork has none, so it
+    /// isn't written for the exec.
+    ///
     /// - Parameter naming: What the record says of processes.
     /// - Returns: Each snapshot's JSON, in the order to write them. Empty for nearly every record.
     func records(before naming: Naming) -> [Data] {
         if naming.creates != nil { tracksLineage = true }
-        let owed = snapshots(for: (naming.subject.map { [$0] } ?? []) + naming.names,
+        var owed = snapshots(for: (naming.subject.map { [$0] } ?? []) + naming.names,
                              resolvingFirst: naming.subject == nil || tracksLineage)
+        if let caller = naming.caller, !described.contains(caller), let record = waiting.takeSent(caller) {
+            describe(caller)
+            owed.append(record)
+        }
         if let created = naming.creates {
             describe(created)
             waiting.drop(created)

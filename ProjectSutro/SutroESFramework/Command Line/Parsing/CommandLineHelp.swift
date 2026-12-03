@@ -31,11 +31,14 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
     public var help: (summary: String, usage: String, details: String) {
         switch self {
         case .stream:
-            return ("Stream Endpoint Security events until Ctrl-C, or for a time or a count.",
+            return ("Stream Endpoint Security events and network flows until Ctrl-C, or for a time or count.",
                     "sudo macmonitor stream [EVENT...] [--format text|jsonl|pretty] [--no-mutes] [--include-self] "
-                        + "[--every EVENT] [--for DURATION] [--count N] [FILTER...]", """
+                        + "[--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [FILTER...]",
+                    """
                 EVENT is a short name (exec), a full name (ES_EVENT_TYPE_NOTIFY_EXEC), or all. With no EVENT, \
-                macmonitor streams the events Mac Monitor records by default. Run 'macmonitor events' to list them.
+                macmonitor streams the events Mac Monitor records by default. Run 'macmonitor events' to list them. \
+                new_flow and flow_closed are the network flows each process opens and closes, read from the \
+                kernel's network statistics. They're streamed only when named, or with all, which is every event.
 
                 Options:
                   --format text     One line per event: the default on a terminal. --text for short.
@@ -46,6 +49,11 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                                     Easier to read in a terminal. --pretty for short.
                   --no-mutes        Don't apply the saved mute set that Mac Monitor and macmonitor share.
                   --include-self    Show the events of macmonitor's own pipeline, such as jq's.
+                  --yara-scan       Scan each written Mach-O and script, and each script an exec runs, with
+                                    Apple's XProtect rules, and put what the scan found on its close or exec
+                                    as yara_scan. Needs close or exec.
+                  --no-url-paths    End a flow's URL at its host and port, leaving out its path and query.
+                                    Matters only with new_flow or flow_closed.
                   --every EVENT     Stream every EVENT, not only those Mac Monitor keeps by default. With no
                                     --every, close streams only closes of modified files. --every all turns every
                                     such default off.
@@ -116,15 +124,16 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 
                 PATH is absolute. TYPE is literal (the default), prefix, target-literal, or target-prefix: literal \
                 and prefix match the process's executable, the target types the event's target path. EVENT is a \
-                NOTIFY event's short or full name.
+                NOTIFY event's short or full name, or new_flow or flow_closed. A flow has no target path, so only \
+                literal and prefix mutes apply to it.
                 
                 The saved set lives in the Security Extension. It applies to Mac Monitor and to every stream without \
                 --no-mutes, including streams already running, and survives restarts. Muted events are never \
                 captured, so they never show as lost.
                 """)
         case .indicators:
-            /// Not in 3.2: indicator pack updates (`SavedIndicatorSet+Updates.swift`), so the help leaves these out.
-            /// The commands are done, and wait for a later release:
+            /// Indicator pack updates are held back for a later release (`SavedIndicatorSet+Updates.swift`), so the
+            /// help leaves these out. The commands are done:
             //
             //   pack status [--json]            Show which indicator pack Mac Monitor's own indicators are, the
             //                                   update mode, and what the last look for a newer pack found. GitHub
@@ -216,8 +225,8 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
             return ("Show what's installed, what it needs, and who is capturing.", "macmonitor status [--json]", """
                 Shows the versions of macmonitor, Mac Monitor and its Security Extension, whether the Security \
                 Extension is activated and has Full Disk Access, whether Mac Monitor is connected and recording, how \
-                many macmonitor streams are running, and which indicator pack Mac Monitor's own indicators are. It \
-                needs no root, and changes nothing.
+                many macmonitor streams are running, whether network flows are being read, and which indicator pack \
+                Mac Monitor's own indicators are. It needs no root, and changes nothing.
 
                 Options:
                   --json   Write JSON, for a script. A part that isn't known is null.
@@ -316,8 +325,8 @@ public enum CommandLineHelp {
         let named = rooted.count > 1 ? rooted.dropLast().joined(separator: ", ") + " and " + (rooted.last ?? "")
             : rooted.joined()
         return """
-            macmonitor streams Endpoint Security events from Mac Monitor's Security Extension, and checks traces \
-            against Mac Monitor's telemetry schema.
+            macmonitor streams Endpoint Security events and network flows from Mac Monitor's Security Extension, and \
+            checks traces against Mac Monitor's telemetry schema.
 
             Usage: macmonitor <command> [options]
 

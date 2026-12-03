@@ -214,6 +214,41 @@ final class ProcessSnapshotTests: XCTestCase {
         XCTAssertEqual(keys(), ["900.7"], "With no ancestors known, it's still said what it is")
     }
 
+    /// An exec owes a snapshot of the program that called exec when it was running before the capture, so
+    /// `lineage.process.command_line` on the exec replays as the capture read it. A forked child, which runs its
+    /// parent's program, owes none, even in a capture that leaves its fork out.
+    func testAnExecOwesTheProgramThatCalledExec() throws {
+        let caller = ProcessKey(pid: 400, pidversion: 1)
+        lineage.seed([(ProcessProgram(key: caller, path: "/bin/bash", commandLine: "bash ./install.sh"), 100)])
+        let bash = try esloggerProcess(pid: 400, pidversion: 1, path: "/bin/bash", parent: (100, 1))
+        var exec = try execMessage(by: bash, of: try esloggerProcess(pid: 400, pidversion: 2, path: "/usr/bin/curl",
+                                                                     parent: (100, 1)))
+        lineage.note(exec, at: 0)
+        let ancestors = exec.stampAncestorKeys(from: lineage)
+        let snapshots = LaneSnapshots(ledger: SnapshotLedger())
+        snapshots.describe(exec, naming: ancestors, from: lineage)
+        let described = snapshots.take().compactMap { ProcessSnapshotRecord.read($0)?.process_snapshot }
+        XCTAssertEqual(described.map(\.key), ["50.1", "100.1", "400.1"])
+        XCTAssertEqual(described.last?.ancestor_keys, ["100.1", "50.1"])
+
+        let replay = ProcessLineage.replaying()
+        for snapshot in described { replay.describe(try XCTUnwrap(snapshot.program), ancestors: snapshot.ancestors) }
+        replay.note(exec, at: 0)
+        XCTAssertEqual(replay.commandLine(of: caller, at: 0), "bash ./install.sh")
+        XCTAssertEqual(replay.commandLine(of: caller, at: 0), lineage.commandLine(of: caller, at: 0))
+
+        /// The table's own client told it of this fork. The lane's capture has no fork events.
+        lineage.fork(ProcessKey(pid: 500, pidversion: 1), from: shell)
+        let child = try esloggerProcess(pid: 500, pidversion: 1, path: "/bin/zsh", parent: (100, 1))
+        var second = try execMessage(by: child, of: try esloggerProcess(pid: 500, pidversion: 2,
+                                                                         path: "/usr/bin/true", parent: (100, 1)))
+        lineage.note(second, at: 0)
+        let named = second.stampAncestorKeys(from: lineage)
+        snapshots.describe(second, naming: named, from: lineage)
+        XCTAssertEqual(snapshots.take(), [], "Its ancestors are described, and it runs its parent's program")
+        XCTAssertEqual(lineage.commandLine(of: ProcessKey(pid: 500, pidversion: 1), at: 0), "-zsh")
+    }
+
     /// A process whose tree the table wasn't told of is looked up as an indicator's lookup would: its parents are
     /// read from the system, so its snapshot names the ancestors the capture evaluated it with.
     func testAnEventsSnapshotReadsParentsTheTableWasNotToldOf() throws {
