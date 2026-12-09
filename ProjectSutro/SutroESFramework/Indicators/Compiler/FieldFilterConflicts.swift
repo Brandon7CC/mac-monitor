@@ -127,7 +127,7 @@ extension IndicatorDraft {
                 return false
             }
             return Self.truth(of: comparison.op, contains: contains)
-        case .compare, .compareFields:
+        case .compare, .compareFields, .subquery:
             return nil
         }
     }

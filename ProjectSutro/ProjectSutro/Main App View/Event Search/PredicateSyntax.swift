@@ -62,9 +62,11 @@ enum PredicateSyntax {
                                           range: NSRange(location: offset, length: length - 1))
                     offset += length
                 }
-                /// Related events, which a SUBQUERY goes through, are where they should be on their own.
+                /// Related events, which a SUBQUERY goes through, are where they should be on their own. A
+                /// SUBQUERY variable's keys are its array's objects'.
+                let record = PredicateText.recordKeys(of: token, in: storage.string)
                 let valid = token.kind == .keyPath && keys.count == 1 && PredicateRelation(rawValue: keys[0]) != nil
-                    ? keys.count : audience.validKeyCount(of: keys)
+                    ? keys.count : audience.validKeyCount(of: record.keys) - record.base
                 for (index, key) in keys.enumerated() {
                     let range = NSRange(location: offset, length: (key as NSString).length)
                     if index >= valid {

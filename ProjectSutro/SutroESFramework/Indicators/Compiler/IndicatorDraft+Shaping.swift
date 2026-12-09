@@ -32,6 +32,8 @@ extension IndicatorDraft {
             })
         case .not(let child):
             return .not(child.flattened)
+        case .subquery(let subquery):
+            return .subquery(subquery.with(subquery.conditions.flattened))
         default:
             return self
         }
@@ -88,6 +90,7 @@ extension IndicatorDraft {
         case .compareFields(let comparison):
             Swift.max(Self.readCost(of: comparison.left), Self.readCost(of: comparison.right))
         case .truth, .eventType: .small
+        case .subquery: .record
         }
     }
 
@@ -115,6 +118,7 @@ extension IndicatorDraft {
         case .and(let children): .and(cheapestFirst(children))
         case .or(let children): .or(cheapestFirst(children))
         case .not(let child): .not(child.readingCheapestFirst)
+        case .subquery(let subquery): .subquery(subquery.with(subquery.conditions.readingCheapestFirst))
         default: self
         }
     }
@@ -135,5 +139,14 @@ extension IndicatorDraft {
         guard case .and(let children) = self else { return self }
         let kept = children.filter { !isPassed($0) }
         return kept.isEmpty ? .truth(true) : kept.count == 1 ? kept[0] : .and(kept)
+    }
+}
+
+
+extension IndicatorDraft.Subquery {
+    /// - Parameter conditions: Other conditions.
+    /// - Returns: The same `SUBQUERY`, with those conditions.
+    func with(_ conditions: IndicatorDraft) -> Self {
+        Self(count: count, op: op, number: number, conditions: conditions)
     }
 }

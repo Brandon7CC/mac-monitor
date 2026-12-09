@@ -272,11 +272,11 @@ final class StreamFilterTests: XCTestCase {
         }
     }
 
-    /// A `SUBQUERY` only goes through related events, its variable only reads key paths the schema names, and the
-    /// command line, which has one event at a time, refuses both.
+    /// The search's `SUBQUERY` goes through related events or an array of objects, its variable only reads key paths
+    /// the schema names, and the command line, which has one event at a time, refuses related events.
     func testSubqueriesThatCantBeUsed() throws {
         let refused = [
-            ("SUBQUERY(event.exec.args, $a, $a == 'x').@count > 0", "a SUBQUERY goes through related events"),
+            ("SUBQUERY(event.exec.args, $a, $a == 'x').@count > 0", "a SUBQUERY goes through an array of objects"),
             ("SUBQUERY(events, $e, SUBQUERY(events, $f, TRUEPREDICATE).@count > 0).@count > 0",
              "can't put a SUBQUERY inside another"),
             ("process_group.es_event_type == 'x'", "process_group is related events, compared in a SUBQUERY"),
@@ -292,7 +292,7 @@ final class StreamFilterTests: XCTestCase {
         }
         XCTAssertThrowsError(try StreamFilter.Predicate("SUBQUERY(events, $e, TRUEPREDICATE).@count > 0")) { error in
             XCTAssertTrue("\(error)".hasPrefix("--predicate can't use SUBQUERY(events"), "\(error)")
-            XCTAssertTrue("\(error)".contains("It compares one event at a time"), "\(error)")
+            XCTAssertTrue("\(error)".contains("it compares one event at a time"), "\(error)")
         }
     }
 

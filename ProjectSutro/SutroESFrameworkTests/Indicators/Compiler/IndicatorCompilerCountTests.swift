@@ -163,7 +163,8 @@ final class IndicatorCompilerCountTests: XCTestCase {
         guard case .unreadable(let reason) = problem(Self.close + #"event.close.yara_scan.rules[LAST] == "x""#) else {
             return XCTFail("An index is refused as the predicate is read")
         }
-        XCTAssertTrue(reason.hasSuffix("use ANY for an array's values and .@count for its size."), reason)
+        XCTAssertTrue(reason.hasSuffix("use ANY for an array's values, .@count for its size, and SUBQUERY for its "
+                                       + "objects."), reason)
         XCTAssertNil(problem(Self.close + "event.close.yara_scan.rules.@count > 0"))
     }
 

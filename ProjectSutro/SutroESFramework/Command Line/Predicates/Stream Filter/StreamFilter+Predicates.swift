@@ -66,12 +66,14 @@ extension PredicateAudience {
 /// path past a value (`path.release`) has key-value coding call that method on it. `macmonitor` usually runs as root,
 /// so a `--predicate` made from text someone else chose could run code. Two guards make every predicate data-only:
 ///
-/// - ``check(_:for:in:)-(NSPredicate,_,_)`` refuses, as it's parsed, a predicate with any expression but key paths,
-///   constants, sets, `SELF`, and `NSPredicate`'s own arithmetic, string and aggregate functions (``functions``).
-///   Each key in a key path must be one the telemetry schema names (``keys``), or an array's aggregate: Foundation
-///   ends the process rather than evaluate a key that names a method such as `release`. The search may also take a
+/// - ``check(_:for:in:of:)-(NSPredicate,_,_,_)`` refuses, as it's parsed, a predicate with any expression but key
+///   paths, constants, sets, `SELF`, and `NSPredicate`'s own arithmetic, string and aggregate functions
+///   (``functions``). Each key in a key path must be one the telemetry schema names (``keys``), or an array's
+///   aggregate: Foundation ends the process rather than evaluate a key that names a method such as `release`. Every
+///   predicate may take a `SUBQUERY` of a record's array of objects, as `SUBQUERY(event.exec.fds, $fd, $fd.fd == 0)`,
+///   whose conditions read only its variable's keys, each a key of the array's objects. The search may also take a
 ///   `SUBQUERY` of related events (``PredicateRelation``), whose variable is only read for key paths: each of its
-///   values is a ``PredicateRecord`` (``RelatedEvents``).
+///   values is a ``PredicateRecord`` (``RelatedEvents``). A `SUBQUERY` can't be inside another.
 /// - ``PredicateRecord`` is what it's evaluated on: its key paths only look keys up in the record's objects, so
 ///   key-value coding never calls a method on a value.
 enum PredicateGuard {
@@ -96,20 +98,22 @@ enum PredicateGuard {
     ///   - predicate: The parsed predicate.
     ///   - audience: Who the error is for.
     ///   - variable: The variable of the `SUBQUERY` it's in, if it is.
+    ///   - collection: The array of objects that `SUBQUERY` goes through, if it goes through one.
     /// - Throws: ``CommandLineUsageError`` naming the first part it refuses.
-    static func check(_ predicate: NSPredicate, for audience: PredicateAudience, in variable: String? = nil) throws {
+    static func check(_ predicate: NSPredicate, for audience: PredicateAudience, in variable: String? = nil,
+                      of collection: String? = nil) throws {
         switch predicate {
         case let compound as NSCompoundPredicate:
             for case let subpredicate as NSPredicate in compound.subpredicates {
-                try check(subpredicate, for: audience, in: variable)
+                try check(subpredicate, for: audience, in: variable, of: collection)
             }
         case let comparison as NSComparisonPredicate:
             guard comparison.predicateOperatorType != .customSelector else {
                 throw refusal(comparison.predicateFormat, for: audience)
             }
-            try check(comparison.leftExpression, for: audience, in: variable)
-            try check(comparison.rightExpression, for: audience, in: variable)
-            try checkList(comparison, for: audience)
+            try check(comparison.leftExpression, for: audience, in: variable, of: collection)
+            try check(comparison.rightExpression, for: audience, in: variable, of: collection)
+            try checkList(comparison, for: audience, in: variable, of: collection)
         default:
             guard ["TRUEPREDICATE", "FALSEPREDICATE"].contains(predicate.predicateFormat) else {
                 throw refusal(predicate.predicateFormat, for: audience)
@@ -122,17 +126,37 @@ enum PredicateGuard {
     /// predicate was called valid. Each value is compared with `ANY`, `ALL` or `NONE`. The whole list is still
     /// compared with `CONTAINS`, `IN`, a set or `nil`, and its size with `@count`.
     ///
+    /// Inside a `SUBQUERY` of an array of objects, a key of one object is a list only when it's an array, and `ANY`
+    /// or `ALL` of a key that isn't one fails on every event.
+    ///
     /// An indicator's predicate is left to its compiler, which says the same of one in its own words
     /// (``SensorProblem/mismatchedTypes(_:)``).
     ///
     /// - Parameters:
     ///   - comparison: A comparison, whose expressions are checked.
     ///   - audience: Who the error is for.
+    ///   - variable: The variable of the `SUBQUERY` it's in, if it is.
+    ///   - collection: The array of objects that `SUBQUERY` goes through, if it goes through one.
     /// - Throws: ``CommandLineUsageError`` naming the comparison, and what to write.
-    private static func checkList(_ comparison: NSComparisonPredicate, for audience: PredicateAudience) throws {
-        guard audience != .indicator, comparison.comparisonPredicateModifier == .direct,
-              let path = comparison.leftExpression.namedKeyPath, !path.contains("@"),
-              let node = RecordKeyPaths.shared.nodes[path], node.type == "array" || node.isInArray else { return }
+    private static func checkList(_ comparison: NSComparisonPredicate, for audience: PredicateAudience,
+                                  in variable: String? = nil, of collection: String? = nil) throws {
+        guard audience != .indicator else { return }
+        let left = comparison.leftExpression
+        let path: String?
+        if let collection, let variable {
+            path = left.keyPath(of: variable).map { collection + "." + $0 }
+        } else {
+            path = left.namedKeyPath
+        }
+        guard let path, !path.contains("@"), let node = RecordKeyPaths.shared.nodes[path] else { return }
+        let isList = node.type == "array" || (collection == nil && node.isInArray)
+        if collection != nil, !isList, comparison.comparisonPredicateModifier != .direct {
+            throw CommandLineUsageError("""
+                \(audience.name) can't use '\(comparison.predicateFormat)': \(left) is one value of each of \
+                \(collection ?? "")'s objects, so it's compared without ANY or ALL.
+                """, command: audience.command)
+        }
+        guard comparison.comparisonPredicateModifier == .direct, isList else { return }
         switch comparison.predicateOperatorType {
         case .contains, .in:
             return
@@ -145,7 +169,7 @@ enum PredicateGuard {
             break
         }
         throw CommandLineUsageError("""
-            \(audience.name) can't use '\(comparison.predicateFormat)': \(path) is a list. Compare each of its values \
+            \(audience.name) can't use '\(comparison.predicateFormat)': \(left) is a list. Compare each of its values \
             with ANY, as in ANY \(comparison.predicateFormat), or test the whole list with CONTAINS.
             """, command: audience.command)
     }
@@ -157,12 +181,21 @@ enum PredicateGuard {
     ///   - expression: The expression.
     ///   - audience: Who the error is for.
     ///   - variable: The variable of the `SUBQUERY` it's in, if it is.
+    ///   - collection: The array of objects that `SUBQUERY` goes through, if it goes through one.
     /// - Throws: ``CommandLineUsageError`` naming the first part it refuses.
-    static func check(_ expression: NSExpression, for audience: PredicateAudience, in variable: String? = nil) throws {
+    static func check(_ expression: NSExpression, for audience: PredicateAudience, in variable: String? = nil,
+                      of collection: String? = nil) throws {
         switch expression.expressionType {
         case .evaluatedObject, .anyKey:
             return
         case .keyPath:
+            if let collection, let variable {
+                let key = RecordKeyPaths.shared.nodes[collection]?.children.first ?? "key"
+                throw CommandLineUsageError("""
+                    \(audience.name) can't use '\(expression.keyPath)' inside SUBQUERY(\(collection), $\(variable), \
+                    ...): its conditions compare the keys of \(collection)'s objects, as $\(variable).\(key).
+                    """, command: audience.command)
+            }
             try checkKeys(expression.keyPath, for: audience)
         case .constantValue:
             guard !object_isClass(expression.constantValue) else {
@@ -176,9 +209,9 @@ enum PredicateGuard {
             }
             switch expression.operand.expressionType {
             case .variable where variable != nil && expression.operand.variable == variable:
-                try checkKeys(path, for: audience, of: variable)
+                try checkKeys(path, for: audience, of: variable, in: collection)
             case .subquery where path == "@count":
-                try check(expression.operand, for: audience, in: variable)
+                try check(expression.operand, for: audience, in: variable, of: collection)
             default:
                 throw refusal(expression.description, for: audience)
             }
@@ -186,11 +219,11 @@ enum PredicateGuard {
             guard functions.contains(expression.function), isFunctionsClass(expression.operand) else {
                 throw refusal(expression.description, for: audience)
             }
-            try expression.arguments?.forEach { try check($0, for: audience, in: variable) }
+            try expression.arguments?.forEach { try check($0, for: audience, in: variable, of: collection) }
         case .subquery:
             try checkSubquery(expression, for: audience, in: variable)
         case .aggregate where expression.collection is [NSExpression], .unionSet, .intersectSet, .minusSet:
-            try expression.subexpressions.forEach { try check($0, for: audience, in: variable) }
+            try expression.subexpressions.forEach { try check($0, for: audience, in: variable, of: collection) }
         default:
             /// Variables outside `$e.path`, blocks, TERNARY, FIRST, LAST and SIZE, and an aggregate of anything but
             /// expressions.
@@ -198,8 +231,9 @@ enum PredicateGuard {
         }
     }
 
-    /// Refuse a `SUBQUERY` but one of related events, `SUBQUERY(process_group, $e, ...)`, whose variable is only read
-    /// for key paths, outside another.
+    /// Refuse a `SUBQUERY` but one of a record's array of objects, `SUBQUERY(event.exec.fds, $fd, ...)`, whose
+    /// conditions read only its variable's keys, and in the search, one of related events, `SUBQUERY(process_group,
+    /// $e, ...)`, whose variable is only read for key paths, outside another.
     ///
     /// - Parameters:
     ///   - subquery: The `SUBQUERY`.
@@ -208,18 +242,28 @@ enum PredicateGuard {
     /// - Throws: ``CommandLineUsageError`` saying why it's refused.
     private static func checkSubquery(_ subquery: NSExpression, for audience: PredicateAudience,
                                       in variable: String?) throws {
-        guard audience.relatesEvents else { throw relationsRefusal(subquery.description, for: audience) }
         guard variable == nil else {
             throw CommandLineUsageError("""
-                \(audience.name) can't put a SUBQUERY inside another: compare the related events in one.
+                \(audience.name) can't put a SUBQUERY inside another: compare an array's objects, or the related \
+                events, in one.
                 """, command: audience.command)
         }
-        guard let collection = subquery.collection as? NSExpression, collection.expressionType == .keyPath,
-              PredicateRelation(rawValue: collection.keyPath) != nil else {
+        let path = (subquery.collection as? NSExpression)?.namedKeyPath
+        if let path, RecordKeyPaths.shared.isCollection(path) {
+            return try check(subquery.predicate, for: audience, in: subquery.variable, of: path)
+        }
+        let arrays = "an array of objects, as in SUBQUERY(event.exec.fds, $fd, $fd.fd == 0).@count > 0"
+        guard audience.relatesEvents else {
             throw CommandLineUsageError("""
-                \(audience.name) can't use \(subquery.description): a SUBQUERY goes through related events, one of \
-                \(PredicateRelation.names), as in SUBQUERY(process_group, $e, $e.es_event_type == \
-                "ES_EVENT_TYPE_NOTIFY_CREATE").@count > 0.
+                \(audience.name) can't use \(subquery.description): it compares one event at a time, so a SUBQUERY \
+                goes through \(arrays).
+                """, command: audience.command)
+        }
+        guard let path, PredicateRelation(rawValue: path) != nil else {
+            throw CommandLineUsageError("""
+                \(audience.name) can't use \(subquery.description): a SUBQUERY goes through \(arrays), or through \
+                related events, one of \(PredicateRelation.names), as in SUBQUERY(process_group, $e, \
+                $e.es_event_type == "ES_EVENT_TYPE_NOTIFY_CREATE").@count > 0.
                 """, command: audience.command)
         }
         try check(subquery.predicate, for: audience, in: subquery.variable)
@@ -230,9 +274,14 @@ enum PredicateGuard {
     /// - Parameters:
     ///   - keyPath: The key path.
     ///   - audience: Who the error is for.
+    ///   - variable: The `SUBQUERY`'s variable it follows, if it does.
+    ///   - collection: The array of objects that `SUBQUERY` goes through, whose objects the key path starts at.
     /// - Throws: ``CommandLineUsageError`` naming the first such key, and the one meant if it's close.
     private static func checkKeys(_ keyPath: String, for audience: PredicateAudience,
-                                  of variable: String? = nil) throws {
+                                  of variable: String? = nil, in collection: String? = nil) throws {
+        if let collection, let variable {
+            return try checkElementKeys(keyPath, for: audience, of: variable, in: collection)
+        }
         if variable == nil, let first = keyPath.split(separator: ".").first,
            let relation = PredicateRelation(rawValue: String(first)) {
             guard audience.relatesEvents else { throw relationsRefusal("'\(keyPath)'", for: audience) }
@@ -285,6 +334,32 @@ enum PredicateGuard {
             """, command: audience.command)
     }
 
+    /// Refuse a key path that isn't one of an array's objects': `$fd.path` in `SUBQUERY(event.exec.fds, $fd, ...)`.
+    ///
+    /// - Parameters:
+    ///   - keyPath: The key path after the variable.
+    ///   - audience: Who the error is for.
+    ///   - variable: The `SUBQUERY`'s variable.
+    ///   - collection: The array of objects it goes through.
+    /// - Throws: ``CommandLineUsageError`` naming the first key the objects don't have, and the one meant if it's
+    ///   close.
+    private static func checkElementKeys(_ keyPath: String, for audience: PredicateAudience, of variable: String,
+                                         in collection: String) throws {
+        let parent = collection.split(separator: ".").map(String.init)
+        let keys = keyPath.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        let valid = RecordKeyPaths.shared.validCount(of: parent + keys) - parent.count
+        guard valid < keys.count else { return }
+        let named = keys.prefix(valid).filter { !$0.hasPrefix("@") }
+        let choices = RecordKeyPaths.shared.nodes[([collection] + named).joined(separator: ".")]?.children ?? []
+        let suggestion = CommandLineSuggestion.didYouMean(keys[valid], among: choices)
+        let place = named.isEmpty ? "\(collection)'s objects have"
+            : "'$\(variable).\(named.joined(separator: "."))' has"
+        throw CommandLineUsageError("""
+            \(audience.name) can't use '$\(variable).\(keyPath)': \(place) no key '\(keys[valid])'.\(suggestion) \
+            \(audience.schema)
+            """, command: audience.command)
+    }
+
     /// Is an expression `NSPredicate`'s own functions class, as the operand of a function it parsed?
     ///
     /// - Parameter operand: A function's operand.
@@ -302,11 +377,10 @@ enum PredicateGuard {
     ///   - audience: Who the error is for.
     /// - Returns: The error.
     private static func refusal(_ part: String, for audience: PredicateAudience) -> CommandLineUsageError {
-        let subquery = audience.relatesEvents ? "variables outside a SUBQUERY of related events" : "variables, SUBQUERY"
         return CommandLineUsageError("""
             \(audience.name) can't use \(part). It compares the record's values, with NSPredicate's operators and \
-            functions such as lowercase(), but doesn't call methods, cast, or take \(subquery) or indexes: use ANY \
-            for an array's values and .@count for its size.
+            functions such as lowercase(), but doesn't call methods, cast, or take variables outside a SUBQUERY or \
+            indexes: use ANY for an array's values, .@count for its size, and SUBQUERY for its objects.
             """, command: audience.command)
     }
 
@@ -317,7 +391,7 @@ enum PredicateGuard {
     private static func relationsRefusal(_ part: String, for audience: PredicateAudience) -> CommandLineUsageError {
         CommandLineUsageError("""
             \(audience.name) can't use \(part). It compares one event at a time: related events \
-            (\(PredicateRelation.names)) and SUBQUERY need every event at hand, in Mac Monitor's predicate search.
+            (\(PredicateRelation.names)) need every event at hand, in Mac Monitor's predicate search.
             """, command: audience.command)
     }
 }

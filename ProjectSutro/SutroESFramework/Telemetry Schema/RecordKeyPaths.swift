@@ -150,6 +150,14 @@ public final class RecordKeyPaths {
     }
 
     // MARK: Checking
+    /// - Parameter path: A key path.
+    /// - Returns: Is it an array of objects outside another array, which a `SUBQUERY` goes through, as
+    ///   `event.exec.fds` is?
+    public func isCollection(_ path: String) -> Bool {
+        guard let node = nodes[path] else { return false }
+        return node.type == "array" && !node.isInArray && !node.children.isEmpty
+    }
+
     /// How many of a key path's keys lead somewhere, from the record. An aggregate (`@count`) follows any key.
     ///
     /// - Parameter keys: The key path's keys.

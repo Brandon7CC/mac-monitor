@@ -30,8 +30,14 @@ import EndpointSecurity
 /// An array's size is its key path and `.@count`, as in `event.close.yara_scan.rules.@count > 0` (``RecordSchema``).
 /// It's a number. It compares with numbers or with another field, another array's size among them.
 ///
+/// An array of objects' objects are compared one at a time with `SUBQUERY(array, $x, conditions).@count`, which
+/// compares with a whole number, as in `SUBQUERY(event.exec.fds, $fd, $fd.fd == 0).@count > 0` (``RecordSchema``).
+/// Its conditions compare the variable's keys with constants.
+///
 /// What it refuses, each with its own ``SensorProblem``:
-/// - `MATCHES`, `SUBQUERY`, `ALL`, `BETWEEN`, functions, variables, and aggregates but an array's `.@count`.
+/// - `MATCHES`, `ALL`, `BETWEEN`, functions, and aggregates but an array's `.@count`.
+/// - A `SUBQUERY` but of an array of objects, inside another, or not compared by its `.@count` on the left with a
+///   whole number from 0 to 2,147,483,647. A key path of the record, or two keys, compared inside one.
 /// - A key path it doesn't read (``IndicatorField``) or one filled after capture.
 /// - `.@count` of what isn't an array of the record, or under `ANY`.
 /// - A string compared with a number, ordered, or an array compared without `ANY` or `.@count`.

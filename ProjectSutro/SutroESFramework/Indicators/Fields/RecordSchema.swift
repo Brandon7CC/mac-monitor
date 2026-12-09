@@ -12,6 +12,9 @@ import Foundation
 /// Every key path of the telemetry schema this build bundles (``TelemetrySchema``), with what its value is: the key
 /// paths a rule can compare, and why the others can't be. Each array outside an array of objects has its size too,
 /// as `event.exec.args.@count`, a number.
+///
+/// An array of objects, such as `event.exec.fds`, is a collection a `SUBQUERY` goes through. Its objects' keys
+/// (``elements``) are compared one object at a time there, as `$fd.fd` is.
 enum RecordSchema {
     /// The aggregate a key path ends with to read an array's size.
     static let count = "@count"
@@ -27,12 +30,23 @@ enum RecordSchema {
     }
 
     /// Every key path the schema has, read from the bundled schema once.
-    static let paths: [String: Lookup] = {
+    static var paths: [String: Lookup] { read.paths }
+    /// The key paths of the keys of an array of objects' objects, outside another array, each with what its value is
+    /// as a `SUBQUERY` compares it: `event.exec.fds.fd`.
+    static var elements: [String: Lookup] { read.elements }
+    /// The arrays of objects outside another array: what a `SUBQUERY` goes through.
+    static var collections: Set<String> { read.collections }
+
+    /// The bundled schema, read once.
+    private static let read: Reader = {
         guard let data = try? TelemetrySchema.data(),
-              let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return [:] }
+              let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            return Reader(definitions: [:])
+        }
         var reader = Reader(definitions: root["$defs"] as? [String: Any] ?? [:])
-        reader.walk(root, path: [], inArray: false, through: [])
-        return reader.paths
+        reader.walk(root, path: [], arrays: 0, through: [])
+        reader.keepObjectArrays()
+        return reader
     }()
 
     /// - Parameter path: A key path, as in `event.exec.args`.
@@ -45,6 +59,16 @@ enum RecordSchema {
         if case .kind = lookup, Self.path(path, isUnder: storedOnly) {
             return .unsupported("Mac Monitor writes it as it stores the event, "
                                 + "after the Security Extension evaluates it")
+        }
+        return lookup
+    }
+
+    /// - Parameter path: The key path of an array of objects' key, as in `event.exec.fds.fd`.
+    /// - Returns: What the key's value is, as a `SUBQUERY` compares it one object at a time.
+    static func elementLookup(_ path: String) -> Lookup {
+        guard let lookup = elements[path] else { return .absent }
+        if Self.path(path, isUnder: evaluatedOnly) {
+            return .unsupported("the Security Extension writes it once it has evaluated the event's indicators")
         }
         return lookup
     }
@@ -85,13 +109,18 @@ enum RecordSchema {
         let definitions: [String: Any]
         /// The key paths found.
         var paths: [String: Lookup] = [:]
+        /// The keys of the objects of each array of objects outside another array.
+        var elements: [String: Lookup] = [:]
+        /// The arrays of objects outside another array.
+        var collections = Set<String>()
 
         /// - Parameters:
         ///   - node: A schema, or a part of one.
         ///   - path: Its key path's components.
-        ///   - inArray: Is it inside an array of objects?
+        ///   - arrays: How many arrays of objects it's inside.
         ///   - through: The definitions on the way to it, so one that holds itself isn't walked forever.
-        mutating func walk(_ node: [String: Any], path: [String], inArray: Bool, through: [String]) {
+        mutating func walk(_ node: [String: Any], path: [String], arrays: Int, through: [String]) {
+            let inArray = arrays > 0
             var node = node, through = through
             if let reference = node["$ref"] as? String {
                 let name = String(reference.split(separator: "/").last ?? "")
@@ -111,7 +140,7 @@ enum RecordSchema {
                 }
                 if resolved["properties"] != nil || resolved["type"] as? String == "array" {
                     isObject = isObject || resolved["properties"] != nil
-                    walk(resolved, path: path, inArray: inArray, through: inner)
+                    walk(resolved, path: path, arrays: arrays, through: inner)
                 } else {
                     scalars.formUnion(Self.types(of: resolved))
                 }
@@ -120,7 +149,7 @@ enum RecordSchema {
                 isObject = true
                 for (key, value) in properties {
                     if let child = value as? [String: Any] {
-                        walk(child, path: path + [key], inArray: inArray, through: through)
+                        walk(child, path: path + [key], arrays: arrays, through: through)
                     }
                 }
             }
@@ -129,8 +158,11 @@ enum RecordSchema {
                 let size = path + [RecordSchema.count]
                 if Self.isString(items, definitions) {
                     note(path, inArray ? .unsupported("it's inside an array of objects") : .kind(.strings))
+                    element(path, arrays, .unsupported("it's an array"))
                 } else {
-                    walk(items, path: path, inArray: true, through: through)
+                    if !inArray { collections.insert(path.joined(separator: ".")) }
+                    element(path, arrays, .unsupported("it's an array"))
+                    walk(items, path: path, arrays: arrays + 1, through: through)
                     let count = inArray ? "" : ", whose size is " + size.joined(separator: ".")
                     note(path, .unsupported("it's an array of other than strings" + count))
                 }
@@ -142,9 +174,31 @@ enum RecordSchema {
             guard !path.isEmpty else { return }
             if isObject {
                 note(path, .unsupported("it's an object"))
+                element(path, arrays, .unsupported("it's an object"))
             } else if !scalars.isEmpty {
                 note(path, inArray ? .unsupported("it's inside an array of objects") : Self.lookup(of: scalars))
+                element(path, arrays, Self.lookup(of: scalars))
             }
+        }
+
+        /// Drop the arrays whose items have no keys, as `event.mount.statfs.f_fsid`'s numbers don't, and what their
+        /// items were noted as.
+        mutating func keepObjectArrays() {
+            collections = collections.filter { collection in elements.keys.contains { $0.hasPrefix(collection + ".") } }
+            elements = elements.filter { key, _ in collections.contains { key.hasPrefix($0 + ".") } }
+        }
+
+        /// Keep what an array of objects' key is, when it's inside one array of objects and no more.
+        ///
+        /// - Parameters:
+        ///   - path: The key path's components.
+        ///   - arrays: How many arrays of objects it's inside.
+        ///   - lookup: What it is.
+        private mutating func element(_ path: [String], _ arrays: Int, _ lookup: Lookup) {
+            guard arrays == 1 else { return }
+            let key = path.joined(separator: ".")
+            if case .kind = elements[key] { return }
+            elements[key] = lookup
         }
 
         /// Keep what a key path is, unless a value it can be compared as is known already.

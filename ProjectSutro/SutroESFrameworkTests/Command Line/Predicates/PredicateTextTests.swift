@@ -77,8 +77,8 @@ final class PredicateTextTests: XCTestCase {
         XCTAssertTrue(try predicate.evaluate(on: exec))
     }
 
-    /// Tab completes a key path's next key, a variable's key path, a keyword or related events, a key path by its
-    /// last key, and inside quotes a value the schema lists.
+    /// Tab completes a key path's next key, a variable's key path, an array's objects' keys after its `SUBQUERY`
+    /// variable, a keyword or related events, a key path by its last key, and inside quotes a value the schema lists.
     func testCompletions() {
         func completions(_ text: String) -> PredicateText.Completion? {
             PredicateText.completions(in: text, at: (text as NSString).length)
@@ -87,6 +87,14 @@ final class PredicateTextTests: XCTestCase {
         XCTAssertEqual(completions("process.pid == 1 AND event.exec.tar")?.range, NSRange(location: 21, length: 14))
         XCTAssertTrue(completions("event.exec.")?.words.contains("event.exec.target") == true)
         XCTAssertTrue(completions("SUBQUERY(correlated, $e, $e.proc")?.words.contains("$e.process") == true)
+        XCTAssertEqual(completions("SUBQUERY(event.exec.fds, $fd, $fd.")?.words, ["$fd.fd", "$fd.fdtype", "$fd.pipe",
+                                                                                   "$fd.type"])
+        XCTAssertEqual(completions("subquery(event.exec.fds, $fd, $fd.pipe.p")?.items.map { [$0.word, $0.type] },
+                       [["$fd.pipe.pipe_id", "integer"]])
+        XCTAssertEqual(completions("SUBQUERY(event.exec.fds, $fd, $fd.fd == 0 AND $fd.ty")?.words, ["$fd.type"])
+        XCTAssertNil(completions("SUBQUERY(event.exec.fds, $FD, $fd.ty"), "A variable is bound as written.")
+        let quotedHeader = #"SUBQUERY(correlated, $fd, $fd.context == "SUBQUERY(event.exec.fds, $fd") AND $fd.ty"#
+        XCTAssertFalse(completions(quotedHeader)?.words.contains("$fd.type") == true, "A string's text isn't one.")
         XCTAssertTrue(completions("SUBQ")?.words.contains("SUBQUERY") == true)
         XCTAssertTrue(completions("corr")?.words.contains("correlated") == true)
         XCTAssertTrue(completions("is_adhoc")?.words.contains("event.exec.target.is_adhoc_signed") == true)
@@ -96,6 +104,23 @@ final class PredicateTextTests: XCTestCase {
         XCTAssertNil(completions("process.pid == "))
         XCTAssertNil(completions(#"es_event_type == "ES_EVENT_TYPE_NOTIFY_EXEC""#))
         XCTAssertNil(completions("nothing.like.this"))
+    }
+
+    /// A `SUBQUERY` variable's keys are its array's objects', so the editor checks `$fd.fd` as `event.exec.fds.fd`, and
+    /// a Boolean one alone is compared with `YES`. Related events' variables start at the record.
+    func testASubqueryVariablesKeysAreItsArrays() throws {
+        let text = "SUBQUERY(event.authorization_judgement.results, $r, $r.granted).@count > 0 AND "
+            + "SUBQUERY(correlated, $e, $e.process.pid > 0).@count > 0"
+        let variables = PredicateText.tokens(in: text).filter { $0.kind == .variable && $0.text.contains(".") }
+        XCTAssertEqual(variables.map { PredicateText.recordKeys(of: $0, in: text).keys.joined(separator: ".") },
+                       ["event.authorization_judgement.results.granted", "process.pid"])
+        XCTAssertEqual(variables.map { PredicateText.recordKeys(of: $0, in: text).base }, [3, 0])
+        XCTAssertTrue(PredicateText.comparingBooleans(text).contains("$r.granted == YES)"))
+        let fd = try XCTUnwrap(PredicateText.tokens(in: "SUBQUERY(event.exec.fds, $fd, $fd.pipeid == 1)").last {
+            $0.kind == .variable
+        })
+        let record = PredicateText.recordKeys(of: fd, in: "SUBQUERY(event.exec.fds, $fd, $fd.pipeid == 1)")
+        XCTAssertEqual(PredicateAudience.indicator.validKeyCount(of: record.keys) - record.base, 0)
     }
 
     /// Strings between `"`, `'` and backticks are skipped, a backslash escaping the character after it, and a

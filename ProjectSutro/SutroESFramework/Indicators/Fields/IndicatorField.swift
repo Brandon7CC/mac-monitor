@@ -168,6 +168,22 @@ public struct IndicatorField: Hashable, Sendable {
         case .absent: throw RecordSchema.aggregateProblem(path) ?? SensorProblem.unservedField(path)
         }
     }
+
+    /// The field a `SUBQUERY`'s `$fd.fd` names: a key of an array of objects' objects, by its key path from the
+    /// record, as in `event.exec.fds.fd`. Its value on an event is ``IndicatorValue/elements(_:)``, one for each
+    /// object.
+    ///
+    /// - Parameter path: The array's key path, a dot and the key's.
+    /// - Returns: The field.
+    /// - Throws: ``SensorProblem/unservedField(_:)`` for a key the objects don't have, and
+    ///   ``SensorProblem/unservedKind(_:_:)`` for one whose value can't be compared on its own, such as an object.
+    public static func element(_ path: String) throws(SensorProblem) -> IndicatorField {
+        switch RecordSchema.elementLookup(path) {
+        case .kind(let kind): return RecordFields.shared.field(path, kind: kind)
+        case .unsupported(let reason): throw SensorProblem.unservedKind(path, reason)
+        case .absent: throw SensorProblem.unservedField(path)
+        }
+    }
 }
 
 
@@ -194,6 +210,9 @@ public enum IndicatorValue: Sendable {
     case number(Double, isInteger: Bool)
     /// An array of strings.
     case strings([String])
+    /// A key's value in each object of an array of objects, in order: `null` where an object doesn't have it. A
+    /// `SUBQUERY` compares one at a time.
+    case elements(ContiguousArray<IndicatorValue>)
 
     /// - Parameter string: A string, or `nil`.
     public init(_ string: String?) {
@@ -256,6 +275,8 @@ extension IndicatorValue: Equatable {
             left == right && leftInteger == rightInteger
         case let (.strings(left), .strings(right)):
             left.count == right.count && zip(left, right).allSatisfy { $0.utf8.elementsEqual($1.utf8) }
+        case let (.elements(left), .elements(right)):
+            left == right
         default:
             false
         }
@@ -272,6 +293,7 @@ extension IndicatorValue: CustomStringConvertible {
         case .number(let number, true) where number.magnitude < 1e18: String(Int64(number))
         case .number(let number, _): String(number)
         case .strings(let strings): "{" + strings.map { Self.literal($0[...]) }.joined(separator: ", ") + "}"
+        case .elements(let values): "{" + values.map(\.description).joined(separator: ", ") + "}"
         }
     }
 
