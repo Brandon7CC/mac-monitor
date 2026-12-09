@@ -61,7 +61,8 @@ public struct IndicatorAbout: Equatable {
     }
 
     /// - Parameter indicator: An indicator.
-    /// - Returns: The event types its rule, or its sequence's steps, name, such as `close, rename`, in order.
+    /// - Returns: The event types its rule names, its predicate's, its sequence's steps' or its threshold's, such as
+    ///   `close, rename`, in order.
     private static func eventTypes(of indicator: Indicator) -> String {
         let types = indicator.rule.predicates.reduce(into: Set<String>()) { types, rule in
             guard let parsed = try? StreamFilter.Predicate.parse(rule.predicate, for: .indicator) else { return }

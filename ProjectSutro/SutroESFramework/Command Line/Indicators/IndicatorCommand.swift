@@ -161,7 +161,9 @@ public final class IndicatorCommand {
         }
     }
 
-    /// `import`: read the file, then ask first unless `--yes`, then send it.
+    /// `import`: read the file, then ask first unless `--yes`, then send it. A file with a kind of rule only some
+    /// Security Extensions run, a sequence or a threshold, lists the set first, and is refused when the one that
+    /// answers can't run it (``checkRuns(_:by:)``).
     ///
     /// - Parameters:
     ///   - path: The file, or `-` for standard input.
@@ -186,8 +188,27 @@ public final class IndicatorCommand {
                     : "Added the file's indicators to this Mac's: \(count) now.\n"
             }
         }
-        guard !confirmed else { return send() }
-        ask(about: .importing(imported, from: source, replacing: replace), then: send, otherwise: completion)
+        let proceed = { [self] in
+            guard !confirmed else { return send() }
+            ask(about: .importing(imported, from: source, replacing: replace), then: send, otherwise: completion)
+        }
+        guard imported.contains(where: { $0.rule.kind != .event }) else { return proceed() }
+        listing(completion) { reply in
+            try Self.checkRuns(imported, by: reply)
+            proceed()
+        }
+    }
+
+    /// Refuse indicators whose kind of rule the Security Extension that answered can't run.
+    ///
+    /// - Parameters:
+    ///   - indicators: The indicators to send.
+    ///   - reply: Its answer.
+    /// - Throws: ``CommandLineFailure/olderSecurityExtension(running:)`` (69) for the first such kind.
+    static func checkRuns(_ indicators: [Indicator], by reply: IndicatorReply) throws {
+        if let kind = indicators.lazy.map(\.rule.kind).first(where: { !reply.runs($0) }) {
+            throw CommandLineFailure.olderSecurityExtension(running: kind)
+        }
     }
 
     /// A file's indicators, for an import.

@@ -49,7 +49,7 @@ extension CompiledIndicators {
             compiled.reserveCapacity(capacity)
         }
 
-        /// Add an indicator: a rule on one event, a sequence, or a problem.
+        /// Add an indicator: a rule on one event, a sequence, a threshold, or a problem.
         ///
         /// - Parameter indicator: The indicator. One that's off isn't run, but its problems are listed.
         mutating func add(_ indicator: Indicator) {
@@ -62,6 +62,7 @@ extension CompiledIndicators {
             switch indicator.rule {
             case .event(let predicate): addRule(indicator, predicate)
             case .sequence(let sequence): addSequence(indicator, sequence)
+            case .threshold(let threshold): addThreshold(indicator, threshold)
             }
         }
 
@@ -106,6 +107,44 @@ extension CompiledIndicators {
             } catch {
                 return problems.append(Problem(id: indicator.id, problem: error))
             }
+            addProgram(program, steps: steps, for: indicator)
+        }
+
+        /// Compile a threshold's predicate as a one-step sequence's step, which hits nothing alone, and give it a
+        /// table that counts its matches: the previous set's when the threshold is the same, so its counts carry over.
+        ///
+        /// - Parameters:
+        ///   - indicator: A threshold's indicator.
+        ///   - threshold: Its threshold.
+        private mutating func addThreshold(_ indicator: Indicator, _ threshold: IndicatorThreshold) {
+            if let problem = threshold.shapeProblem {
+                return problems.append(Problem(id: indicator.id, problem: .unreadable(problem)))
+            }
+            let step: (types: [Int], program: Int32)
+            switch entry(for: threshold.predicate) {
+            case .rule(let types, let program):
+                step = (types, program)
+            case .problem(let problem):
+                return problems.append(Problem(id: indicator.id, problem: problem))
+            }
+            let program: SequenceProgram
+            do throws(SensorProblem) {
+                program = try SequenceProgram(threshold)
+            } catch {
+                return problems.append(Problem(id: indicator.id, problem: error))
+            }
+            addProgram(program, steps: [step], for: indicator)
+        }
+
+        /// Add a sequence's or threshold's steps as rules, each hitting nothing alone, and its table, when its
+        /// indicator is on.
+        ///
+        /// - Parameters:
+        ///   - program: Its program.
+        ///   - steps: Each step's event types and rule, in order.
+        ///   - indicator: Its indicator.
+        private mutating func addProgram(_ program: SequenceProgram, steps: [(types: [Int], program: Int32)],
+                                         for indicator: Indicator) {
             guard indicator.isEnabled else { return }
             let hit = IndicatorHit(indicator, against: defaults, pack: pack, evaluatedBy: .securityExtension)
             let index = sequences.count, position = Int32(rules.count)
@@ -113,9 +152,9 @@ extension CompiledIndicators {
                 append(step.program, types: step.types, hit: hit,
                        step: CompiledIndicators.stepRule(sequence: index, step: number))
             }
-            let table = previous?.sequences.first { $0.id == indicator.id && $0.sequence == sequence }?.table
+            let table = previous?.sequences.first { $0.id == indicator.id && $0.rule == indicator.rule }?.table
                 ?? SequenceTable(program, id: indicator.id)
-            sequences.append(CompiledSequence(id: indicator.id, sequence: sequence, table: table, hit: hit,
+            sequences.append(CompiledSequence(id: indicator.id, rule: indicator.rule, table: table, hit: hit,
                                               position: position))
         }
 

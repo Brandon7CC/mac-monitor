@@ -47,7 +47,8 @@ extension IndicatorCommand {
                 """) { IndicatorExchange.merge(imported, into: $0).indicators }
         }
 
-        /// `indicators edit --file`: one indicator takes the fields the file changes.
+        /// `indicators edit --file`: one indicator takes the fields the file changes. A change to its rule is named as
+        /// the answer names it (``IndicatorCommand/ruleChange(from:to:)``), so a change of kind is said.
         ///
         /// - Parameters:
         ///   - target: The indicator, as the set has it.
@@ -57,7 +58,9 @@ extension IndicatorCommand {
         /// - Returns: The change.
         static func editing(_ target: Indicator, to edited: Indicator, fields: [Indicator.EditableField],
                             from source: String) -> PendingChange {
-            let names = fields.map(\.rawValue)
+            let names = fields.map { field in
+                field == .predicate ? IndicatorCommand.ruleChange(from: target, to: edited) : field.rawValue
+            }
             let listed = names.count > 1 ? names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
                 : names.joined()
             return PendingChange(command: "indicators edit", changing: "the indicator", question: """

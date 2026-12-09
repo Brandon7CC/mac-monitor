@@ -132,7 +132,8 @@ public struct IndicatorHit: Codable, Hashable, Sendable {
     /// this Mac added, and when the indicators are a build's own rather than a pack's.
     public let pack: Int?
     /// What made it match: the comparisons of its rule the event passed, each with the value the event had
-    /// (``IndicatorMatchedField``). For a sequence, those of its steps this event matched, as it completed it.
+    /// (``IndicatorMatchedField``). For a sequence, those of its steps this event matched, as it completed it. For a
+    /// threshold, those of its predicate this event passed, as its match reached the count.
     /// `nil` when its rule compares nothing but the event's type, and for a hit Mac Monitor made as it wrote a
     /// record, which only the Security Extension explains.
     public var matched: [IndicatorMatchedField]?

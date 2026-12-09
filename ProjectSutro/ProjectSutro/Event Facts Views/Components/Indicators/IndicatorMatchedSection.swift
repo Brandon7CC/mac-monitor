@@ -35,9 +35,11 @@ struct IndicatorMatch {
 // MARK: - Matched section
 /// What an event had that made it match, on an indicator's card in the Indicators popover: under Matched, each key
 /// path with the event's value in a box as wide as the value, both selectable. A value a hit cut short says so in
-/// its help.
+/// its help. A threshold's says it's this event's alone, the match that reached the count, not the matches before it.
 struct IndicatorMatchedSection: View {
     let fields: [IndicatorMatchedField]
+    /// The kind of rule the indicator has.
+    var kind = Indicator.Rule.Kind.event
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -45,7 +47,10 @@ struct IndicatorMatchedSection: View {
             Text("Matched")
                 .font(.system(size: 13, weight: .semibold))
                 .frame(minHeight: 24)
-                .help("What this event had that the indicator matched.")
+                .help(kind == .threshold
+                      ? "What this event had that the threshold's predicate matched, as the match that reached its "
+                        + "count."
+                      : "What this event had that the indicator matched.")
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(fields, id: \.self) { field in
                     VStack(alignment: .leading, spacing: 3) {

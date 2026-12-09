@@ -160,9 +160,9 @@ extension IndicatorFile {
     }
 
     /// - Parameter indicator: An indicator.
-    /// - Throws: ``IndicatorFileError/predicateTooLong(_:)`` when a predicate of its, a sequence's step's included, is
-    ///   past ``IndicatorLimits/maxPredicateLength`` characters. A short one in bytes is short in characters, so only
-    ///   a long one is counted.
+    /// - Throws: ``IndicatorFileError/predicateTooLong(_:)`` when a predicate of its, a sequence's step's or a
+    ///   threshold's included, is past ``IndicatorLimits/maxPredicateLength`` characters. A short one in bytes is
+    ///   short in characters, so only a long one is counted.
     private static func checkPredicateLength(of indicator: Indicator) throws(IndicatorFileError) {
         for (_, predicate) in indicator.rule.predicates {
             guard predicate.utf8.count > IndicatorLimits.maxPredicateLength,

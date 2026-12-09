@@ -11,7 +11,8 @@ import XCTest
 
 // MARK: - macmonitor indicators, when it can't finish
 /// What `macmonitor indicators` says when it can't finish: indicators that can't be encoded, a change the Security
-/// Extension doesn't answer in time, and which failures say the Security Extension is older than 3.1.
+/// Extension doesn't answer in time, a kind of rule it can't run, and which failures say the Security Extension is
+/// older than 3.1.
 final class IndicatorCommandFailureTests: XCTestCase {
     /// An encoder that always fails.
     private struct EncodingFailed: LocalizedError {
@@ -105,6 +106,44 @@ final class IndicatorCommandFailureTests: XCTestCase {
             XCTAssertEqual(edited.output, "", "\(change)")
         }
         XCTAssertEqual(service.heldChanges, [.update, .update])
+    }
+
+    /// A threshold sent to a Security Extension older than 3.4, or a sequence to one older than 3.2, is refused before
+    /// anything is sent, saying to update it (69), rather than sent and refused as if `macmonitor` were the older
+    /// one. An import of rules on one event lists nothing first.
+    func testAKindTheExtensionCantRunSaysItsOlder() throws {
+        let threshold = try JSONDecoder().decode(Indicator.self, from: Data(IndicatorThresholdTests.packEntry.utf8))
+        let sequence = sequenceIndicator(SequenceEngineTests.ordered())
+        let file = { (indicator: Indicator) in
+            try JSONSerialization.jsonObject(with: IndicatorExchange.data(of: [indicator]))
+        }
+        let plist = try XCTUnwrap(Indicator.defaults.first { $0.name == "Property list modified" })
+        let counting: [String: Any] = ["kind": "threshold", "threshold": [
+            "predicate": "event.open != nil", "matches": 10, "within": 60, "by": []]]
+        let older34 = CommandLineFailure(.unavailable, """
+            The Security Extension is older than 3.4. Open Mac Monitor to update it.
+            """)
+        let older33 = ServiceHoldingChanges(answering: .ok, engine: nil, baseline: Indicator.defaults)
+        let imported = try run(.importFile(path: "t.json", replace: false, confirmed: true), against: older33,
+                               file: file(threshold))
+        XCTAssertEqual(imported.failure, older34)
+        let edited = try run(.edit(IndicatorEdit(plist.id.uuidString, .file("one.json", confirmed: true))),
+                             against: older33, file: counting)
+        XCTAssertEqual(edited.failure, older34)
+        XCTAssertEqual(edited.output, "")
+        XCTAssertEqual(older33.heldChanges, [])
+        XCTAssertNoThrow(try run(.importFile(path: "s.json", replace: false, confirmed: true), against: older33,
+                                 file: file(sequence)).result?.get())
+
+        let older31 = ServiceHoldingChanges(answering: .ok, engine: nil)
+        let sequenced = try run(.importFile(path: "s.json", replace: false, confirmed: true), against: older31,
+                                file: file(sequence))
+        XCTAssertEqual(sequenced.failure, CommandLineFailure(.unavailable, """
+            The Security Extension is older than 3.2. Open Mac Monitor to update it.
+            """))
+        XCTAssertNoThrow(try run(.importFile(path: "e.json", replace: false, confirmed: true), against: older31)
+            .result?.get())
+        XCTAssertEqual(older31.heldChanges, [.add])
     }
 
     /// A connection cut off before any answer is a Security Extension older than 3.1, whatever was asked. No answer

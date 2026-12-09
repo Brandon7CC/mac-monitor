@@ -15,9 +15,10 @@ import Foundation
 ///
 /// Two kinds:
 /// - **Direct** (``allCases``): the event's type, the 31 key paths Mac Monitor's shipped indicators compare, the rest
-///   of the signing identity (the exec target's team ID and platform binary, and the process's team ID), and the
-///   sizes of an exec's arguments and environment. Each is read with one `switch` to its leaf (``MessageValues``),
-///   the cheapest read there is.
+///   of the signing identity (the exec target's team ID and platform binary, and the process's team ID), the sizes
+///   of an exec's arguments and environment, and the pid and pid version of the process's and the exec target's
+///   audit tokens, which sequences and thresholds are keyed and joined by for each match. Each is read with one
+///   `switch` to its leaf (``MessageValues``), the cheapest read there is.
 /// - **Record**: any other key path of the telemetry schema whose value is a string, a number, a Boolean or an array of
 ///   strings, read from the event's own encoding (``RecordPathTrie``), and any other array's size, as its key path
 ///   and `.@count`, a number. Its number is given the first time a rule names it (``RecordFields``), so a field a
@@ -74,6 +75,9 @@ public struct IndicatorField: Hashable, Sendable {
     public static let closeTargetName = Self(rawValue: 34)
     // MARK: Added in 3.3
     public static let execArgsCount = Self(rawValue: 35), execEnvCount = Self(rawValue: 36)
+    // MARK: Added in 3.4
+    public static let processAuditTokenPID = Self(rawValue: 37), processAuditTokenPIDVersion = Self(rawValue: 38)
+    public static let execTargetAuditTokenPID = Self(rawValue: 39), execTargetAuditTokenPIDVersion = Self(rawValue: 40)
 
     /// Each direct field's key path and kind, by its raw value: the record's, then the ancestors' (``LineageField``).
     private static let direct = recordDirect + LineageField.all.map { (path: $0.path, kind: $0.kind) }
@@ -98,6 +102,8 @@ public struct IndicatorField: Hashable, Sendable {
         ("process.file_quarantine_type", .string), ("event.create.is_quarantined", .number),
         ("event.close.target.name", .string),
         ("event.exec.args.@count", .number), ("event.exec.env.@count", .number),
+        ("process.audit_token.pid", .number), ("process.audit_token.pidversion", .number),
+        ("event.exec.target.audit_token.pid", .number), ("event.exec.target.audit_token.pidversion", .number),
     ]
 
     /// Each direct field's name, by its raw value: as its static property has it, then the ancestors'.
@@ -113,6 +119,8 @@ public struct IndicatorField: Hashable, Sendable {
         "deleteextattrExtattr", "iokitOpenDriverBundleID", "uipcConnectFileStatUID", "xpcConnectServiceName",
         "xpcConnectServiceDomainTypeString", "execTargetEUID", "execTargetRUID", "iokitOpenUserClientClass",
         "processFileQuarantineType", "createIsQuarantined", "closeTargetName", "execArgsCount", "execEnvCount",
+        "processAuditTokenPID", "processAuditTokenPIDVersion", "execTargetAuditTokenPID",
+        "execTargetAuditTokenPIDVersion",
     ]
 
     /// The direct fields, in order.

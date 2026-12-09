@@ -87,7 +87,7 @@ public final class CompiledIndicators: @unchecked Sendable {
     /// others by it.
     let positions: [UUID: Int32]
     /// The most chains each of its sequences holds as it advances them: an even share of
-    /// ``SequenceTable/totalChains``.
+    /// ``SequenceTable/totalChains`` among those that hold a chain for each key (``SessionChains/share(of:among:)``).
     let chainShare: Int
     /// Its own chains for its sequences, which an evaluation given no session's advances, as
     /// `macmonitor indicators test` does.
@@ -159,7 +159,7 @@ public final class CompiledIndicators: @unchecked Sendable {
         compiled = builder.compiled
         problems = builder.problems
         compiledCount = builder.compiledCount
-        chainShare = SessionChains.share(of: SequenceTable.totalChains, among: sequences.count)
+        chainShare = SessionChains.share(of: SequenceTable.totalChains, among: sequences.map(\.table))
         chains = SessionChains(tables: sequences.map(\.table), sequences: sequences, share: chainShare)
     }
 

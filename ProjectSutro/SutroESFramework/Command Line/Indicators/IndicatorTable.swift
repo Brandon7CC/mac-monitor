@@ -119,16 +119,23 @@ public enum IndicatorTable {
         return runs ? "on" : "not run"
     }
 
-    /// A rule's rows: a predicate's one, or a sequence's order and window, then a row for each step.
+    /// A rule's rows: a predicate's one, a sequence's order and window, then a row for each step, or a threshold's
+    /// count, window and keys, then its predicate.
     ///
     /// - Parameter rule: The rule.
     /// - Returns: Its rows, as names and values.
     private static func ruleRows(of rule: Indicator.Rule) -> [(String, String)] {
-        guard case .sequence(let sequence) = rule else { return rule.predicates.map { ("Predicate", $0.predicate) } }
-        let head = rule.text.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? ""
-        return [("Sequence", head)] + sequence.steps.map { step in
-            let joins = step.join.map { " [\($0.field) == \($0.step).\($0.stepField)]" }.joined()
-            return ("Step \(step.name)", step.predicate + joins)
+        switch rule {
+        case .event(let predicate):
+            return [("Predicate", predicate)]
+        case .sequence(let sequence):
+            let head = rule.text.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? ""
+            return [("Sequence", head)] + sequence.steps.map { step in
+                let joins = step.join.map { " [\($0.field) == \($0.step).\($0.stepField)]" }.joined()
+                return ("Step \(step.name)", step.predicate + joins)
+            }
+        case .threshold(let threshold):
+            return [("Threshold", threshold.summary), ("Predicate", threshold.predicate)]
         }
     }
 }

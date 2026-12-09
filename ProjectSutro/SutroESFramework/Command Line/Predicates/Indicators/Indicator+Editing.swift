@@ -14,7 +14,7 @@ public extension Indicator {
     /// `macmonitor indicators edit` and the Security Extension. Whether it's on isn't one: enable and disable change
     /// that, so an edit never undoes another writer's. Nor are the view switches, which are each user's.
     enum EditableField: String, Codable, CaseIterable, Sendable {
-        /// `predicate` is its rule: a predicate on one event, or a sequence's steps.
+        /// `predicate` is its rule: a predicate on one event, a sequence's steps, or a threshold.
         case name, description, symbol, color, predicate, tactic, technique, severity
 
         /// Is it part of the rule? An edit to one stops a shipped indicator following Mac Monitor's updates, as

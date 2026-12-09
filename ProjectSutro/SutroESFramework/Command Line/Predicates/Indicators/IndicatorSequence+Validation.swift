@@ -63,7 +63,7 @@ public extension IndicatorSequence {
         guard joined.count <= Limits.joinedFields else {
             return "The joins read at most \(Limits.joinedFields) fields of earlier steps, not \(joined.count)."
         }
-        if let problem = stepsProblem ?? by.lazy.compactMap(Self.keyPathProblem).first { return problem }
+        if let problem = stepsProblem ?? by.lazy.compactMap(Indicator.keyPathProblem).first { return problem }
         if order == .unordered, by.isEmpty {
             return "An unordered sequence needs by: the key paths every step's event shares."
         }
@@ -96,7 +96,7 @@ public extension IndicatorSequence {
                 guard earlier.contains(join.step) else {
                     return "The step \(step.name) joins \(join.step), which isn't a step before it."
                 }
-                if let problem = Self.keyPathProblem(join.field) ?? Self.keyPathProblem(join.stepField) {
+                if let problem = Indicator.keyPathProblem(join.field) ?? Indicator.keyPathProblem(join.stepField) {
                     return "The step \(step.name)'s join: \(problem)"
                 }
             }
@@ -106,18 +106,5 @@ public extension IndicatorSequence {
             earlier.insert(step.name)
         }
         return nil
-    }
-
-    /// Why a key path can't be compared, or `nil` when it can.
-    ///
-    /// - Parameter path: A record's key path, as `by` or a join names one.
-    /// - Returns: The reason, such as a key the telemetry schema doesn't have.
-    private static func keyPathProblem(_ path: String) -> String? {
-        do {
-            _ = try IndicatorField.record(path)
-            return nil
-        } catch {
-            return error.description
-        }
     }
 }

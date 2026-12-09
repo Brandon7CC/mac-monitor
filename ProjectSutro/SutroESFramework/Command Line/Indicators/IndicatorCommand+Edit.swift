@@ -38,11 +38,12 @@ extension IndicatorCommand {
             guard let target = try lookup.unique([edit.reference]).first else { throw lookup.unknown(edit.reference) }
             let edited: Indicator
             switch edit.change {
-            case .values(let values): edited = IndicatorEdit.applying(values, to: target)
+            case .values(let values): edited = try IndicatorEdit.applying(values, to: target)
             case .restore: edited = try Self.restored(target, shipped: reply.shipped)
             case .file: edited = try Self.applying(file?.entry ?? [:], to: target, from: file?.name ?? "")
             }
             let fields = target.changedFields(to: edited), shipped = reply.shipped
+            try Self.checkRuns([edited], by: reply)
             try Self.check(edited, fields: fields, among: reply.indicators)
             guard !fields.isEmpty else {
                 let already = edit.change == .restore ? "is already Mac Monitor's own" : "already has that"
@@ -90,13 +91,17 @@ extension IndicatorCommand {
     /// it's on and its view switches included, is left out. The entry's values are read by the real decoder, so
     /// their types and limits are checked, and its tactic and severity more strictly than it reads them.
     ///
+    /// An entry with a `kind` replaces the whole rule with the one it names, its `sequence` or `threshold` with it. A
+    /// `predicate` without one replaces the predicate alone, as `--predicate` does: a threshold keeps its count,
+    /// window, keys and `suppress`, and a sequence, whose steps each have their own, is refused.
+    ///
     /// - Parameters:
     ///   - entry: The file's indicator, as its JSON object.
     ///   - target: The indicator to edit.
     ///   - name: How messages name the file.
     /// - Returns: The indicator, edited.
-    /// - Throws: ``CommandLineFailure`` (65) for another identity, another kind of rule, an unknown tactic or
-    ///   severity, or a value that can't be read.
+    /// - Throws: ``CommandLineFailure`` (65) for another identity, an unknown tactic or severity, a `sequence` or
+    ///   `threshold` without its `kind`, a predicate alone for a sequence, or a value that can't be read.
     static func applying(_ entry: [String: Any], to target: Indicator, from name: String) throws -> Indicator {
         if let id = entry["id"], (id as? String).flatMap(UUID.init(uuidString:)) != target.id {
             throw CommandLineFailure(.dataError, """
@@ -110,27 +115,40 @@ extension IndicatorCommand {
         if let severity = entry["severity"], (severity as? String).flatMap(IndicatorSeverity.init) == nil {
             throw unusable(name, "Its severity must be low, medium or high, not '\(severity)'.")
         }
-        /// A sequence's rule is its `sequence`, where a rule on one event's is its `predicate`.
-        let present = Indicator.EditableField.allCases.filter { field in
-            entry[field.rawValue] != nil || (field == .predicate && entry["sequence"] != nil)
+        let hasKind = entry["kind"] != nil
+        if !hasKind, let rule = ["sequence", "threshold"].first(where: { entry[$0] != nil }) {
+            throw unusable(name, #"Its \#(rule) needs "kind": "\#(rule)" beside it."#)
         }
+        let predicateAlone = !hasKind && entry["predicate"] != nil
+        if predicateAlone, target.sequence != nil {
+            throw unusable(name, """
+                \(TerminalSafeText.quoted(target.name)) is a sequence, and each of its steps has its own predicate. \
+                Change them with its "kind" and "sequence" in place of "predicate".
+                """)
+        }
+        let present = Indicator.EditableField.allCases.filter { field in
+            entry[field.rawValue] != nil || (field == .predicate && hasKind)
+        }
+        let read: Indicator
         do {
             var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(target)) as? [String: Any] ?? [:]
             for key in present.filter({ $0 != .predicate }).map(\.rawValue) { object[key] = entry[key] }
-            /// A rule is `kind` with `sequence`, or a `predicate`: changed together, and only when the entry has one of
-            /// them, so an entry without one keeps the target's rule, a sequence's included.
-            let rule = ["kind", "sequence", "predicate"]
-            if rule.contains(where: { entry[$0] != nil }) {
-                for key in rule { object[key] = entry[key] }
+            /// A rule is `kind` with its `sequence` or `threshold`, or a `predicate`: changed together, and only when
+            /// the entry has one of them, so an entry without one keeps the target's rule, whatever its kind.
+            if present.contains(.predicate) {
+                for key in ["kind", "sequence", "threshold", "predicate"] { object[key] = entry[key] }
             }
             let data = try JSONSerialization.data(withJSONObject: object)
-            let read = try IndicatorExchange.decoded { [try JSONDecoder().decode(Indicator.self, from: data)] }
-            var edited = target
-            edited.take(present, from: read[0])
-            return edited
+            read = try IndicatorExchange.decoded { [try JSONDecoder().decode(Indicator.self, from: data)] }[0]
         } catch {
             throw unusable(name, (error as? IndicatorExchange.ImportError)?.message ?? "\(error)")
         }
+        var edited = target
+        edited.take(present, from: read)
+        if predicateAlone, let predicate = read.predicate, let rule = target.rule.replacingPredicate(with: predicate) {
+            edited.rule = rule
+        }
+        return edited
     }
 
     /// An indicator with every editable field as Mac Monitor ships it.
@@ -177,7 +195,8 @@ extension IndicatorCommand {
         }
     }
 
-    /// What an edit changed, for the answer: each field by name, a tactic, technique and severity from and to.
+    /// What an edit changed, for the answer: each field by name, a tactic, technique and severity from and to, and a
+    /// rule as ``ruleChange(from:to:)`` names it.
     ///
     /// - Parameters:
     ///   - fields: The fields it changed, in order.
@@ -194,9 +213,34 @@ extension IndicatorCommand {
             case .severity: return fromTo(field) { $0.severity.rawValue }
             case .tactic: return fromTo(field) { $0.tactic?.name }
             case .technique: return fromTo(field) { $0.technique }
+            case .predicate: return ruleChange(from: target, to: edited)
             default: return field.rawValue
             }
         }.joined(separator: ", ")
+    }
+
+    /// How an edit's answer and question name a change to the rule: a rule on one event's as its predicate, another
+    /// kind from and to, a threshold's count, window, keys and suppression from and to, and its predicate.
+    ///
+    /// - Parameters:
+    ///   - target: The indicator before.
+    ///   - edited: It after.
+    /// - Returns: Such as "predicate", "rule (threshold to one event)" or "threshold “10 matches within 1 minute” to
+    ///   “20 matches within 1 minute”", escaped for a terminal.
+    static func ruleChange(from target: Indicator, to edited: Indicator) -> String {
+        switch (target.rule, edited.rule) {
+        case (.event, .event):
+            return "predicate"
+        case (.sequence, .sequence):
+            return "sequence"
+        case (.threshold(let old), .threshold(let new)):
+            let count = old.summary == new.summary ? nil
+                : "threshold \(TerminalSafeText.quoted(old.summary)) to \(TerminalSafeText.quoted(new.summary))"
+            let predicate = old.predicate == new.predicate ? nil : "predicate"
+            return [count, predicate].compactMap { $0 }.joined(separator: ", ")
+        default:
+            return "rule (\(target.rule.kind.title.lowercased()) to \(edited.rule.kind.title.lowercased()))"
+        }
     }
 
     /// What to say when an edit stops Mac Monitor's updates changing one of its own indicators: it changed a rule

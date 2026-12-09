@@ -205,6 +205,10 @@ public struct IndicatorReply: XPCReply, Equatable {
     /// What the release says, on GitHub, of the pack a check looked at there. Unlike the pack, it isn't signed, so
     /// it's shown as text and nothing more. `nil` for every other reply, and when the release says nothing.
     public var notes: String?
+    /// The release whose indicator engine the Security Extension that answered is (``Indicator/engineVersion``), so
+    /// a caller knows which kinds of rule it runs (``runs(_:)``). Every reply this build makes says its own. `nil`
+    /// from a Security Extension older than 3.4, which doesn't say.
+    public var engine: ReleaseVersion? = Indicator.engineVersion
 
     /// - Parameters:
     ///   - status: How the request went.
@@ -237,7 +241,7 @@ public struct IndicatorReply: XPCReply, Equatable {
 extension IndicatorReply {
     /// Everything but the version and status may be missing, an unknown status reads as ``Status/unsupported``, an
     /// unknown access as none, a missing `readOnly` as `false`, and an indicator or problem that doesn't read is left
-    /// out, so a newer Security Extension's reply still reads. A pack status that doesn't read is none.
+    /// out, so a newer Security Extension's reply still reads. A pack status or an engine that doesn't read is none.
     ///
     /// - Parameter decoder: The decoder.
     /// - Throws: A `DecodingError` for a missing version or status.
@@ -258,6 +262,7 @@ extension IndicatorReply {
         pack = try? container.decodeIfPresent(IndicatorPackStatus.self, forKey: .pack)
         baseline = (try? container.decodeIfPresent([Lossy<Indicator>].self, forKey: .baseline))?.compactMap(\.value)
         notes = try? container.decodeIfPresent(String.self, forKey: .notes)
+        engine = try? container.decodeIfPresent(ReleaseVersion.self, forKey: .engine)
     }
 }
 
@@ -267,6 +272,17 @@ extension IndicatorReply {
     /// than 3.2 and sent none.
     public var shipped: [UUID: Indicator] {
         baseline.map(Indicator.byID) ?? CompiledIndicators.shippedDefaults
+    }
+
+    /// Does the Security Extension that answered run a kind of rule? One older than 3.4 says no ``engine``: it runs a
+    /// sequence when it sends its shipped indicators (``baseline``), as 3.2 and 3.3 do, and never a threshold. One
+    /// that can't run a rule's kind refuses it as a kind that needs a newer Mac Monitor, which reads as if the caller
+    /// were the old one.
+    ///
+    /// - Parameter kind: The kind of rule.
+    /// - Returns: Whether it runs rules of that kind.
+    public func runs(_ kind: Indicator.Rule.Kind) -> Bool {
+        (engine ?? ReleaseVersion(3, baseline == nil ? 1 : 2, 0)) >= kind.since
     }
 }
 

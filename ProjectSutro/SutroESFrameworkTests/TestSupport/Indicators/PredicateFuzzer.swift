@@ -130,7 +130,7 @@ extension PredicateFuzzer {
     /// an array, an object, a launched-by parent's and the fields Mac Monitor writes as it stores an event.
     static let recordPaths = ["process.pid", "process.ppid", "process.euid", "process.audit_token.euid",
                               "process.audit_token.ruid", "event.exec.target.pid", "event.exec.target.ppid",
-                              "event.exec.target.audit_token.pid", "process.cdhash", "event.exec.target.cdhash",
+                              "event.exec.target.audit_token.ruid", "process.cdhash", "event.exec.target.cdhash",
                               "process.euid_human", "event.exec.target.euid_human", "process.is_es_client",
                               "event.exec.launched_by_parent.pid", "event.exec.args", "process.executable",
                               "seq_num", "telemetry_version", "event.gatekeeper_user_override.sha256",

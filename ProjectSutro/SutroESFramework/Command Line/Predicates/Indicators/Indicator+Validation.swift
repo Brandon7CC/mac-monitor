@@ -47,6 +47,20 @@ public extension Indicator {
         technique.range(of: Limits.technique, options: .regularExpression) != nil
     }
 
+    /// Why a key path a rule shares between events can't be compared, or `nil` when it can: a sequence's `by` or a
+    /// join's, or a threshold's `by`.
+    ///
+    /// - Parameter path: A record's key path.
+    /// - Returns: The reason, such as a key the telemetry schema doesn't have.
+    internal static func keyPathProblem(_ path: String) -> String? {
+        do {
+            _ = try IndicatorField.record(path)
+            return nil
+        } catch {
+            return error.description
+        }
+    }
+
     /// Why the Security Extension can't run its rule, or `nil` when it can (``IndicatorCompiler``). It's set whenever
     /// ``problem`` is, and also for a predicate Mac Monitor can match on a record but the Security Extension can't on
     /// an event, such as one that names no event type.
@@ -55,6 +69,7 @@ public extension Indicator {
         switch rule {
         case .event(let predicate): return IndicatorCompiler.problem(with: predicate)?.description
         case .sequence(let sequence): return sequence.sensorProblem
+        case .threshold(let threshold): return threshold.sensorProblem
         }
     }
 }

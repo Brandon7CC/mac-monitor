@@ -14,7 +14,9 @@ import SutroESFramework
 /// An indicator's predicate in the Indicators popover: a Predicate disclosure, closed to start, that shows it laid out
 /// a condition a line (``PredicateLayout``), colored and selectable, and beside it Copy, which puts it on the
 /// pasteboard exactly as stored, on one line, and tells VoiceOver it did. A sequence's is a Sequence disclosure with
-/// each step's predicate under its name, and Copy puts the whole sequence on the pasteboard, a step a line.
+/// each step's predicate under its name, and Copy puts the whole sequence on the pasteboard, a step a line. A
+/// threshold's is a Threshold disclosure with its count, window and keys above its predicate, and Copy puts both on
+/// the pasteboard, a line each (``Indicator/Rule/text``).
 ///
 /// The lines the event passed are marked (``PredicateLayout/passedLines(by:eventType:isWholeRule:)``), when its hit
 /// says why it matched.
@@ -38,10 +40,14 @@ struct IndicatorPredicateSection: View {
             HStack(spacing: 8) {
                 disclosure
                 Spacer(minLength: 0)
-                copyButton(layouts.count == 1 ? layouts[0].layout.oneLine : indicator.rule.text)
+                copyButton(indicator.rule.kind == .event ? layouts[0].layout.oneLine : indicator.rule.text)
             }
             if isOpen {
                 VStack(alignment: .leading, spacing: 6) {
+                    if let threshold = indicator.threshold {
+                        Text(threshold.summary).font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.secondary).textSelection(.enabled)
+                    }
                     ForEach(layouts.indices, id: \.self) { index in
                         if let step = layouts[index].step {
                             Text(step).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
@@ -64,10 +70,11 @@ struct IndicatorPredicateSection: View {
 
     /// - Parameter layout: A laid-out predicate of the indicator's.
     /// - Returns: The lines the event passed, or none when its hit doesn't say why it matched. A sequence's step may
-    ///   be one another event passed, so only what the hit lists marks its lines.
+    ///   be one another event passed, so only what the hit lists marks its lines. A threshold tags an event that
+    ///   matched its whole predicate.
     private func passed(_ layout: PredicateLayout) -> IndexSet {
         match.map {
-            layout.passedLines(by: $0.fields, eventType: $0.eventType, isWholeRule: indicator.sequence == nil)
+            layout.passedLines(by: $0.fields, eventType: $0.eventType, isWholeRule: indicator.rule.kind != .sequence)
         } ?? []
     }
 
@@ -91,10 +98,10 @@ struct IndicatorPredicateSection: View {
         .accessibilityHint(isOpen ? "Hides the \(noun)" : "Shows the \(noun)")
     }
 
-    /// The disclosure's title: Predicate, or Sequence for a sequence.
-    private var title: String { indicator.sequence == nil ? "Predicate" : "Sequence" }
+    /// The disclosure's title: Predicate, or Sequence or Threshold for those kinds of rule.
+    private var title: String { indicator.rule.kind == .event ? "Predicate" : indicator.rule.kind.title }
 
-    /// What the disclosure shows, in a sentence: the predicate, or the sequence.
+    /// What the disclosure shows, in a sentence: the predicate, the sequence or the threshold.
     private var noun: String { title.lowercased() }
 
     /// - Parameter text: The rule, as Copy puts it on the pasteboard.
@@ -121,9 +128,17 @@ struct IndicatorPredicateSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(indicator.sequence == nil ? "Copies the predicate exactly as stored, on one line"
-              : "Copies the sequence, a step a line")
+        .help(copyHelp)
         .accessibilityLabel("Copy the \(indicator.name) \(noun)")
+    }
+
+    /// What Copy puts on the pasteboard, for its help.
+    private var copyHelp: String {
+        switch indicator.rule.kind {
+        case .event: "Copies the predicate exactly as stored, on one line"
+        case .sequence: "Copies the sequence, a step a line"
+        case .threshold: "Copies the threshold's count, window and keys, then its predicate on the next line"
+        }
     }
 
     /// Put text on the pasteboard and have VoiceOver say so.

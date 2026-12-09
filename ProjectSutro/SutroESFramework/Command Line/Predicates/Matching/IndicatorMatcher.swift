@@ -30,8 +30,8 @@ public final class IndicatorMatcher {
     public var order: [Indicator] { indicators.map(\.indicator) }
 
     /// - Parameter indicators: The indicators, in the order their cards show. Those off, or whose predicate can't be
-    ///   used, are left out, and so are sequences: only the Security Extension, which sees events in order, matches
-    ///   one, and an event's record lists its verdict.
+    ///   used, are left out, and so are sequences and thresholds: only the Security Extension, which sees events in
+    ///   order, matches one, and an event's record lists its verdict.
     public init(_ indicators: [Indicator]) {
         self.indicators = indicators.filter(\.isEnabled).compactMap { indicator in
             guard let source = indicator.eventPredicate,

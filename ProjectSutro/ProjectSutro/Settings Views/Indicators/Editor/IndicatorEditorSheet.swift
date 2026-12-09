@@ -12,8 +12,9 @@ import SutroESFramework
 // MARK: - Editing
 /// An indicator to add or change: its name, what it means, its symbol and color, how it marks the tables, its severity,
 /// its ATT&CK tactic and technique, and its predicate, written as the predicate editor writes one, with what it finds
-/// among the events the main window shows, and why the Security Extension can't run it, as it's typed. All but how it
-/// marks the tables is the Mac's, and can't be changed while the Mac's indicators can't.
+/// among the events the main window shows, and why the Security Extension can't run it, as it's typed. A sequence's
+/// or threshold's rule shows as it is, to read. All but how it marks the tables is the Mac's, and can't be changed
+/// while the Mac's indicators can't.
 struct IndicatorEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var indicator: Indicator
@@ -125,14 +126,17 @@ struct IndicatorEditorSheet: View {
                 }
                 .disabled(!canChange)
                 Section {
-                    if let sequence = indicator.sequence {
-                        SequenceStepsView(sequence: sequence)
-                    } else {
+                    switch indicator.rule {
+                    case .event:
                         PredicateTextView(text: predicate, editor: editor, audience: .indicator)
                             .frame(height: 140)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
                             .allowsHitTesting(canChange)
+                    case .sequence(let sequence):
+                        SequenceStepsView(sequence: sequence)
+                    case .threshold(let threshold):
+                        ThresholdRuleView(threshold: threshold)
                     }
                     if let problem {
                         Label(problem, systemImage: "exclamationmark.triangle.fill").font(.caption)
@@ -143,20 +147,16 @@ struct IndicatorEditorSheet: View {
                         Label("\(lead): \(sensorProblem)", systemImage: "exclamationmark.triangle.fill")
                             .font(.caption).foregroundStyle(blocks ? .red : .orange).textSelection(.enabled)
                     }
-                    if indicator.sequence == nil {
+                    if indicator.rule.kind == .event {
                         Button("Choose Representative Event…") {
                             if RepresentativeEvent.anyRecorded { choosesEvent = true } else { hasNoEvents = true }
                         }
                         .disabled(!canChange)
                     }
                 } header: {
-                    Text(indicator.sequence == nil ? "Predicate" : "Sequence")
+                    Text(indicator.rule.kind == .event ? "Predicate" : indicator.rule.kind.title)
                 } footer: {
-                    Text(indicator.sequence == nil
-                         ? "Matched on each event's record, one event at a time. Tab completes a key."
-                         : "Written in the indicators repository. The Security Extension tags only the event that "
-                            + "completes the sequence.")
-                        .foregroundStyle(.secondary)
+                    Text(ruleFooter).foregroundStyle(.secondary)
                 }
                 if let predicate = indicator.predicate {
                     Section("Preview") {
@@ -193,7 +193,7 @@ struct IndicatorEditorSheet: View {
         .frame(minHeight: 520, idealHeight: 760, maxHeight: 860)
         .sheet(isPresented: $choosesEvent) {
             let written = !(indicator.predicate ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            RepresentativeEventSheet(replacesPredicate: written) { indicator.rule = .event($0) }
+            RepresentativeEventSheet(replacesPredicate: written) { predicate.wrappedValue = $0 }
         }
         .alert("No events are recorded", isPresented: $hasNoEvents) {
             Button("OK") {}
@@ -202,9 +202,27 @@ struct IndicatorEditorSheet: View {
         }
     }
 
-    /// The predicate of a rule on one event, as the editor writes it. Writing makes the rule that predicate.
+    /// The predicate of a rule on one event, as the editor writes it. Writing makes the rule that predicate, and
+    /// leaves a sequence or a threshold as it is, so neither ever turns into a rule on one event.
     private var predicate: Binding<String> {
-        Binding { indicator.predicate ?? "" } set: { indicator.rule = .event($0) }
+        Binding { indicator.predicate ?? "" } set: { text in
+            guard indicator.rule.kind == .event else { return }
+            indicator.rule = .event(text)
+        }
+    }
+
+    /// What the rule's section says under it, for its kind.
+    private var ruleFooter: String {
+        switch indicator.rule.kind {
+        case .event:
+            "Matched on each event's record, one event at a time. Tab completes a key."
+        case .sequence:
+            "Written in the indicators repository. The Security Extension tags only the event that completes the "
+                + "sequence."
+        case .threshold:
+            "Written in the indicators repository. The Security Extension tags only the event whose match reaches "
+                + "the count, not the matches before it."
+        }
     }
 
     /// - Parameter each: A table mark, its name and its title (``Indicator/TableMarks/each``).

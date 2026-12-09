@@ -10,9 +10,9 @@ import XCTest
 
 
 // MARK: - Kinds of rule
-/// Pins the guard on an indicator's `kind`: this build reads rules on one event, with or without the key, and
-/// sequences, and never reads a later build's kind of rule as either. Saved, such a rule is kept as it was and written
-/// back. In a shared file, it isn't imported.
+/// Pins the guard on an indicator's `kind`: this build reads rules on one event, with or without the key, sequences
+/// and thresholds, and never reads a later build's kind of rule as any of them. Saved, such a rule is kept as it was
+/// and written back. In a shared file, it isn't imported.
 final class IndicatorKindTests: XCTestCase {
     /// An indicator without a kind is a rule on one event, and so is one whose kind says so.
     func testEventKindDecodes() throws {
@@ -23,10 +23,16 @@ final class IndicatorKindTests: XCTestCase {
         }
     }
 
-    /// Any other kind doesn't decode, and says why, and nor does a kind that isn't a string, or a sequence without
-    /// its sequence.
+    /// The kinds this build runs, each with the title the editor gives it.
+    func testKnownKinds() {
+        XCTAssertEqual(Indicator.Rule.Kind.allCases.map(\.rawValue), ["event", "sequence", "threshold"])
+        XCTAssertEqual(Indicator.Rule.Kind.allCases.map(\.title), ["One event", "Sequence", "Threshold"])
+    }
+
+    /// Any other kind doesn't decode, and says why, and nor does a kind that isn't a string, or a sequence or a
+    /// threshold without its own key, though it has a predicate.
     func testOtherKindsDontDecode() {
-        for kind in [#""chain""#, #""EVENT""#, "3", #""sequence""#] {
+        for kind in [#""chain""#, #""EVENT""#, #""Threshold""#, "3", #""sequence""#, #""threshold""#] {
             let json = #"{"name": "Mine", "predicate": "TRUEPREDICATE", "kind": \#(kind)}"#
             XCTAssertThrowsError(try JSONDecoder().decode(Indicator.self, from: Data(json.utf8)), kind)
         }

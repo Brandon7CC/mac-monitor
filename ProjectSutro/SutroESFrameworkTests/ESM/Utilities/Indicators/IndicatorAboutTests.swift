@@ -55,7 +55,7 @@ final class IndicatorAboutTests: XCTestCase {
     }
 
     /// One added on this Mac says so, with no revision or state, and lists every event type its rule names. A
-    /// sequence lists its steps' types, and a rule that names none says so.
+    /// sequence lists its steps' types, a threshold its predicate's, and a rule that names none says so.
     func testAnIndicatorAddedHereAndItsEventTypes() {
         let own = ownIndicator("Mine", "(event.close != nil AND event.close.modified == YES) OR event.rename != nil")
         let about = IndicatorAbout(own, baseline: Indicator.defaults, pack: nil)
@@ -67,6 +67,11 @@ final class IndicatorAboutTests: XCTestCase {
                      IndicatorSequence.Step(name: "opened", predicate: "event.open != nil")]
         let sequence = sequenceIndicator(IndicatorSequence(order: .ordered, within: 5, steps: steps))
         XCTAssertEqual(values(IndicatorAbout(sequence, baseline: [], pack: nil))["Runs on"], "exec, open")
+        let threshold = IndicatorThreshold(predicate: "event.open != nil OR event.close != nil", matches: 10,
+                                           within: 60)
+        let counted = Indicator(name: "Opens", description: "", symbol: "star", color: .red,
+                                rule: .threshold(threshold))
+        XCTAssertEqual(values(IndicatorAbout(counted, baseline: [], pack: nil))["Runs on"], "close, open")
         let untyped = ownIndicator("Untyped", #"process.executable.name == "curl""#)
         XCTAssertEqual(values(IndicatorAbout(untyped, baseline: [], pack: nil))["Runs on"], "No event type")
     }

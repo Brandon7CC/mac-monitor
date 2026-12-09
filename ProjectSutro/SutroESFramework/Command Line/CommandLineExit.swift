@@ -212,6 +212,17 @@ public struct CommandLineFailure: Error, Equatable, CustomStringConvertible {
         The Security Extension is older than macmonitor. Open Mac Monitor to finish updating its Security Extension.
         """)
     
+    /// The Security Extension is too old to run a kind of rule (``IndicatorReply/runs(_:)``), so the indicators that
+    /// have one aren't sent: it would refuse them as if `macmonitor` were the old one.
+    ///
+    /// - Parameter kind: The kind it can't run.
+    /// - Returns: The failure: exit 69.
+    public static func olderSecurityExtension(running kind: Indicator.Rule.Kind) -> CommandLineFailure {
+        CommandLineFailure(.unavailable, """
+            The Security Extension is older than \(kind.since.major).\(kind.since.minor). Open Mac Monitor to update it.
+            """)
+    }
+
     /// The Security Extension didn't answer an indicator request: one older than 3.1 has no indicators, and cuts the
     /// connection off at the request.
     public static let indicatorsUnanswered = CommandLineFailure(.unavailable, """

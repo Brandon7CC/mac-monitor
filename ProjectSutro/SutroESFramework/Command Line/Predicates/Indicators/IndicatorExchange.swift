@@ -17,8 +17,8 @@ import Foundation
 /// ```
 ///
 /// A bare array of indicators, or one indicator alone, imports too. Version 2 is what an indicator pack's payload is
-/// (``IndicatorPack``): it adds sequences, each indicator's `revision` and `minEngine`, and the pack's own `pack`
-/// header, which importing ignores.
+/// (``IndicatorPack``): it adds sequences and thresholds, each indicator's `revision` and `minEngine`, and the pack's
+/// own `pack` header, which importing ignores.
 public enum IndicatorExchange {
     /// What the file says it is.
     public static let format = "com.swiftlydetecting.indicators"
@@ -26,13 +26,14 @@ public enum IndicatorExchange {
     /// than this build knows.
     public static let version = 2
 
-    /// The version a file of some indicators is written as: 1, which Mac Monitor 3.1 reads too, unless one is a
-    /// sequence or names the oldest Mac Monitor that can run it, which 3.1 would run without knowing.
+    /// The version a file of some indicators is written as: 1, which Mac Monitor 3.1 reads too, unless one's rule
+    /// isn't on one event, such as a sequence or a threshold, or one names the oldest Mac Monitor that can run it,
+    /// which 3.1 would run without knowing.
     ///
     /// - Parameter indicators: The file's indicators.
     /// - Returns: 1 or 2.
     public static func version(of indicators: [Indicator]) -> Int {
-        indicators.contains { $0.sequence != nil || $0.minEngine != nil } ? 2 : 1
+        indicators.contains { $0.rule.kind != .event || $0.minEngine != nil } ? 2 : 1
     }
 
     /// Why a file can't be imported.

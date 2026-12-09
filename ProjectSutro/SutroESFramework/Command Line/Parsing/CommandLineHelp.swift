@@ -241,6 +241,12 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 SEVERITY is low, medium or high: how closely a match is worth looking at. It doesn't change \
                 what matches.
 
+                An indicator's rule is a predicate on one event, a sequence of events that each match a step's \
+                predicate, or a threshold: a number of events that match one predicate within a window, which tags \
+                the event that reaches the count. --predicate replaces a threshold's predicate and keeps its count, \
+                window and keys, and is refused for a sequence. --file changes either whole, as its kind with its \
+                sequence or threshold key, and its predicate alone, without a kind, as --predicate does.
+
                 The set lives in the Security Extension, which matches it against every event it captures for Mac \
                 Monitor and for every stream, --no-mutes included, and lists the matches in each record's \
                 indicators key. A change applies at once, to every user and every stream already running, and \

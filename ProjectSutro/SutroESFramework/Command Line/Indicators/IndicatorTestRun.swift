@@ -19,7 +19,8 @@ import Foundation
 ///   also fails when any record leaves its indicator undetermined.
 /// - Each benign corpus capture replays against every indicator the cases test, and fails for one that hits it more
 ///   often than an override allows, or that it leaves undetermined.
-/// - A sequence runs as the Security Extension runs it, and a case's `records` name the lines that complete a chain.
+/// - A sequence or a threshold runs as the Security Extension runs it, and a case's `records` name the lines it
+///   tags: those that complete a chain, or whose match reaches the count.
 ///
 /// It exits 0 when everything passes, 65 when a case or capture fails or an indicator doesn't compile, and 66 when a
 /// file can't be read.
@@ -143,8 +144,8 @@ public struct IndicatorTestRun {
         return report
     }
 
-    /// Each indicator this build can run that the Security Extension can't, and why: a rule on one event, or a
-    /// sequence, the set didn't compile.
+    /// Each indicator this build can run that the Security Extension can't, and why: a rule on one event, a
+    /// sequence or a threshold the set didn't compile.
     ///
     /// - Parameter compiled: The pack's indicators, compiled.
     /// - Returns: Each, in the pack's order.

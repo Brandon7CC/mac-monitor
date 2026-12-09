@@ -53,8 +53,9 @@ final class IndicatorRequestTests: XCTestCase {
     /// status reads as unsupported, an unknown access as none, and an indicator or problem that doesn't read is left
     /// out, the rest kept.
     func testRepliesReadForward() throws {
-        XCTAssertEqual(IndicatorReply.decode(Data(#"{"version": 1, "status": "ok"}"#.utf8)),
-                       IndicatorReply(status: .ok, indicators: []))
+        var bare = IndicatorReply(status: .ok, indicators: [])
+        bare.engine = nil
+        XCTAssertEqual(IndicatorReply.decode(Data(#"{"version": 1, "status": "ok"}"#.utf8)), bare)
         XCTAssertNil(IndicatorReply.decode(Data(#"{"status": "ok"}"#.utf8)))
         let newer = Data("""
             {"version": 2, "status": "renamed", "access": "guest", "extra": 1,
@@ -89,6 +90,23 @@ final class IndicatorRequestTests: XCTestCase {
             try IndicatorRequest.decode(Data(#"{"version": 1, "operation": "setPackMode", "mode": "nightly"}"#.utf8))
         }
         XCTAssertEqual(unknown, .unsupported("This Security Extension doesn't know the mode “nightly”."))
+    }
+
+    /// Every reply says this build's engine, and a caller reads which kinds of rule the Security Extension runs from
+    /// it. One that doesn't say is older than 3.4: 3.2 or 3.3 when it sends its shipped indicators, which run
+    /// sequences but no thresholds, and 3.1 when it doesn't, which runs neither. An engine that doesn't read is none.
+    func testTheEngineSaysWhichKindsRun() throws {
+        let reply = IndicatorReply(status: .ok, indicators: [], baseline: [])
+        XCTAssertEqual(try XCTUnwrap(IndicatorReply.decode(reply.encoded())).engine, Indicator.engineVersion)
+        XCTAssertTrue(String(decoding: reply.encoded(), as: UTF8.self).contains(#""engine":"3.4.0""#))
+        XCTAssertEqual(Indicator.Rule.Kind.allCases.filter(reply.runs), Indicator.Rule.Kind.allCases)
+        let older = [(#""baseline": []"#, [Indicator.Rule.Kind.event, .sequence]), (#""extra": 1"#, [.event]),
+                     (#""baseline": [], "engine": 3.4"#, [.event, .sequence]),
+                     (#""engine": "3.5.0""#, Indicator.Rule.Kind.allCases)]
+        for (fields, kinds) in older {
+            let read = try XCTUnwrap(IndicatorReply.decode(Data(#"{"version": 1, "status": "ok", \#(fields)}"#.utf8)))
+            XCTAssertEqual(Indicator.Rule.Kind.allCases.filter(read.runs), kinds, fields)
+        }
     }
 
     /// A newer version, an unknown operation or an unknown field is unsupported, not invalid. Missing indicators,

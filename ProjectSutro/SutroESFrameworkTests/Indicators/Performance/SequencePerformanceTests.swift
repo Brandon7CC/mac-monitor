@@ -13,7 +13,7 @@ import EndpointSecurity
 // MARK: - Sequences
 /// Times what sequences cost an event (``SequenceTable``) whose steps match: each event of a chain that opens and
 /// completes, ordered and unordered, with a later step on another lane handed over first, and of a table past its cap,
-/// dropping its oldest chain for each new one.
+/// dropping its oldest chain for each new one. A threshold's matches are timed the same way.
 /// `IndicatorPerformanceTests` times the shipped rules with sequences beside them, on events that match no step.
 ///
 /// | Benchmark | Budget |
@@ -21,11 +21,16 @@ import EndpointSecurity
 /// | `indicators.sequence.ordered` | ≤ 2 µs: half the events open a chain, half complete one |
 /// | `indicators.sequence.crosslane` | ≤ 3 µs: an exec opens a chain, its process's write completes it |
 /// | `indicators.sequence.early` | ≤ 3 µs: as crosslane, the writes handed over first and kept as early steps |
-///
-/// The crosslane and early benchmarks' sequence runs on two lanes, an exec then the new process's write, so an exec's
-/// record is read for its key: steps all on one lane, as the download's are, keep no early steps.
 /// | `indicators.sequence.unordered` | ≤ 2 µs: a chain opens, grows, and completes on its third event |
 /// | `indicators.sequence.evicting` | ≤ 3 µs: every event opens a chain, and the table drops its oldest |
+/// | `indicators.threshold.hot` | ≤ 2 µs: one key for the Mac, every event a match, each hundredth tagged |
+/// | `indicators.threshold.keys` | ≤ 2 µs: a key for each pid, each event a new one past the cap, dropping the oldest |
+/// | `indicators.threshold.suppressed` | ≤ 2 µs: one key for the Mac, its tenth tagged, the rest dropped while quiet |
+///
+/// The crosslane and early benchmarks' sequence runs on two lanes, an exec then the new process's write, joined by
+/// the exec target's pid: steps all on one lane, as the download's are, keep no early steps. The threshold benchmarks
+/// count the download's write, a millisecond apart, within a minute's window. Keys and joins on an audit token's
+/// `pid` and `pidversion` read direct fields (``IndicatorField``), not the event's record.
 final class SequencePerformanceTests: PerformanceTestCase {
     /// Events per sample.
     private static let events = 10_000
@@ -125,6 +130,51 @@ final class SequencePerformanceTests: PerformanceTestCase {
         }
         try time("indicators.sequence.evicting", compiled, messages, completing: 0)
         XCTAssertEqual(compiled.openChains, Self.events / 10)
+    }
+
+    /// A threshold on written files: a count of them within a minute.
+    ///
+    /// - Parameters:
+    ///   - matches: The count.
+    ///   - by: The keys it counts by.
+    ///   - suppress: How many seconds a key stays quiet once it tags, or `nil` to count again at once.
+    /// - Returns: Its indicator.
+    static func writes(_ matches: Int, by: [String] = [], suppress: Int? = nil) -> Indicator {
+        Indicator(name: "Writes", description: "", symbol: "star", color: .blue,
+                  rule: .threshold(IndicatorThreshold(predicate: SequenceEngineTests.written.predicate,
+                                                      matches: matches, within: 60, by: by, suppress: suppress)))
+    }
+
+    /// - Parameter distinct: Give each write a pid of its own.
+    /// - Returns: The download's write, a millisecond apart.
+    /// - Throws: The error reading it.
+    private func writes(distinct: Bool) throws -> [Message] {
+        let write = try recordedEvents(SequenceEngineTests.download)[0]
+        return (0..<Self.events).map { index in
+            var message = moved(write, by: Double(index) / 1_000)
+            if distinct { message.process.audit_token?.pid = Int32(index) }
+            return message
+        }
+    }
+
+    /// One key for the Mac, every event a match: each hundredth reaches the count, and the key starts over.
+    func testThresholdHot() throws {
+        try time("indicators.threshold.hot", CompiledIndicators([Self.writes(100)]), try writes(distinct: false),
+                 completing: Self.events / 100)
+    }
+
+    /// A key for each pid, every event a new one past the table's cap, so each drops the oldest key.
+    func testThresholdKeys() throws {
+        let compiled = CompiledIndicators([Self.writes(10, by: ["process.audit_token.pid"])])
+        compiled.sequences[0].table.limit(to: Self.events / 10)
+        try time("indicators.threshold.keys", compiled, try writes(distinct: true), completing: 0)
+        XCTAssertEqual(compiled.openChains, Self.events / 10)
+    }
+
+    /// One key for the Mac, quiet for an hour once it tags: the tenth is tagged, and every event after it is dropped.
+    func testThresholdSuppressed() throws {
+        try time("indicators.threshold.suppressed", CompiledIndicators([Self.writes(10, suppress: 3_600)]),
+                 try writes(distinct: false), completing: 1)
     }
 
     /// Time a set on events, each sample from no open chains, and check how many chains they complete.

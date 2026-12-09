@@ -655,7 +655,11 @@
 		3D2D00000000000000000015 /* ReleaseVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000014 /* ReleaseVersion.swift */; };
 		3D2D00000000000000000017 /* IndicatorSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000016 /* IndicatorSequence.swift */; };
 		3D2D00000000000000000019 /* IndicatorSequence+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */; };
+		7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000001 /* IndicatorThreshold.swift */; };
+		7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */; };
+		7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000005 /* Indicator+Coding.swift */; };
 		3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001A /* SequenceStepsView.swift */; };
+		7A4E00000000000000000008 /* ThresholdRuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000007 /* ThresholdRuleView.swift */; };
 		3D2D0000000000000000001D /* IndicatorPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001C /* IndicatorPack.swift */; };
 		3D2D0000000000000000001F /* IndicatorTestPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001E /* IndicatorTestPlan.swift */; };
 		3D2D00000000000000000021 /* IndicatorReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000020 /* IndicatorReplay.swift */; };
@@ -689,6 +693,7 @@
 		3D2D00000000000000000037 /* SequenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000036 /* SequenceStore.swift */; };
 		3D2D00000000000000000039 /* SessionChains.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000038 /* SessionChains.swift */; };
 		3D2D0000000000000000003B /* SequenceChains+Chain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000003A /* SequenceChains+Chain.swift */; };
+		5E7A0000000000000000A002 /* SequenceChains+Threshold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A0000000000000000A001 /* SequenceChains+Threshold.swift */; };
 		2A8AA12296EB90E9BA3DB867 /* YaraABI.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A5882997FF58751B8D0780 /* YaraABI.swift */; };
 		41AE076A67C32369E7EEB9E5 /* YaraLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD6BD37A2BDE05B73427A061 /* YaraLibrary.swift */; };
 		0ED20E22FD2380A5CFF95A1B /* YaraStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDDC81849AE735DFE6F58DAC /* YaraStream.swift */; };
@@ -1559,7 +1564,11 @@
 		3D2D00000000000000000014 /* ReleaseVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReleaseVersion.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000016 /* IndicatorSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorSequence.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorSequence+Validation.swift"; sourceTree = "<group>"; };
+		7A4E00000000000000000001 /* IndicatorThreshold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold.swift"; sourceTree = "<group>"; };
+		7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold+Validation.swift"; sourceTree = "<group>"; };
+		7A4E00000000000000000005 /* Indicator+Coding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Coding.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001A /* SequenceStepsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceStepsView.swift"; sourceTree = "<group>"; };
+		7A4E00000000000000000007 /* ThresholdRuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThresholdRuleView.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001C /* IndicatorPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorPack.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001E /* IndicatorTestPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorTestPlan.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000020 /* IndicatorReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorReplay.swift"; sourceTree = "<group>"; };
@@ -1593,6 +1602,7 @@
 		3D2D00000000000000000036 /* SequenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceStore.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000038 /* SessionChains.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SessionChains.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000003A /* SequenceChains+Chain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceChains+Chain.swift"; sourceTree = "<group>"; };
+		5E7A0000000000000000A001 /* SequenceChains+Threshold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceChains+Threshold.swift"; sourceTree = "<group>"; };
 		C5A5882997FF58751B8D0780 /* YaraABI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YaraABI.swift; sourceTree = "<group>"; };
 		BD6BD37A2BDE05B73427A061 /* YaraLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YaraLibrary.swift; sourceTree = "<group>"; };
 		EDDC81849AE735DFE6F58DAC /* YaraStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YaraStream.swift; sourceTree = "<group>"; };
@@ -3535,6 +3545,7 @@
 				3D2D00000000000000000034 /* SequenceWindow.swift */,
 				3D2D00000000000000000032 /* SequenceChains.swift */,
 				3D2D0000000000000000003A /* SequenceChains+Chain.swift */,
+				5E7A0000000000000000A001 /* SequenceChains+Threshold.swift */,
 				3D2D00000000000000000038 /* SessionChains.swift */,
 				3D2D00000000000000000036 /* SequenceStore.swift */,
 			);
@@ -4720,6 +4731,7 @@
 				F17E0000000000000000003D /* RepresentativeEventPicker.swift */,
 				F17E0000000000000000003B /* SymbolPicker.swift */,
 				3D2D0000000000000000001A /* SequenceStepsView.swift */,
+				7A4E00000000000000000007 /* ThresholdRuleView.swift */,
 			);
 			path = Editor;
 			sourceTree = "<group>";
@@ -4793,6 +4805,9 @@
 				4D4D000000000000000000B0 /* Indicator+Editing.swift */,
 				3D2D00000000000000000010 /* Indicator+Tactic.swift */,
 				3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */,
+				7A4E00000000000000000001 /* IndicatorThreshold.swift */,
+				7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */,
+				7A4E00000000000000000005 /* Indicator+Coding.swift */,
 				3D2D00000000000000000016 /* IndicatorSequence.swift */,
 				3D2D00000000000000000014 /* ReleaseVersion.swift */,
 				3D2D00000000000000000012 /* Indicator+Rule.swift */,
@@ -5451,6 +5466,9 @@
 				4D4D000000000000000000B1 /* Indicator+Editing.swift in Sources */,
 				3D2D00000000000000000011 /* Indicator+Tactic.swift in Sources */,
 				3D2D00000000000000000019 /* IndicatorSequence+Validation.swift in Sources */,
+				7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */,
+				7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */,
+				7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */,
 				3D2D00000000000000000017 /* IndicatorSequence.swift in Sources */,
 				3D2D00000000000000000015 /* ReleaseVersion.swift in Sources */,
 				3D2D00000000000000000013 /* Indicator+Rule.swift in Sources */,
@@ -5682,6 +5700,7 @@
 				3D2D00000000000000000035 /* SequenceWindow.swift in Sources */,
 				3D2D00000000000000000033 /* SequenceChains.swift in Sources */,
 				3D2D0000000000000000003B /* SequenceChains+Chain.swift in Sources */,
+				5E7A0000000000000000A002 /* SequenceChains+Threshold.swift in Sources */,
 				3D2D00000000000000000039 /* SessionChains.swift in Sources */,
 				3D2D00000000000000000037 /* SequenceStore.swift in Sources */,
 				3D2D0000000000000000002F /* SequenceProgram.swift in Sources */,
@@ -6043,6 +6062,7 @@
 				F17E0000000000000000003E /* RepresentativeEventPicker.swift in Sources */,
 				F17E0000000000000000003C /* SymbolPicker.swift in Sources */,
 				3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */,
+				7A4E00000000000000000008 /* ThresholdRuleView.swift in Sources */,
 				F17E00000000000000000034 /* IndicatorStore.swift in Sources */,
 				4D4D00000000000000000069 /* IndicatorMarks.swift in Sources */,
 				F17E0000000000000000004A /* IndicatorsFile.swift in Sources */,
@@ -6140,7 +6160,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -6161,7 +6181,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_COMPILATION_MODE = singlefile;
@@ -6186,7 +6206,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -6227,7 +6247,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6281,7 +6301,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6462,7 +6482,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6507,7 +6527,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6547,7 +6567,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6587,7 +6607,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6626,7 +6646,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6738,7 +6758,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				SKIP_INSTALL = NO;
@@ -6771,7 +6791,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				SKIP_INSTALL = NO;
@@ -6799,7 +6819,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6822,7 +6842,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -6849,7 +6869,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
