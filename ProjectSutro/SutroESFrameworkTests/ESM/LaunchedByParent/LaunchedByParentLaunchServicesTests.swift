@@ -124,4 +124,11 @@ final class LaunchedByParentLaunchServicesTests: XCTestCase {
         XCTAssertNil(AuditToken(auditTokenData: data + Data([0])))
         XCTAssertNil(AuditToken(auditTokenData: Data()))
     }
+
+    /// A launch notice names its launcher by a pid-type `LSParentASN`: high part 1, and the pid in the low part, as
+    /// Launch Services writes `0x1-0x17365` for pid 95077.
+    func testAPidASNNamesItsLauncher() throws {
+        let asn = try XCTUnwrap(LaunchServicesReader.SPI.asn(95_077), "No _LSASNCreateWithPid")
+        XCTAssertEqual(LaunchServicesReader.pid(ofASN: asn), 95_077)
+    }
 }

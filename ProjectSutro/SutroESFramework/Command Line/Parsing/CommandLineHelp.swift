@@ -34,7 +34,7 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
             return ("Stream Endpoint Security events and network flows until Ctrl-C, or for a time or count.",
                     "sudo macmonitor stream [EVENT...] [--format text|jsonl|pretty] [--no-mutes] [--include-self] "
                         + "[--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] "
-                        + "[--summary FILE] [FILTER...]",
+                        + "[--summary FILE] [--tree PID] [--tree-process NAME|PATH] [--fork-tree] [FILTER...]",
                     """
                 EVENT is a short name (exec), a full name (ES_EVENT_TYPE_NOTIFY_EXEC), or all. With no EVENT, \
                 macmonitor streams the events Mac Monitor records by default. Run 'macmonitor events' to list them. \
@@ -95,6 +95,25 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 either: the closing line says how many there were. A file changed only through a writable mapping \
                 closes unmodified, and mmap events show such mappings. Mac Monitor's own Settings choice doesn't \
                 change a stream's.
+
+                Process tree:
+                  --tree PID                Only events of a running process and the processes it launched, before
+                                            and during the stream.
+                  --tree-process NAME|PATH  Only events of each new launch of a program, and the processes it
+                                            launches. A NAME matches the file name of the executable or script, a
+                                            PATH the whole path. Copies already running when the stream starts don't
+                                            count.
+                  --fork-tree               Follow fork parents only. By default a tree follows Launched by parent:
+                                            the fork parent, the parent launchd adopted a process from, an XPC
+                                            service's responsible process, and the app that asked Launch Services to
+                                            open an app. Apps opened with open(1) are followed.
+
+                --tree and --tree-process can be given more than once, and the stream follows every tree they name. \
+                The filters above still apply. Processes started by launchd jobs (launchctl, login items, \
+                LaunchAgents) are never in a tree. An app opened through Launch Services joins its launcher's tree \
+                when Launch Services reports the launch, a few milliseconds in, so its first events can be missed. A \
+                tree stream reports its losses only in its closing line, and \
+                those by Endpoint Security can include events outside the tree.
 
                 A stream stops at Ctrl-C, or at --for or --count, whichever comes first. Either way it writes every \
                 event captured before it stopped, up to N, and exits 0 unless it was interrupted.

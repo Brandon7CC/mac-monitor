@@ -82,7 +82,7 @@ public enum CommandLineInvocation: Equatable {
 // MARK: - Stream
 /// `macmonitor stream [EVENT...] [--format text|jsonl|pretty] [--json] [--pretty] [--text] [--no-mutes]
 /// [--include-self] [--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [--summary FILE]
-/// [FILTER...]`.
+/// [--tree PID] [--tree-process NAME|PATH] [--fork-tree] [FILTER...]`.
 public struct StreamInvocation: Equatable {
     /// The events, each once, in the order named. None means Mac Monitor's defaults.
     public var events: [es_event_type_t] = []
@@ -108,13 +108,15 @@ public struct StreamInvocation: Equatable {
     /// Which events are written: `--pid`, `--process`, `--signing-id`, `--target`, `--grep`, `--predicate` and
     /// `--indicator`.
     public var filter = StreamFilter()
+    /// The process trees to follow: `--tree`, `--tree-process` and `--fork-tree`. `nil` streams every process.
+    public var tree: StreamTree?
     
     /// The request's options for the Security Extension. The field filters are always sent, even none, so a
     /// Security Extension 3.1.0 or later never reads it as a 3.0.0 request.
     public var options: StreamOptions {
         StreamOptions(events: events.map { eventTypeToString(from: $0) }, appliesSavedMutes: appliesSavedMutes,
                       fieldFilters: fieldFilters.map(\.rawValue).sorted(), scansWrittenFiles: scansWrittenFiles,
-                      recordsURLPaths: recordsURLPaths)
+                      recordsURLPaths: recordsURLPaths, tree: tree)
     }
     
     /// The format to write in.

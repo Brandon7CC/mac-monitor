@@ -47,6 +47,10 @@ public struct CaptureConfiguration {
     public var recordsURLPaths = true
     /// Names the session in the log, such as "Mac Monitor".
     public var label: String
+    /// The process tree a `macmonitor stream --tree` follows. Every lane leaves out the messages of processes outside
+    /// it, before it builds anything. `nil`, the default, follows none, as Mac Monitor's own session does. A session
+    /// with a tree needs the lineage client (``CaptureStartError/lineageRefused``).
+    var tree: ProcessTree?
     
     /// - Parameters:
     ///   - events: The events to subscribe to.
@@ -75,13 +79,16 @@ public enum CaptureStartError: Error, Equatable {
     case clientRefused(EventClass, NewClientResult)
     /// `es_subscribe` failed for a class's client.
     case subscriptionFailed(EventClass)
+    /// A session that follows a process tree has no lineage client, such as when Endpoint Security refused it.
+    case lineageRefused
     
-    /// The `start` reply for Mac Monitor: the refusal, or `.internalSubsystem` for a failed subscription (as before).
+    /// The `start` reply for Mac Monitor: the refusal, or `.internalSubsystem` for a failed subscription (as before)
+    /// or a tree without a lineage client.
     public var clientResult: NewClientResult {
         switch self {
         case .clientRefused(_, let result):
             return result
-        case .subscriptionFailed:
+        case .subscriptionFailed, .lineageRefused:
             return .internalSubsystem
         }
     }

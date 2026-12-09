@@ -192,6 +192,34 @@ final class CommandLineParserTests: XCTestCase {
                        "--summary needs a file to write. Run 'macmonitor help stream'.")
     }
 
+    /// `--tree` and `--tree-process` may be repeated, each value once. A path is resolved when it exists, and
+    /// `--fork-tree` needs one of them. Without them a stream has no tree.
+    func testTreeOptions() throws {
+        let tree = try stream("exec --tree 4121 --tree=4121 --tree 77 --tree-process make --tree-process /tmp "
+                              + "--tree-process /no/such/tool --tree-process=make --tree-process /tmp/no-such-tool")
+        XCTAssertEqual(tree.tree, StreamTree(pids: [4121, 77], programs: ["make", "/private/tmp", "/no/such/tool",
+                                                                       "/private/tmp/no-such-tool"],
+                                             parentage: .launchedByParent))
+        XCTAssertEqual(tree.options.tree, tree.tree)
+        XCTAssertEqual(try stream("--fork-tree --tree-process zsh").tree,
+                       StreamTree(programs: ["zsh"], parentage: .fork))
+        XCTAssertNil(try stream("exec").tree)
+        XCTAssertNil(try stream("exec").options.tree)
+        for value in ["0", "1", "-5", "x", "1.5", "99999999999"] {
+            XCTAssertEqual(usageError("stream --tree=\(value)"), "--tree needs a process ID above 1, not "
+                           + "'\(value)'. Run 'macmonitor help stream'.", value)
+        }
+        XCTAssertEqual(usageError("stream --tree"), "--tree needs a value. Run 'macmonitor help stream'.")
+        XCTAssertEqual(usageError("stream --tree-process="),
+                       "--tree-process needs a program's name or path. Run 'macmonitor help stream'.")
+        XCTAssertEqual(usageError("stream --tree-process no/such/tool"), "--tree-process needs a name, or a path "
+                       + "that exists or starts with /, not 'no/such/tool'. Run 'macmonitor help stream'.")
+        XCTAssertEqual(usageError("stream --fork-tree"),
+                       "--fork-tree needs --tree or --tree-process. Run 'macmonitor help stream'.")
+        XCTAssertEqual(usageError("stream --fork-tree=x --tree 77"),
+                       "--fork-tree takes no value. Run 'macmonitor help stream'.")
+    }
+
     /// A usage error is escaped for a terminal as a whole, whatever part of it was typed.
     func testUsageErrorsAreEscaped() {
         XCTAssertEqual(usageError("stream --format x\u{1B}[31m"),

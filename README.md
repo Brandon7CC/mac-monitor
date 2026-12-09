@@ -66,6 +66,7 @@ sudo macmonitor stream exec --for 30s      # 30 seconds of execs
 sudo macmonitor stream close --every close # every close, not only those of modified files
 sudo macmonitor stream new_flow flow_closed # the connections each process opens and closes
 sudo macmonitor stream close exec --yara-scan # with what XProtect's rules found in written files and scripts
+sudo macmonitor stream --tree $$           # this shell and every process it launches
 
 # an osascript script asking for a password
 sudo macmonitor stream exec --target '/osascript$' --predicate '

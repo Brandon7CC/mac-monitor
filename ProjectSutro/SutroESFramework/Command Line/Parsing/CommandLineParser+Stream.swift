@@ -12,19 +12,20 @@ import EndpointSecurity
 // MARK: - Streams
 extension CommandLineParser {
     /// `stream [EVENT...] [--format text|jsonl|pretty] [--json] [--pretty] [--text] [--no-mutes] [--include-self]
-    /// [--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [--summary FILE] [--pid PID]
-    /// [--process|--signing-id|--target|--grep REGEX] [--predicate PREDICATE] [--indicator NAME|ID]`.
+    /// [--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [--summary FILE] [--tree PID]
+    /// [--tree-process NAME|PATH] [--fork-tree] [--pid PID] [--process|--signing-id|--target|--grep REGEX]
+    /// [--predicate PREDICATE] [--indicator NAME|ID]`.
     ///
     /// `--json`, `--pretty` and `--text` are short for `--format jsonl|pretty|text`. Each filter option may be given
-    /// more than once (``StreamFilter``), and so may `--every`.
+    /// more than once (``StreamFilter``), and so may `--every`, `--tree` and `--tree-process`.
     ///
     /// - Parameter cursor: The arguments.
     /// - Returns: The stream asked for.
     /// - Throws: ``CommandLineUsageError`` for an event that can't be streamed, a bad format, two formats, a bad
-    ///   duration, count, process ID, regular expression or predicate, an `--every` event with no field filter, or an
-    ///   unknown option.
+    ///   duration, count, process ID, regular expression or predicate, an `--every` event with no field filter, a
+    ///   bad tree (``addTree(_:_:to:)``), `--fork-tree` with no tree, or an unknown option.
     static func stream(_ cursor: inout ArgumentCursor) throws -> StreamInvocation {
-        var invocation = StreamInvocation(), seen = Set<UInt32>()
+        var invocation = StreamInvocation(), seen = Set<UInt32>(), tree = StreamTree(), followsForks = false
         while let argument = cursor.next() {
             switch argument {
             case .positional(let name):
@@ -85,18 +86,30 @@ extension CommandLineParser {
                     throw CommandLineUsageError("--indicator needs an indicator's name.", command: "stream")
                 }
                 invocation.filter.indicators.append(value)
+            case .option(let option, let attached) where option == "--tree" || option == "--tree-process":
+                try addTree(option, cursor.value(of: option, attached: attached, command: "stream"), to: &tree)
+            case .option("--fork-tree", nil):
+                followsForks = true
             case .option(let option, .some) where flags.contains(option):
                 throw CommandLineUsageError("\(option) takes no value.", command: "stream")
             case .option(let option, _):
                 throw unknownOption(option, for: "stream", among: CommandLineOption.stream)
             }
         }
+        guard !tree.pids.isEmpty || !tree.programs.isEmpty else {
+            guard !followsForks else {
+                throw CommandLineUsageError("--fork-tree needs --tree or --tree-process.", command: "stream")
+            }
+            return invocation
+        }
+        tree.parentage = (followsForks ? ProcessTree.Parentage.fork : .launchedByParent).rawValue
+        invocation.tree = tree
         return invocation
     }
     
     static let formatShorthands: [String: StreamOutputFormat] = ["--json": .jsonl, "--pretty": .pretty, "--text": .text]
     static let flags = Set(formatShorthands.keys).union(["--no-mutes", "--include-self", "--yara-scan",
-                                                         "--no-url-paths"])
+                                                         "--no-url-paths", "--fork-tree"])
     /// The filter options that take a regular expression, and where each keeps them.
     static let patternOptions: [String: WritableKeyPath<StreamFilter, [StreamFilter.Pattern]>] = [
         "--process": \.processes, "--signing-id": \.signingIDs, "--target": \.targets, "--grep": \.greps
@@ -126,6 +139,49 @@ extension CommandLineParser {
         return seconds
     }
     
+    /// Add a `--tree` root or a `--tree-process` program to the trees, each once. A program with a `/` is a path, and
+    /// is resolved with `realpath(3)` when it exists. An absolute path that doesn't exist yet has its folder resolved,
+    /// as Endpoint Security reports `/tmp/x` as `/private/tmp/x`.
+    ///
+    /// - Parameters:
+    ///   - option: `--tree` or `--tree-process`.
+    ///   - value: A process ID, or a program's name or path.
+    ///   - tree: The trees so far.
+    /// - Throws: ``CommandLineUsageError`` for a process ID that isn't above 1, an empty program, or a relative path
+    ///   that doesn't exist.
+    static func addTree(_ option: String, _ value: String, to tree: inout StreamTree) throws {
+        if option == "--tree" {
+            guard let pid = Int32(value), pid > 1 else {
+                throw CommandLineUsageError("--tree needs a process ID above 1, not '\(value)'.", command: "stream")
+            }
+            if !tree.pids.contains(pid) { tree.pids.append(pid) }
+        } else {
+            guard !value.isEmpty else {
+                throw CommandLineUsageError("--tree-process needs a program's name or path.", command: "stream")
+            }
+            let program = value.contains("/") ? resolvedProgram(value) : value
+            // A path that doesn't exist yet is matched by its folder's real path, which only an absolute one can be.
+            guard !program.contains("/") || program.hasPrefix("/") else {
+                throw CommandLineUsageError("--tree-process needs a name, or a path that exists or starts with /, "
+                                            + "not '\(value)'.", command: "stream")
+            }
+            if !tree.programs.contains(program) { tree.programs.append(program) }
+        }
+    }
+    
+    /// A `--tree-process` path as Endpoint Security reports it.
+    ///
+    /// - Parameter path: The path as given.
+    /// - Returns: Its real path, or for an absolute path that doesn't exist, its folder's real path and its name, or
+    ///   else the path as given.
+    static func resolvedProgram(_ path: String) -> String {
+        if let real = CommandLineToolLink.realPath(path) { return real }
+        let name = (path as NSString).lastPathComponent
+        let parent = (path as NSString).deletingLastPathComponent
+        guard path.hasPrefix("/"), !name.isEmpty, let folder = CommandLineToolLink.realPath(parent) else { return path }
+        return (folder as NSString).appendingPathComponent(name)
+    }
+
     /// Set the format, refusing a second, different one.
     ///
     /// - Parameters:

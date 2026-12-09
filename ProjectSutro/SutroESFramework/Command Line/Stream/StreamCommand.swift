@@ -9,46 +9,6 @@ import Foundation
 import os
 
 
-// MARK: - Output
-/// Where `macmonitor` writes events: standard output in the tool, a buffer in the tests.
-public protocol StreamOutput: AnyObject {
-    /// Write all of `data`, however long that takes.
-    ///
-    /// - Parameter data: The bytes.
-    /// - Throws: ``StreamOutputError``.
-    func write(_ data: Data) throws
-}
-
-
-extension StreamOutput {
-    /// Write all of `data` for a command that writes its answer and exits: a closed pipe (`| head`) is a success.
-    ///
-    /// - Parameter data: The bytes.
-    /// - Returns: Success, or ``CommandLineFailure/output(_:)`` for any other write error: exit 74.
-    public func writeResult(_ data: Data) -> Result<Void, CommandLineFailure> {
-        do {
-            try write(data)
-        } catch StreamOutputError.closed {
-            /// The reader has what it wanted.
-        } catch StreamOutputError.failed(let code) {
-            return .failure(.output(code))
-        } catch {
-            return .failure(.output(EIO))
-        }
-        return .success(())
-    }
-}
-
-
-/// Why output couldn't be written.
-public enum StreamOutputError: Error, Equatable {
-    /// The reader went away (`EPIPE`), as `| head` does once it has its lines: not a failure.
-    case closed
-    /// Another write error, by `errno`.
-    case failed(Int32)
-}
-
-
 // MARK: - Stream command
 /// `macmonitor stream` (command line context): start the stream, write each batch, report drops, stop.
 ///
@@ -90,7 +50,7 @@ public final class StreamCommand: NSObject {
     /// Writes batches and handles answers, in order.
     private let queue = DispatchQueue(label: "com.swiftlydetecting.agent.cli.stream")
     /// Called once, on ``queue``, with how the stream ended.
-    private var completion: ((Outcome) -> Void)?
+    var completion: ((Outcome) -> Void)?
     /// When the last drop notice was written (uptime nanoseconds).
     private var lastNotice: UInt64 = 0
     /// How long the stream runs before it stops itself, if it does.
@@ -101,6 +61,9 @@ public final class StreamCommand: NSObject {
     private var saidUnchecked = false
     /// The field filters the stream asked for.
     private var askedFieldFilters: Set<FieldFilter> = []
+    /// The batches that came before the answer, for a stream of a process tree, until it's handled
+    /// (`StreamCommand+Tree.swift`). `nil` writes each batch as it comes.
+    var heldBatches: [[Data]]?
     /// What the stream's summary says, kept up to date on ``queue`` and read from any thread.
     private let progress = OSAllocatedUnfairLock(initialState: Progress())
 
@@ -156,6 +119,11 @@ public final class StreamCommand: NSObject {
             askedFieldFilters = invocation.fieldFilters
             /// Until the answer says which apply: a batch can arrive before it's handled.
             pipeline.meter.fieldFilteredTypes = Set(invocation.fieldFilters.map { Int($0.event.rawValue) })
+            /// A tree stream holds batches until the answer, and counts no gaps (`StreamCommand+Tree.swift`).
+            if invocation.tree != nil {
+                heldBatches = []
+                pipeline.meter.countsGaps = false
+            }
         }
         client.activate(receiving: self) { [weak self] failure in
             self?.queue.async { self?.end(.failed(failure)) }
@@ -184,8 +152,11 @@ public final class StreamCommand: NSObject {
                     if let others = Self.withoutFlows(options, refusedBy: reply, toolVersion: toolVersion) {
                         return start(others, leftOutFlows: true)
                     }
-                    if let failure = CommandLineFailure.reply(reply) { return end(.failed(failure)) }
+                    if let failure = CommandLineFailure.reply(reply) ?? treeFailure(reply) {
+                        return end(.failed(failure))
+                    }
                     started(reply, leftOutFlows: leftOutFlows)
+                    writeHeldBatches()
                 }
             }
         }
@@ -228,7 +199,8 @@ public final class StreamCommand: NSObject {
 
 // MARK: - Receiving
 extension StreamCommand: StreamReaderProtocol {
-    /// Write a batch, then reply. Once the stream has ended, reply right away and write nothing.
+    /// Write a batch, then reply. Once the stream has ended, reply right away and write nothing. A stream of a process
+    /// tree holds a batch that comes before the answer, and replies at once.
     ///
     /// - Parameters:
     ///   - events: Wire events, oldest first.
@@ -237,23 +209,30 @@ extension StreamCommand: StreamReaderProtocol {
         queue.async { [self] in
             defer { reply() }
             guard completion != nil else { return }
-            do {
-                try output.write(pipeline.process(events))
-            } catch StreamOutputError.closed {
-                return end(.outputClosed)
-            } catch StreamOutputError.failed(let code) {
-                return end(.failed(.output(code)))
-            } catch {
-                return end(.failed(.output(EIO)))
-            }
-            noticeDrops()
-            if let reason = pipeline.uncheckedReason, !saidUnchecked {
-                saidUnchecked = true
-                diagnose("macmonitor: \(reason)")
-            }
-            progress.withLock { $0.counts = pipeline.counts }
-            if pipeline.isFull { stop(.count, timeout: nil) }
+            if heldBatches == nil { write(events) } else { heldBatches?.append(events) }
         }
+    }
+    
+    /// Write a batch, say what it lost, and stop at `--count`. Call on ``queue``.
+    ///
+    /// - Parameter events: Wire events, oldest first.
+    func write(_ events: [Data]) {
+        do {
+            try output.write(pipeline.process(events))
+        } catch StreamOutputError.closed {
+            return end(.outputClosed)
+        } catch StreamOutputError.failed(let code) {
+            return end(.failed(.output(code)))
+        } catch {
+            return end(.failed(.output(EIO)))
+        }
+        noticeDrops()
+        if let reason = pipeline.uncheckedReason, !saidUnchecked {
+            saidUnchecked = true
+            diagnose("macmonitor: \(reason)")
+        }
+        progress.withLock { $0.counts = pipeline.counts }
+        if pipeline.isFull { stop(.count, timeout: nil) }
     }
     
     /// Say that the saved mute set changed, terminal or not: the stream stops showing what it now mutes, and muted
@@ -310,7 +289,8 @@ extension StreamCommand {
         let mutes = stream.savedMutes.map { "with \($0) saved mutes (--no-mutes shows everything)" }
             ?? "without the saved mutes"
         let events = String.counted(stream.events.count, "event")
-        diagnose("macmonitor: streaming \(events) \(mutes)\(Self.keeping(echoed: echoed)). \(ending)")
+        let tree = stream.tree.map(Self.describe) ?? ""
+        diagnose("macmonitor: streaming \(events)\(tree) \(mutes)\(Self.keeping(echoed: echoed)). \(ending)")
     }
     
     /// How the stream ends, for the banner.
@@ -322,17 +302,6 @@ extension StreamCommand {
         return "Stops after \(limits.joined(separator: " or ")), or press Ctrl-C."
     }
     
-    /// A time in words.
-    ///
-    /// - Parameter seconds: The time. It's held between 0 and a year, so any value converts.
-    /// - Returns: Such as "30 seconds", "5 minutes" or "1 hour, 30 minutes".
-    static func describe(_ seconds: TimeInterval) -> String {
-        let held = seconds.isNaN ? 0 : min(max(seconds, 0), CommandLineParser.longestDuration)
-        return Duration.milliseconds(Int64((held * 1_000).rounded()))
-            .formatted(.units(allowed: [.hours, .minutes, .seconds, .milliseconds], width: .wide)
-                .locale(Locale(identifier: "en_US")))
-    }
-    
     /// Write a notice for events lost since the last one, at most once every ``noticeInterval``. Call on ``queue``.
     ///
     /// - Parameter now: The uptime in nanoseconds.
@@ -342,52 +311,6 @@ extension StreamCommand {
         guard !reports.isEmpty else { return }
         lastNotice = now
         diagnose("macmonitor: \(Self.lost(reports))")
-    }
-    
-    /// Events lost, in a few words: "lost 120 events (open 100, close 20)".
-    ///
-    /// - Parameter reports: Drops by client.
-    /// - Returns: The words.
-    static func lost(_ reports: [CaptureDropReport]) -> String {
-        let total = reports.reduce(0) { $0 + $1.dropped }
-        let byType = reports.flatMap(\.droppedByType).reduce(into: [String: UInt64]()) { counts, entry in
-            counts[entry.key, default: 0] += entry.value
-        }
-        let types = byType.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
-            .map { "\(CommandLineEvents.shortName($0.key)) \($0.value)" }
-        let detail = types.isEmpty ? "" : " (\(types.joined(separator: ", ")))"
-        return "lost \(String.counted(total, "event"))\(detail)"
-    }
-    
-    /// A change to the saved mute set, in a sentence.
-    ///
-    /// - Parameter change: The change, or `nil` if it didn't read.
-    /// - Returns: Such as "Mac Monitor (pid 501) changed the saved mute set: 1 added, 0 removed, 0 changed, 79 mutes
-    ///   now. This stream applies it. --no-mutes shows everything."
-    static func describe(_ change: MuteSetChange?) -> String {
-        let consequence = "This stream applies it; --no-mutes shows everything."
-        guard let change else { return "The saved mute set changed. \(consequence)" }
-        return """
-            \(TerminalSafeText.text(change.caller)) changed the saved mute set: \(change.added) added, \
-            \(change.removed) removed, \(change.changed) changed, \(String.counted(change.mutes, "mute")) now. \
-            \(consequence)
-            """
-    }
-    
-    /// What a stream lost, for its closing line.
-    ///
-    /// `macmonitor` sees most losses as gaps in `global_seq_num`. A loss at the very end of a stream leaves no gap,
-    /// since no later event follows it, so the Security Extension's own count is used when it's larger.
-    ///
-    /// - Parameters:
-    ///   - seen: The losses `macmonitor` saw as gaps.
-    ///   - summary: The Security Extension's summary.
-    /// - Returns: Every loss, and how many of them Endpoint Security dropped.
-    static func losses(seen: UInt64, summary: StreamSummary) -> (total: UInt64, byEndpointSecurity: UInt64) {
-        let byEndpointSecurity = UInt64(summary.droppedByEndpointSecurity)
-        let counted = byEndpointSecurity + UInt64(summary.droppedWhileBehind + summary.skippedWhilePaused)
-        let total = max(seen, counted)
-        return (total, min(total, byEndpointSecurity))
     }
     
     /// End the stream once: write the summary when there is one and it's wanted, complete, and close the connection.
@@ -403,9 +326,9 @@ extension StreamCommand {
         }
         if case .stopped(let summary?) = outcome, isChatty {
             let lost = Self.losses(seen: pipeline.meter.dropped, summary: summary)
-            let filtered = pipeline.filtered > 0 ? " (\(pipeline.filtered) filtered out)" : ""
+            let written = Self.writtenDetail(filtered: pipeline.filtered, outsideTree: summary.outsideTree)
             diagnose("""
-                macmonitor: wrote \(pipeline.written) events\(filtered)\(Self.leftOut(summary.fieldFiltered)), \
+                macmonitor: wrote \(pipeline.written) events\(written)\(Self.leftOut(summary.fieldFiltered)), \
                 lost \(lost.total) \
                 (\(lost.byEndpointSecurity) by Endpoint Security, \(lost.total - lost.byEndpointSecurity) while \
                 macmonitor was behind)\(Self.flowLosses(summary)).
