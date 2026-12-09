@@ -12,7 +12,7 @@ import EndpointSecurity
 // MARK: - Streams
 extension CommandLineParser {
     /// `stream [EVENT...] [--format text|jsonl|pretty] [--json] [--pretty] [--text] [--no-mutes] [--include-self]
-    /// [--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [--pid PID]
+    /// [--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [--summary FILE] [--pid PID]
     /// [--process|--signing-id|--target|--grep REGEX] [--predicate PREDICATE] [--indicator NAME|ID]`.
     ///
     /// `--json`, `--pretty` and `--text` are short for `--format jsonl|pretty|text`. Each filter option may be given
@@ -59,6 +59,12 @@ extension CommandLineParser {
                                                 command: "stream")
                 }
                 invocation.limit = count
+            case .option("--summary", let attached):
+                let value = try cursor.value(of: "--summary", attached: attached, command: "stream")
+                guard !value.isEmpty else {
+                    throw CommandLineUsageError("--summary needs a file to write.", command: "stream")
+                }
+                invocation.summaryPath = value
             case .option("--pid", let attached):
                 let value = try cursor.value(of: "--pid", attached: attached, command: "stream")
                 guard let pid = Int32(value), pid >= 0 else {

@@ -499,6 +499,8 @@
 		CB1C00000000000000000032 /* EventHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000031 /* EventHeader.swift */; };
 		CB1C00000000000000000034 /* PipelineScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000033 /* PipelineScope.swift */; };
 		CB1C00000000000000000036 /* StreamDropMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000035 /* StreamDropMeter.swift */; };
+		76D9B42A10885F5B59F61D55 /* StreamSummaryFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C74F730E8097955FCF2E4BC /* StreamSummaryFile.swift */; };
+		C4A2B7D79F907D42FDF89D3D /* StreamEndSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA67EE3F760D14ECAB9D0F6F /* StreamEndSummary.swift */; };
 		3D4F0000000000000000004B /* StreamSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F0000000000000000004A /* StreamSnapshots.swift */; };
 		CB1C00000000000000000038 /* TerminalSafeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000037 /* TerminalSafeText.swift */; };
 		CB1C0000000000000000003A /* TextEventFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000039 /* TextEventFormatter.swift */; };
@@ -1393,6 +1395,8 @@
 		CB1C00000000000000000031 /* EventHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventHeader.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000033 /* PipelineScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipelineScope.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000035 /* StreamDropMeter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamDropMeter.swift; sourceTree = "<group>"; };
+		1C74F730E8097955FCF2E4BC /* StreamSummaryFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSummaryFile.swift; sourceTree = "<group>"; };
+		EA67EE3F760D14ECAB9D0F6F /* StreamEndSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamEndSummary.swift; sourceTree = "<group>"; };
 		3D4F0000000000000000004A /* StreamSnapshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSnapshots.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000037 /* TerminalSafeText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSafeText.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000039 /* TextEventFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextEventFormatter.swift; sourceTree = "<group>"; };
@@ -4709,6 +4713,8 @@
 				CB1C0000000000000000003B /* StreamPipeline.swift */,
 				CB1C00000000000000000033 /* PipelineScope.swift */,
 				CB1C00000000000000000035 /* StreamDropMeter.swift */,
+				1C74F730E8097955FCF2E4BC /* StreamSummaryFile.swift */,
+				EA67EE3F760D14ECAB9D0F6F /* StreamEndSummary.swift */,
 				3D4F0000000000000000004A /* StreamSnapshots.swift */,
 				CB1C00000000000000000031 /* EventHeader.swift */,
 				CB1C00000000000000000039 /* TextEventFormatter.swift */,
@@ -5385,6 +5391,8 @@
 				CB1C0000000000000000003A /* TextEventFormatter.swift in Sources */,
 				CB1C00000000000000000038 /* TerminalSafeText.swift in Sources */,
 				CB1C00000000000000000036 /* StreamDropMeter.swift in Sources */,
+				76D9B42A10885F5B59F61D55 /* StreamSummaryFile.swift in Sources */,
+				C4A2B7D79F907D42FDF89D3D /* StreamEndSummary.swift in Sources */,
 				3D4F0000000000000000004B /* StreamSnapshots.swift in Sources */,
 				CB1C00000000000000000034 /* PipelineScope.swift in Sources */,
 				F17E00000000000000000006 /* StreamFilter.swift in Sources */,

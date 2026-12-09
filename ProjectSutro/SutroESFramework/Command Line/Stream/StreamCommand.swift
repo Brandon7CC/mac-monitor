@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import os
 
 
 // MARK: - Output
@@ -100,6 +101,24 @@ public final class StreamCommand: NSObject {
     private var saidUnchecked = false
     /// The field filters the stream asked for.
     private var askedFieldFilters: Set<FieldFilter> = []
+    /// What the stream's summary says, kept up to date on ``queue`` and read from any thread.
+    private let progress = OSAllocatedUnfairLock(initialState: Progress())
+
+    /// What the stream's summary says so far (``StreamEndSummary``).
+    struct Progress: Sendable {
+        /// What the pipeline did with the events.
+        var counts = StreamPipeline.Counts()
+        /// The Security Extension's version, once it answered.
+        var sensorVersion: String?
+        /// When the Security Extension started the stream.
+        var startedAt: Date?
+        /// What asked the stream to stop, once something did.
+        var stopReason: StreamEndSummary.Ending?
+        /// Did the stop's own request go unanswered in its timeout?
+        var stopTimedOut = false
+        /// The Security Extension's answer to the stop.
+        var sensorSummary: StreamSummary?
+    }
     
     /// - Parameters:
     ///   - client: The connection to the Security Extension, not yet activated.
@@ -179,21 +198,26 @@ public final class StreamCommand: NSObject {
     /// watchdog backs it up. The stream's own stops at its `--count` or `--for` wait as long as it takes. The answer
     /// comes only after every queued batch is written, which takes a while under a slow reader.
     public func stop() {
-        stop(timeout: stopTimeout)
+        stop(.signal, timeout: stopTimeout)
     }
     
     /// Ask the Security Extension to stop the stream, once.
     ///
-    /// - Parameter timeout: How long to wait for the Security Extension's answer, or `nil` to wait as long as it takes.
-    private func stop(timeout: DispatchTimeInterval?) {
+    /// - Parameters:
+    ///   - reason: What asked for the stop, for the summary.
+    ///   - timeout: How long to wait for the Security Extension's answer, or `nil` to wait as long as it takes.
+    private func stop(_ reason: StreamEndSummary.Ending, timeout: DispatchTimeInterval?) {
         queue.async { [self] in
             guard completion != nil, !isStopping else { return }
             isStopping = true
+            progress.withLock { $0.stopReason = reason }
             client.send(StreamRequest(.stop), timeout: timeout) { [self] result in
                 queue.async { [self] in
                     switch result {
                     case .success(let reply): end(.stopped(reply.summary))
-                    case .failure(let failure): end(.failed(failure))
+                    case .failure(let failure):
+                        if failure == .noAnswer { progress.withLock { $0.stopTimedOut = true } }
+                        end(.failed(failure))
                     }
                 }
             }
@@ -227,7 +251,8 @@ extension StreamCommand: StreamReaderProtocol {
                 saidUnchecked = true
                 diagnose("macmonitor: \(reason)")
             }
-            if pipeline.isFull { stop(timeout: nil) }
+            progress.withLock { $0.counts = pipeline.counts }
+            if pipeline.isFull { stop(.count, timeout: nil) }
         }
     }
     
@@ -254,7 +279,11 @@ extension StreamCommand {
     ///   - leftOutFlows: Were the flows left out for an older Security Extension?
     private func started(_ reply: StreamReply, leftOutFlows: Bool) {
         if let duration {
-            queue.asyncAfter(deadline: .now() + duration) { [weak self] in self?.stop(timeout: nil) }
+            queue.asyncAfter(deadline: .now() + duration) { [weak self] in self?.stop(.duration, timeout: nil) }
+        }
+        progress.withLock { progress in
+            progress.sensorVersion = reply.sensorVersion
+            progress.startedAt = Date()
         }
         if reply.sensorVersion != toolVersion {
             diagnose("""
@@ -368,6 +397,10 @@ extension StreamCommand {
     private func end(_ outcome: Outcome) {
         guard let completion else { return }
         self.completion = nil
+        progress.withLock { progress in
+            progress.counts = pipeline.counts
+            if case .stopped(let summary) = outcome { progress.sensorSummary = summary }
+        }
         if case .stopped(let summary?) = outcome, isChatty {
             let lost = Self.losses(seen: pipeline.meter.dropped, summary: summary)
             let filtered = pipeline.filtered > 0 ? " (\(pipeline.filtered) filtered out)" : ""
@@ -387,5 +420,51 @@ extension StreamCommand {
         completion(outcome)
         /// The Security Extension closes the stream, if it hasn't already.
         client.invalidate()
+    }
+}
+
+
+// MARK: - Summary
+extension StreamCommand.Outcome {
+    /// The outcome as `macmonitor` exits with it, so its summary agrees: a failure that `sudo` would help says so.
+    ///
+    /// - Parameters:
+    ///   - arguments: The whole command line, without the program's name.
+    ///   - isRoot: Is `macmonitor` running as root?
+    /// - Returns: The outcome, with its failure as ``CommandLineFailure/suggestingSudo(arguments:isRoot:)`` gives it.
+    public func exiting(arguments: [String], isRoot: Bool) -> Self {
+        guard case .failed(let failure) = self else { return self }
+        return .failed(failure.suggestingSudo(arguments: arguments, isRoot: isRoot))
+    }
+}
+
+extension StreamCommand {
+    /// The stream's summary for `--summary`, from any thread: how it ended, whether its drain completed, and what it
+    /// wrote and lost so far.
+    ///
+    /// - Parameters:
+    ///   - outcome: How the stream ended, or `nil` when `macmonitor` exits before it does: the watchdog's exit, or a
+    ///     second signal's.
+    ///   - signal: The signal that stopped the stream, if one did.
+    ///   - date: When it ended: now unless given.
+    /// - Returns: The summary.
+    public func summary(for outcome: Outcome?, signal: Int32?, at date: Date = Date()) -> StreamEndSummary {
+        let progress = progress.withLock { $0 }
+        // A started stream whose signal's stop a slow drain kept from its answer still ended by the signal.
+        let drainOutlastedSignal = progress.stopReason == .signal && progress.stopTimedOut && progress.startedAt != nil
+        let ending: StreamEndSummary.Ending, failure: String?
+        switch outcome {
+        case .stopped: (ending, failure) = (progress.stopReason ?? .signal, nil)
+        case .outputClosed: (ending, failure) = (.outputClosed, nil)
+        case .failed(.noAnswer) where drainOutlastedSignal: (ending, failure) = (.signal, nil)
+        case .failed(let reason): (ending, failure) = (.failed, reason.message)
+        case nil: (ending, failure) = (.signal, nil)
+        }
+        let drained = if case .stopped = outcome { true } else { false }
+        return StreamEndSummary(ending: ending, signal: signal, drainCompleted: drained,
+                                exitStatus: StreamEndSummary.exitStatus(for: outcome, signal: signal),
+                                failure: failure, toolVersion: toolVersion, sensorVersion: progress.sensorVersion,
+                                startedAt: progress.startedAt, endedAt: date, counts: progress.counts,
+                                sensorSummary: progress.sensorSummary)
     }
 }

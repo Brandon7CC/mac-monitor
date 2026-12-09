@@ -33,7 +33,8 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
         case .stream:
             return ("Stream Endpoint Security events and network flows until Ctrl-C, or for a time or count.",
                     "sudo macmonitor stream [EVENT...] [--format text|jsonl|pretty] [--no-mutes] [--include-self] "
-                        + "[--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [FILTER...]",
+                        + "[--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] "
+                        + "[--summary FILE] [FILTER...]",
                     """
                 EVENT is a short name (exec), a full name (ES_EVENT_TYPE_NOTIFY_EXEC), or all. With no EVENT, \
                 macmonitor streams the events Mac Monitor records by default. Run 'macmonitor events' to list them. \
@@ -60,6 +61,11 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                   --for DURATION    Stop after DURATION: seconds, or with a unit, such as 500ms, 30s, 5m or 1h.
                                     At most a year.
                   --count N         Stop after writing N events.
+                  --summary FILE    As the stream ends, write one line of JSON to FILE that says how it ended,
+                                    whether every event captured before the stop was written
+                                    (drain_completed), and how many events were written and lost. It's written
+                                    even when the stream fails or a second Ctrl-C cuts it short. 'macmonitor
+                                    schema' describes it.
 
                 Filters:
                   --pid PID               The initiating process's ID.

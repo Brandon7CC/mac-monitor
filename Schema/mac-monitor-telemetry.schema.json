@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:mac-monitor:telemetry:1.3.0",
-  "title": "Mac Monitor telemetry 1.3.0",
-  "description": "The records Mac Monitor writes: its JSONL and pretty exports, and the macmonitor command line's output. Each record is eslogger's JSON for an Endpoint Security event plus Mac Monitor's enrichments; every key is marked x-mac-monitor-origin: eslogger or mac-monitor, and everything under a Mac Monitor key is Mac Monitor's. One kind of line is not an event's record: a process snapshot, which has a process_snapshot key and follows #/$defs/process_snapshot_record. A network flow's record, whose event key is new_flow or flow_closed, is Mac Monitor's own: it follows #/$defs/network_record, and its process is a flow_process. Each GitHub release attaches the schema as Mac-Monitor.telemetry.schema.json, and the latest is at https://github.com/Brandon7CC/mac-monitor/releases/latest/download/Mac-Monitor.telemetry.schema.json.",
+  "$id": "urn:mac-monitor:telemetry:1.4.0",
+  "title": "Mac Monitor telemetry 1.4.0",
+  "description": "The records Mac Monitor writes: its JSONL and pretty exports, and the macmonitor command line's output. Each record is eslogger's JSON for an Endpoint Security event plus Mac Monitor's enrichments; every key is marked x-mac-monitor-origin: eslogger or mac-monitor, and everything under a Mac Monitor key is Mac Monitor's. Two kinds of line are not an event's record: a process snapshot, which has a process_snapshot key and follows #/$defs/process_snapshot_record, and the summary macmonitor stream --summary writes, which has a stream_summary key and follows #/$defs/stream_summary_record. A network flow's record, whose event key is new_flow or flow_closed, is Mac Monitor's own: it follows #/$defs/network_record, and its process is a flow_process. Each GitHub release attaches the schema as Mac-Monitor.telemetry.schema.json, and the latest is at https://github.com/Brandon7CC/mac-monitor/releases/latest/download/Mac-Monitor.telemetry.schema.json.",
   "type": "object",
   "properties": {
     "action": {
@@ -221,7 +221,7 @@
       "description": "The version of Mac Monitor's telemetry schema the record follows.",
       "x-mac-monitor-origin": "mac-monitor",
       "type": "string",
-      "const": "1.3.0"
+      "const": "1.4.0"
     },
     "thread": {
       "x-mac-monitor-origin": "eslogger",
@@ -2921,7 +2921,7 @@
           "description": "The version of Mac Monitor's telemetry schema the record follows.",
           "x-mac-monitor-origin": "mac-monitor",
           "type": "string",
-          "const": "1.3.0"
+          "const": "1.4.0"
         },
         "time": {
           "description": "When the flow was seen to connect, for new_flow, or to close, as eslogger writes a time: the kernel's time for the report it came from.",
@@ -4503,6 +4503,182 @@
         "st_size",
         "st_uid"
       ],
+      "additionalProperties": false
+    },
+    "stream_summary": {
+      "description": "How a `macmonitor stream` ended, whether its drain completed, and what it wrote and lost.",
+      "type": "object",
+      "properties": {
+        "drain_completed": {
+          "description": "Whether every event captured before the stop was written: true once the Security Extension answered the stop. False when the watchdog or a second signal ended macmonitor first, the reader went away, or the stream failed.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "boolean"
+        },
+        "ended_at": {
+          "description": "When the stream ended, in UTC to the millisecond.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "ended_by": {
+          "description": "What ended the stream: its --count, its --for, a signal such as Ctrl-C's, the reader closing standard output, or a failure.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string",
+          "enum": ["count", "duration", "signal", "output_closed", "failed"]
+        },
+        "events": {
+          "description": "What macmonitor did with the events it received.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "filtered": {
+              "description": "Events the stream's filters left out. Never counted as lost.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "unchecked": {
+              "description": "Events a --predicate couldn't be evaluated on, which aren't written.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "unreadable": {
+              "description": "Events macmonitor couldn't read.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "written": {
+              "description": "Events written to standard output.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "required": ["filtered", "unchecked", "unreadable", "written"],
+          "additionalProperties": false
+        },
+        "exit_status": {
+          "description": "The status macmonitor exits with: 128 plus the signal for a signal, else 0, or the failure's status from sysexits.h.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "integer"
+        },
+        "failure": {
+          "description": "Why the stream failed. Absent when it didn't fail.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "field_filtered": {
+          "description": "Events the stream's field filters left out, by ES_EVENT_TYPE_* name. Never lost. Absent when the Security Extension never answered the stop, or is older than 3.1.0.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "ES_EVENT_TYPE_NOTIFY_CLOSE": {
+              "description": "Events of this type the field filter left out. Absent when the stream asked for no such filter.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "lost": {
+          "description": "The events the stream lost.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "by_endpoint_security": {
+              "description": "Messages Endpoint Security dropped. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "pauses": {
+              "description": "How many times capture paused for macmonitor to catch up. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "total": {
+              "description": "Every event lost: the larger of the gaps in global_seq_num macmonitor saw and the Security Extension's counts. Only the gaps when the drain didn't complete.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "while_behind": {
+              "description": "Events dropped with the stream's buffer full. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "while_paused": {
+              "description": "Messages skipped while capture paused for macmonitor to catch up. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "required": ["total"],
+          "additionalProperties": false
+        },
+        "macmonitor_version": {
+          "description": "macmonitor's version, such as 3.4.0 (412).",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "network": {
+          "description": "Network flows the stream couldn't record. Absent when the stream recorded no flows, or the Security Extension never answered the stop.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "flows_over_budget": {
+              "description": "Flows past the network lane's rate budget.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "sockets_lost": {
+              "description": "Sockets the kernel couldn't tell the stream's network lane of.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "required": ["flows_over_budget", "sockets_lost"],
+          "additionalProperties": false
+        },
+        "security_extension_version": {
+          "description": "The Security Extension's version. Absent when the Security Extension never answered the stream's request.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "signal": {
+          "description": "The signal that ended the stream, such as 2 for SIGINT. Absent when no signal ended it.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "integer"
+        },
+        "started_at": {
+          "description": "When the stream started, in UTC to the millisecond. Absent when the stream never started.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "drain_completed",
+        "ended_at",
+        "ended_by",
+        "events",
+        "exit_status",
+        "lost",
+        "macmonitor_version"
+      ],
+      "additionalProperties": false
+    },
+    "stream_summary_record": {
+      "description": "The line `macmonitor stream --summary FILE` writes to FILE as the stream ends. It is not an event's record, and a line with a `stream_summary` key follows this definition, not the schema's root. Since telemetry 1.4.0.",
+      "type": "object",
+      "properties": {
+        "stream_summary": {
+          "description": "How the stream ended.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "$ref": "#/$defs/stream_summary"
+        },
+        "telemetry_version": {
+          "description": "The version of Mac Monitor's telemetry schema the line follows.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string",
+          "const": "1.4.0"
+        }
+      },
+      "required": ["stream_summary", "telemetry_version"],
       "additionalProperties": false
     },
     "tcc_modify_event": {

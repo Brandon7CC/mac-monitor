@@ -81,7 +81,8 @@ public enum CommandLineInvocation: Equatable {
 
 // MARK: - Stream
 /// `macmonitor stream [EVENT...] [--format text|jsonl|pretty] [--json] [--pretty] [--text] [--no-mutes]
-/// [--include-self] [--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [FILTER...]`.
+/// [--include-self] [--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [--summary FILE]
+/// [FILTER...]`.
 public struct StreamInvocation: Equatable {
     /// The events, each once, in the order named. None means Mac Monitor's defaults.
     public var events: [es_event_type_t] = []
@@ -102,6 +103,8 @@ public struct StreamInvocation: Equatable {
     public var duration: TimeInterval?
     /// Stop after writing this many events. `--count`.
     public var limit: Int?
+    /// Where to write the stream's summary as it ends. `--summary`.
+    public var summaryPath: String?
     /// Which events are written: `--pid`, `--process`, `--signing-id`, `--target`, `--grep`, `--predicate` and
     /// `--indicator`.
     public var filter = StreamFilter()

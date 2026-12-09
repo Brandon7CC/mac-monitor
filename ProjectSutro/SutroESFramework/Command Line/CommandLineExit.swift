@@ -34,6 +34,8 @@ public enum CommandLineExit: Int32, Sendable {
     case unavailable = 69
     /// A bug (`EX_SOFTWARE`).
     case software = 70
+    /// A stream's `--summary` file can't be created or opened for writing (`EX_CANTCREAT`).
+    case cantCreate = 73
     /// Standard output, the saved mute set, or the indicators, can't be written (`EX_IOERR`).
     case ioError = 74
     /// Too many streams, or Endpoint Security clients: try again later (`EX_TEMPFAIL`).

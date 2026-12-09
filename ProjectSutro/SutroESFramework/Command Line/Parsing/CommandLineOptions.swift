@@ -46,7 +46,8 @@ public struct CommandLineOption: Equatable {
         CommandLineOption("--no-mutes"), CommandLineOption("--include-self"), CommandLineOption("--yara-scan"),
         CommandLineOption("--no-url-paths"),
         CommandLineOption("--every", .choice(CommandLineParser.everyChoices)),
-        CommandLineOption("--for", .text), CommandLineOption("--count", .text), CommandLineOption("--pid", .text)
+        CommandLineOption("--for", .text), CommandLineOption("--count", .text), CommandLineOption("--summary", .file),
+        CommandLineOption("--pid", .text)
     ] + ["--process", "--signing-id", "--target", "--grep", "--predicate", "--indicator"]
         .map { CommandLineOption($0, .text) }
 

@@ -181,7 +181,17 @@ final class CommandLineParserTests: XCTestCase {
         }
         XCTAssertEqual(usageError("stream --count"), "--count needs a value. Run 'macmonitor help stream'.")
     }
-    
+
+    /// `--summary` takes the file to write the summary to, and nothing else does.
+    func testSummary() throws {
+        XCTAssertEqual(try stream("exec --summary /tmp/s.json").summaryPath, "/tmp/s.json")
+        XCTAssertEqual(try stream("--summary=out.json").summaryPath, "out.json")
+        XCTAssertNil(try stream("exec").summaryPath)
+        XCTAssertEqual(usageError("stream --summary"), "--summary needs a value. Run 'macmonitor help stream'.")
+        XCTAssertEqual(usageError("stream --summary="),
+                       "--summary needs a file to write. Run 'macmonitor help stream'.")
+    }
+
     /// A usage error is escaped for a terminal as a whole, whatever part of it was typed.
     func testUsageErrorsAreEscaped() {
         XCTAssertEqual(usageError("stream --format x\u{1B}[31m"),
