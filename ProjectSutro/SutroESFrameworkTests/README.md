@@ -174,6 +174,7 @@ Look here before writing a helper of your own, and move one here once a second t
 | File | What it's for |
 |---|---|
 | `BuiltTool.swift` | The `macmonitor` beside the test bundle (`BuiltTool.current()`, which fails instead of skipping when `SUTRO_REQUIRE_TOOL` is `1`), run to completion with standard output and error read as it writes them and a 10 s deadline (`run`), or started (`launchTool`, killed when the test ends) to send signals once its trap is set (`waitForSignalTrap`) and finished later (`finish`) |
+| `XCTestCase+PredicateBuilder.swift` | The indicator editor's predicate builder: every predicate the shipped indicators and the signed fixture packs hold (`shippedPredicates`), an `NSPredicateEditor` with the builder's templates in an application (`builderEditor`), a text shown in one and read back (`builderRoundTrip`), a text the builder must accept (`accepted`), and a text parsed as an indicator reads it (`indicatorPredicate`) |
 
 ### XPC
 

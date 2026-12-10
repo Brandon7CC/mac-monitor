@@ -1,0 +1,168 @@
+//
+//  PredicateBuilderRow+Operators.swift
+//  SutroESFramework
+//
+//  Created by Brandon Dalton on 12/9/26.
+//
+
+import Foundation
+
+
+// MARK: - Operators
+public extension PredicateBuilderRow {
+    /// What an operator compares the key with.
+    enum ValueShape: Hashable, Sendable {
+        /// A string, a number, or `YES` or `NO`.
+        case scalar
+        /// A set of constants, as `IN {"a", "b"}`.
+        case set
+        /// One of the Mac's collections, as `IN $name`.
+        case collection
+        /// `nil`.
+        case none
+    }
+
+    /// One choice in a row's operator menu: an operator, `NOT` of one, or a check for `nil`.
+    struct Operator: Hashable, Sendable {
+        /// What the menu calls it.
+        public let title: String
+        /// The comparison's operator.
+        public let type: NSComparisonPredicate.Operator
+        /// Is the comparison inside `NOT`?
+        public let negated: Bool
+        /// What it compares the key with.
+        public let shape: ValueShape
+        /// The kinds of key it's offered for.
+        public let kinds: Set<Kind>
+        /// Its group in the menu, which a separator sets apart from the next.
+        public let group: Int
+    }
+
+    /// Every operator a row shows, in the menu's order. Text and numbers share `is`, `is not`, the sets, the
+    /// collections and `nil`. `NOT` is offered where it reads as one operator, such as `does not contain`.
+    static let operators: [Operator] = ([
+        ("is", .equalTo, false, .scalar, all, 0),
+        ("is not", .notEqualTo, false, .scalar, all, 0),
+        ("contains", .contains, false, .scalar, onText, 1),
+        ("does not contain", .contains, true, .scalar, onText, 1),
+        ("begins with", .beginsWith, false, .scalar, onText, 1),
+        ("does not begin with", .beginsWith, true, .scalar, onText, 1),
+        ("ends with", .endsWith, false, .scalar, onText, 1),
+        ("does not end with", .endsWith, true, .scalar, onText, 1),
+        ("is like", .like, false, .scalar, onText, 2),
+        ("is not like", .like, true, .scalar, onText, 2),
+        ("matches", .matches, false, .scalar, onText, 2),
+        ("does not match", .matches, true, .scalar, onText, 2),
+        ("is less than", .lessThan, false, .scalar, onNumbers, 1),
+        ("is at most", .lessThanOrEqualTo, false, .scalar, onNumbers, 1),
+        ("is greater than", .greaterThan, false, .scalar, onNumbers, 1),
+        ("is at least", .greaterThanOrEqualTo, false, .scalar, onNumbers, 1),
+        ("is in", .in, false, .set, onTextOrNumbers, 3),
+        ("is not in", .in, true, .set, onTextOrNumbers, 3),
+        ("is in collection", .in, false, .collection, onTextOrNumbers, 3),
+        ("is not in collection", .in, true, .collection, onTextOrNumbers, 3),
+        ("is nil", .equalTo, false, .none, all, 4),
+        ("is not nil", .notEqualTo, false, .none, all, 4),
+    ] as [(String, NSComparisonPredicate.Operator, Bool, ValueShape, Set<Kind>, Int)]).map {
+        Operator(title: $0, type: $1, negated: $2, shape: $3, kinds: $4, group: $5)
+    }
+
+    /// The kinds each part of the menu is offered for.
+    private static let all = Set(Kind.allCases), onText: Set<Kind> = [.string], onNumbers: Set<Kind> = [.number]
+    private static let onTextOrNumbers: Set<Kind> = [.string, .number]
+
+    /// - Parameter kind: What a key holds.
+    /// - Returns: The operators offered for it, in the menu's order.
+    static func operators(for kind: Kind) -> [Operator] {
+        operators.filter { $0.kinds.contains(kind) }
+    }
+}
+
+public extension PredicateBuilderRow.ValueShape {
+    /// What a refusal calls a value of the shape.
+    var name: String {
+        switch self {
+        case .scalar: "a value"
+        case .set: "a set"
+        case .collection: "a collection"
+        case .none: "nil"
+        }
+    }
+}
+
+public extension PredicateBuilderRow.Kind {
+    /// What a refusal calls a value of the kind.
+    var name: String {
+        switch self {
+        case .string: "text"
+        case .number: "a number"
+        case .boolean: "YES or NO"
+        }
+    }
+}
+
+
+// MARK: - Editing
+public extension PredicateBuilderRow {
+    /// Change the key. Its kind follows the schema, and keeps the row's for a key the schema doesn't know. An
+    /// operator the new kind isn't offered becomes `is`, and the value follows.
+    ///
+    /// - Parameter key: The key path, as typed or chosen.
+    mutating func setKey(_ key: String) {
+        self.key = key
+        let kind = Self.kind(of: key) ?? (self.kind == .boolean ? .string : self.kind)
+        guard kind != self.kind else { return }
+        self.kind = kind
+        setOperator(op.kinds.contains(kind) ? op : Self.operators[0])
+    }
+
+    /// Change the operator. The value keeps what it can: a scalar becomes a set's one member, a set's first member
+    /// becomes the scalar, and a key on `YES` or `NO` starts at `YES`. A key that holds numbers keeps only numbers.
+    ///
+    /// - Parameters:
+    ///   - op: An operator offered for the row's kind.
+    ///   - collections: The Mac's collections' names, the first of which a collection starts at.
+    mutating func setOperator(_ op: Operator, collections: [String] = []) {
+        let typed: [String] = switch value {
+        case .text(let text): text.isEmpty ? [] : [text]
+        case .set(let members): members
+        case .boolean, .collection, .none: []
+        }
+        self.op = op
+        switch op.shape {
+        case .scalar:
+            value = kind == .boolean ? .boolean(value != .boolean(false)) : .text(typed.first(where: takes) ?? "")
+        case .set: value = .set(typed.filter(takes))
+        case .collection: if case .collection = value {} else { value = .collection(collections.first ?? "") }
+        case .none: value = .none
+        }
+    }
+
+    /// Change the value to one typed. A key the schema says holds numbers takes only numbers, and no number while
+    /// one's typed, which writes no text (``isBlank(_:)``).
+    ///
+    /// - Parameter value: The text or the set's members typed.
+    /// - Returns: Was it taken? The row keeps its value when it wasn't.
+    @discardableResult
+    mutating func setTyped(_ value: Value) -> Bool {
+        switch value {
+        case .text(let text) where !text.isEmpty && !takes(text): return false
+        case .set(let members) where !members.allSatisfy(takes): return false
+        default: self.value = value
+        }
+        return true
+    }
+
+    /// - Parameter text: A value as it's written.
+    /// - Returns: Does the row's key take it? One the schema says holds numbers takes only a number.
+    private func takes(_ text: String) -> Bool {
+        Self.kind(of: key) != .number || Self.number(text) != nil
+    }
+
+    /// Turn `[c]` or `[d]` on or off.
+    ///
+    /// - Parameter option: `.caseInsensitive` or `.diacriticInsensitive`.
+    mutating func toggle(_ option: NSComparisonPredicate.Options) {
+        options.formSymmetricDifference(option)
+    }
+}

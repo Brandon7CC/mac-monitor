@@ -1,0 +1,274 @@
+//
+//  PredicateBuilderRow.swift
+//  SutroESFramework
+//
+//  Created by Brandon Dalton on 12/9/26.
+//
+
+import Foundation
+
+
+// MARK: - Builder row
+/// One row of the predicate builder: a key path compared with a value, or `NOT` of one such comparison. A
+/// ``ComparisonRowTemplate`` shows and edits one, and ``PredicateBuilder`` checks a predicate's comparisons with it,
+/// so the builder offers a predicate only when its rows read it back exactly.
+public struct PredicateBuilderRow: Equatable {
+    /// What a key holds. It picks the operators offered and how a typed value is read.
+    public enum Kind: Hashable, Sendable, CaseIterable {
+        case string, number, boolean
+    }
+
+    /// What a row compares its key with.
+    public enum Value: Equatable, Sendable {
+        /// A string, or a number as it's written.
+        case text(String)
+        /// `YES` or `NO`.
+        case boolean(Bool)
+        /// A set's members, each as it's written.
+        case set([String])
+        /// A collection's name, without its `$`.
+        case collection(String)
+        /// Nothing, for `nil`.
+        case none
+    }
+
+    /// The key path on the left.
+    public internal(set) var key: String
+    /// What the key holds.
+    public internal(set) var kind: Kind
+    /// The operator, from ``operators``.
+    public internal(set) var op: Operator
+    /// `[c]` and `[d]`, which only a row on text keeps (``takesOptions``).
+    public var options: NSComparisonPredicate.Options
+    /// The value. Its case follows the operator.
+    public var value: Value
+
+    /// A row nobody has filled in yet: no key, `is`, and no text.
+    public static let blank = PredicateBuilderRow(key: "", kind: .string, op: operators[0], options: [],
+                                                  value: .text(""))
+
+    /// The row a comparison shows, or `NOT` of one.
+    ///
+    /// - Parameter predicate: A comparison, or `NOT` of one.
+    /// - Throws: ``PredicateBuilder/Refusal`` saying why a row can't show it exactly.
+    public init(_ predicate: NSPredicate) throws(PredicateBuilder.Refusal) {
+        var negated = false
+        var shown = predicate
+        if let not = predicate as? NSCompoundPredicate, not.compoundPredicateType == .not,
+           let only = not.subpredicates.first as? NSComparisonPredicate {
+            (negated, shown) = (true, only)
+        }
+        guard let comparison = shown as? NSComparisonPredicate else { throw .init("It isn't one comparison.") }
+        let key = try Self.key(of: comparison)
+        let (shape, constant) = try Self.right(of: comparison)
+        let kind = Self.kind(of: key) ?? Self.kind(ofConstant: constant) ?? .string
+        let sameOperator = Self.operators.filter {
+            $0.type == comparison.predicateOperatorType && $0.negated == negated
+        }
+        let sameShape = sameOperator.filter { $0.shape == shape }
+        guard let op = sameShape.first(where: { $0.kinds.contains(kind) }) else {
+            let word = Self.describe(comparison, negated: negated)
+            let with = sameOperator.isEmpty ? "" : sameShape.isEmpty ? " with \(shape.name)" : " on \(kind.name)"
+            throw .init("The builder can't show \(word)\(with).")
+        }
+        guard comparison.options.isSubset(of: [.caseInsensitive, .diacriticInsensitive]) else {
+            throw .init("The builder shows [c] and [d] only.")
+        }
+        guard let value = Self.value(of: constant, shape: shape, kind: kind) else {
+            throw .init("The builder can't show \(key) compared with \(Self.describe(constant)).")
+        }
+        self.init(key: key, kind: kind, op: op, options: comparison.options, value: value)
+        guard self.predicate == predicate else {
+            throw .init("The builder can't show \(comparison.predicateFormat) exactly.")
+        }
+    }
+
+    /// - Parameters:
+    ///   - key: The key path.
+    ///   - kind: What it holds.
+    ///   - op: The operator.
+    ///   - options: `[c]` and `[d]`.
+    ///   - value: The value, whose case follows the operator.
+    init(key: String, kind: Kind, op: Operator, options: NSComparisonPredicate.Options, value: Value) {
+        (self.key, self.kind, self.op, self.options, self.value) = (key, kind, op, options, value)
+    }
+
+    /// Does the operator take `[c]` and `[d]`? Only a comparison with text does.
+    public var takesOptions: Bool {
+        kind == .string && op.shape != .none
+    }
+
+    /// The predicate the row shows: what ``ComparisonRowTemplate`` reads back from it.
+    public var predicate: NSPredicate {
+        let right: NSExpression
+        switch value {
+        case .text(let text): right = NSExpression(forConstantValue: Self.constant(text, kind))
+        case .boolean(let isYes): right = NSExpression(forConstantValue: NSNumber(value: isYes))
+        case .set(let members):
+            right = NSExpression(forAggregate: members.map { NSExpression(forConstantValue: Self.constant($0, kind)) })
+        case .collection(let name): right = NSExpression(forVariable: name)
+        case .none: right = NSExpression(forConstantValue: nil)
+        }
+        let comparison = NSComparisonPredicate(leftExpression: NSExpression(forKeyPath: key), rightExpression: right,
+                                               modifier: .direct, type: op.type,
+                                               options: takesOptions ? options : [])
+        return op.negated ? NSCompoundPredicate(notPredicateWithSubpredicate: comparison) : comparison
+    }
+}
+
+
+// MARK: - Reading a comparison
+extension PredicateBuilderRow {
+    /// - Parameter comparison: A comparison.
+    /// - Returns: Its key path, as the row's key chooser shows it.
+    /// - Throws: ``PredicateBuilder/Refusal`` when its left side isn't a plain key path compared directly.
+    private static func key(of comparison: NSComparisonPredicate) throws(PredicateBuilder.Refusal) -> String {
+        switch comparison.comparisonPredicateModifier {
+        case .any: throw .init("The builder can't show ANY.")
+        case .all: throw .init("The builder can't show ALL.")
+        default: break
+        }
+        let left = comparison.leftExpression
+        if left.contains(where: { $0.expressionType == .subquery || $0.operandIsSubquery }) {
+            throw .init("The builder can't show SUBQUERY.")
+        }
+        guard left.expressionType == .keyPath, let key = left.namedKeyPath else {
+            throw .init(left.expressionType == .function ? "The builder can't show a function."
+                        : "The builder shows a key path on the left of each comparison.")
+        }
+        if let aggregate = key.split(separator: ".").first(where: { $0.hasPrefix("@") }) {
+            throw .init("The builder can't show \(aggregate).")
+        }
+        return key
+    }
+
+    /// - Parameter comparison: A comparison.
+    /// - Returns: What its right side is, and its constant: a scalar or `nil`, a set's members, or a collection's
+    ///   name.
+    /// - Throws: ``PredicateBuilder/Refusal`` when it's something else, such as a key path or a function.
+    private static func right(of comparison: NSComparisonPredicate)
+        throws(PredicateBuilder.Refusal) -> (ValueShape, Any?) {
+        let right = comparison.rightExpression
+        switch right.expressionType {
+        case .constantValue:
+            return right.constantValue == nil ? (.none, nil) : (.scalar, right.constantValue)
+        case .aggregate:
+            guard let members = right.constantMembers else { throw .init("The builder shows a set of constants only.") }
+            return (.set, members)
+        case .variable:
+            return (.collection, right.variable)
+        case .keyPath:
+            throw .init("The builder can't show a comparison of two key paths.")
+        case .subquery:
+            throw .init("The builder can't show SUBQUERY.")
+        default:
+            throw .init(right.operandIsSubquery ? "The builder can't show SUBQUERY."
+                        : "The builder can't show a function.")
+        }
+    }
+
+    /// - Parameters:
+    ///   - constant: The right side's constant: a scalar, a set's members, or a collection's name.
+    ///   - shape: What the right side is.
+    ///   - kind: What the key holds.
+    /// - Returns: The row's value, or `nil` when a constant isn't of the key's kind.
+    private static func value(of constant: Any?, shape: ValueShape, kind: Kind) -> Value? {
+        switch shape {
+        case .none: return Value.none
+        case .collection: return (constant as? String).map(Value.collection)
+        case .set:
+            let members = (constant as? [Any?] ?? []).map { text(of: $0, kind) }
+            return members.contains(nil) ? nil : .set(members.compactMap { $0 })
+        case .scalar:
+            if kind == .boolean, let number = constant as? NSNumber, !(constant is String) {
+                return number.doubleValue == 0 || number.doubleValue == 1 ? .boolean(number.boolValue) : nil
+            }
+            return text(of: constant, kind).map(Value.text)
+        }
+    }
+
+    /// - Parameters:
+    ///   - constant: A constant.
+    ///   - kind: What the key holds.
+    /// - Returns: The constant as a row writes it, or `nil` when it isn't of the kind: a string for text, a number
+    ///   for a number.
+    private static func text(of constant: Any?, _ kind: Kind) -> String? {
+        switch kind {
+        case .string: return constant as? String
+        case .number, .boolean: return (constant as? NSNumber)?.stringValue
+        }
+    }
+
+    /// - Parameters:
+    ///   - text: A value as it's written.
+    ///   - kind: What the key holds.
+    /// - Returns: The constant: a number for a number key when it reads as one, else the text.
+    static func constant(_ text: String, _ kind: Kind) -> Any {
+        kind == .string ? text : number(text) ?? text
+    }
+
+    /// - Parameter text: A value as it's written.
+    /// - Returns: The number it reads as, as the text parses it: a whole number up to `UInt64.max` stays exact, and
+    ///   any other is a finite `Double`. `nil` for anything else.
+    static func number(_ text: String) -> NSNumber? {
+        if let integer = Int64(text) { return NSNumber(value: integer) }
+        if let unsigned = UInt64(text) { return NSNumber(value: unsigned) }
+        return Double(text).flatMap { $0.isFinite ? NSNumber(value: $0) : nil }
+    }
+
+    /// - Parameter comparison: A comparison of the editor's.
+    /// - Returns: Is it a row that isn't filled in yet? It names no key, or a key that holds numbers has no number.
+    static func isBlank(_ comparison: NSComparisonPredicate) -> Bool {
+        let key = comparison.leftExpression.namedKeyPath ?? ""
+        let right = comparison.rightExpression
+        return key.isEmpty || kind(of: key) == .number && right.expressionType == .constantValue
+            && right.constantValue is String
+    }
+}
+
+
+// MARK: - Kinds
+public extension PredicateBuilderRow {
+    /// - Parameter key: A key path.
+    /// - Returns: What the telemetry schema or a lineage field says it holds, or `nil` for an object, an array, the
+    ///   ancestors' values, or a key path neither knows.
+    static func kind(of key: String) -> Kind? {
+        if let type = RecordKeyPaths.shared.nodes[key]?.type {
+            return ["string": .string, "integer": .number, "number": .number, "boolean": .boolean][type]
+        }
+        switch LineageField.all.first(where: { $0.path == key })?.kind {
+        case .string: return .string
+        case .number: return .number
+        case .boolean: return .boolean
+        case .strings, nil: return nil
+        }
+    }
+
+    /// - Parameter constant: A constant, or a set's members.
+    /// - Returns: The kind it is, or `nil` for `nil` or a set whose members differ.
+    private static func kind(ofConstant constant: Any?) -> Kind? {
+        if let members = constant as? [Any?] {
+            let kinds = Set(members.map { kind(ofConstant: $0) })
+            return kinds.count == 1 ? kinds.first ?? nil : nil
+        }
+        if constant is String { return .string }
+        guard let number = constant as? NSNumber else { return nil }
+        return CFGetTypeID(number) == CFBooleanGetTypeID() ? .boolean : .number
+    }
+
+    /// - Parameter constant: A constant.
+    /// - Returns: What a refusal calls it.
+    private static func describe(_ constant: Any?) -> String {
+        kind(ofConstant: constant)?.name ?? "that value"
+    }
+
+    /// - Parameters:
+    ///   - comparison: A comparison no operator shows.
+    ///   - negated: Is it inside `NOT`?
+    /// - Returns: What a refusal calls it, such as `NOT with ==`.
+    private static func describe(_ comparison: NSComparisonPredicate, negated: Bool) -> String {
+        let format = comparison.predicateFormat
+        let word = format.split(separator: " ").dropFirst().first.map(String.init) ?? format
+        return negated ? "NOT with \(word)" : word
+    }
+}
