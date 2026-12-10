@@ -61,15 +61,20 @@ public extension Indicator {
         }
     }
 
-    /// Why the Security Extension can't run its rule, or `nil` when it can (``IndicatorCompiler``). It's set whenever
-    /// ``problem`` is, and also for a predicate Mac Monitor can match on a record but the Security Extension can't on
-    /// an event, such as one that names no event type.
-    var sensorProblem: String? {
-        if let minEngine, !isSupported { return "It needs Mac Monitor \(minEngine) or later." }
-        switch rule {
-        case .event(let predicate): return IndicatorCompiler.problem(with: predicate)?.description
-        case .sequence(let sequence): return sequence.sensorProblem
-        case .threshold(let threshold): return threshold.sensorProblem
+    /// Why the Security Extension can't run its rule, or `nil` when it can (``IndicatorCompiler``), with its uses of
+    /// collections expanded first, as the Security Extension expands them. It's set whenever ``problem(with:)`` is,
+    /// and also for a predicate Mac Monitor can match on a record but the Security Extension can't on an event, such
+    /// as one that names no event type.
+    ///
+    /// - Parameter collections: The collections its predicates can name: the Mac's.
+    /// - Returns: The reason, or `nil` when it can run.
+    func sensorProblem(with collections: IndicatorCollections) -> String? {
+        expandedProblem(with: collections) { rule in
+            switch rule {
+            case .event(let predicate): IndicatorCompiler.problem(with: predicate)?.description
+            case .sequence(let sequence): sequence.sensorProblem
+            case .threshold(let threshold): threshold.sensorProblem
+            }
         }
     }
 }

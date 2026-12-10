@@ -217,7 +217,7 @@ private struct SubscriptionRow: View {
                 .help(filter.help)
                 .padding(.top, 3)
                 if isOn, subscribed.contains(filter.rawValue) {
-                    ForEach(FieldFilter.conflicts(of: [filter], with: indicators.indicators), id: \.self) {
+                    ForEach(FieldFilter.conflicts(of: [filter], with: indicators.set), id: \.self) {
                         Label($0.explanation, systemImage: "exclamationmark.triangle.fill")
                             .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                     }

@@ -93,19 +93,24 @@ final class IndicatorRequestTests: XCTestCase {
     }
 
     /// Every reply says this build's engine, and a caller reads which kinds of rule the Security Extension runs from
-    /// it. One that doesn't say is older than 3.4: 3.2 or 3.3 when it sends its shipped indicators, which run
-    /// sequences but no thresholds, and 3.1 when it doesn't, which runs neither. An engine that doesn't read is none.
+    /// it, and whether it keeps collections. One that doesn't say is older than 3.4: 3.2 or 3.3 when it sends its
+    /// shipped indicators, which run sequences but no thresholds, and 3.1 when it doesn't, which runs neither. Neither
+    /// keeps collections. An engine that doesn't read is none.
     func testTheEngineSaysWhichKindsRun() throws {
         let reply = IndicatorReply(status: .ok, indicators: [], baseline: [])
         XCTAssertEqual(try XCTUnwrap(IndicatorReply.decode(reply.encoded())).engine, Indicator.engineVersion)
         XCTAssertTrue(String(decoding: reply.encoded(), as: UTF8.self).contains(#""engine":"3.4.0""#))
         XCTAssertEqual(Indicator.Rule.Kind.allCases.filter(reply.runs), Indicator.Rule.Kind.allCases)
-        let older = [(#""baseline": []"#, [Indicator.Rule.Kind.event, .sequence]), (#""extra": 1"#, [.event]),
-                     (#""baseline": [], "engine": 3.4"#, [.event, .sequence]),
-                     (#""engine": "3.5.0""#, Indicator.Rule.Kind.allCases)]
-        for (fields, kinds) in older {
+        XCTAssertTrue(reply.runsCollections)
+        let older = [(#""baseline": []"#, [Indicator.Rule.Kind.event, .sequence], ReleaseVersion(3, 2, 0)),
+                     (#""extra": 1"#, [.event], ReleaseVersion(3, 1, 0)),
+                     (#""baseline": [], "engine": 3.4"#, [.event, .sequence], ReleaseVersion(3, 2, 0)),
+                     (#""engine": "3.5.0""#, Indicator.Rule.Kind.allCases, ReleaseVersion(3, 5, 0))]
+        for (fields, kinds, release) in older {
             let read = try XCTUnwrap(IndicatorReply.decode(Data(#"{"version": 1, "status": "ok", \#(fields)}"#.utf8)))
             XCTAssertEqual(Indicator.Rule.Kind.allCases.filter(read.runs), kinds, fields)
+            XCTAssertEqual(read.engineRelease, release, fields)
+            XCTAssertEqual(read.runsCollections, release >= ReleaseVersion(3, 4, 0), fields)
         }
     }
 
@@ -135,6 +140,101 @@ final class IndicatorRequestTests: XCTestCase {
     private struct RequestBeforeUpdate: Decodable {
         /// The operations before `update`.
         enum Operation: String { case list, add, remove, setEnabled, replace }
+
+        /// The keys it reads first.
+        enum CodingKeys: String, CodingKey { case version, operation }
+
+        /// - Parameter decoder: The decoder.
+        /// - Throws: ``XPCRequestError`` for an operation it doesn't know.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let _: (Int, Operation) = try IndicatorRequest.header(of: container, version: .version, name: .operation)
+        }
+    }
+
+    /// A collection change reads back as written, the collections, the name and whether to replace included, and
+    /// says each only when it's given. A request without them has none, to remove nothing and replace nothing. It
+    /// stays version 1.
+    func testCollectionRequestsRoundTrip() throws {
+        let user = collectionUser("Runs from a launch folder")
+        let requests = [IndicatorRequest(.setCollections, indicators: [user], collections: [launchFolders()]),
+                        IndicatorRequest(.setCollections, collections: [launchFolders(), programNames()],
+                                         replacesCollections: true),
+                        IndicatorRequest(.removeCollection, collection: "launch_folders")]
+        for request in requests {
+            XCTAssertEqual(try IndicatorRequest.decode(request.encoded()), request, request.operation.rawValue)
+        }
+        let set = try jsonObject(requests[1].encoded())
+        XCTAssertEqual(set["version"] as? Int, 1)
+        XCTAssertEqual(set["operation"] as? String, "setCollections")
+        XCTAssertEqual(set["replacesCollections"] as? Bool, true)
+        XCTAssertEqual((set["collections"] as? [[String: Any]])?.map { $0["name"] as? String },
+                       ["launch_folders", "programs"])
+        XCTAssertEqual(try jsonObject(requests[2].encoded())["collection"] as? String, "launch_folders")
+
+        let bare = try IndicatorRequest.decode(Data(#"{"version": 1, "operation": "setCollections"}"#.utf8))
+        XCTAssertEqual(bare, IndicatorRequest(.setCollections))
+        XCTAssertEqual(bare.collections, [])
+        XCTAssertNil(bare.collection)
+        XCTAssertFalse(bare.replacesCollections)
+    }
+
+    /// A collection the Security Extension can't decode, such as one with an entry kind, a `holds` or a key it
+    /// doesn't know, a value that isn't a string, or no name, makes the request invalid, as an indicator that doesn't
+    /// decode does. One with a newer build's key isn't taken without it.
+    func testACollectionThatDoesntDecodeIsInvalid() {
+        let bodies = [#"{"name": "x", "entries": [{"kind": "glob", "value": "*"}]}"#,
+                      #"{"name": "x", "entries": [{"kind": "literal", "value": 3}]}"#,
+                      #"{"entries": []}"#, #"{"name": "x", "holds": "registryKeys", "entries": []}"#,
+                      #"{"name": "x", "imports": ["y"], "entries": [{"kind": "literal", "value": "a"}]}"#,
+                      #"{"name": "x", "entries": [{"kind": "literal", "value": "a", "negated": true}]}"#]
+        for body in bodies {
+            let text = #"{"version": 1, "operation": "setCollections", "collections": [\#(body)]}"#
+            let error = thrown(XPCRequestError.self) { try IndicatorRequest.decode(Data(text.utf8)) }
+            XCTAssertEqual(error?.status(as: IndicatorReply.Status.self), .invalid, body)
+            XCTAssertTrue(error?.description.contains("collections.0") == true, error?.description ?? body)
+        }
+    }
+
+    /// A reply carries the Mac's collections, and reads back with them. One from a Security Extension older than
+    /// 3.4 has none, which reads as `nil`, and a collection that doesn't read is left out, the rest kept.
+    func testRepliesCarryCollections() throws {
+        let reply = IndicatorReply(status: .ok, indicators: [], collections: [launchFolders(), programNames()])
+        XCTAssertEqual(IndicatorReply.decode(reply.encoded())?.collections, [launchFolders(), programNames()])
+        XCTAssertNil(try XCTUnwrap(IndicatorReply.decode(Data(#"{"version": 1, "status": "ok"}"#.utf8))).collections)
+        XCTAssertFalse(String(decoding: IndicatorReply(status: .ok, indicators: []).encoded(), as: UTF8.self)
+            .contains("collections"))
+        let newer = Data(#"""
+            {"version": 1, "status": "ok", "collections": [
+              {"name": "kept", "entries": [{"kind": "literal", "value": "x"}]},
+              {"name": "newer", "entries": [{"kind": "glob", "value": "*"}]}, 7]}
+            """#.utf8)
+        XCTAssertEqual(IndicatorReply.decode(newer)?.collections?.map(\.name), ["kept"])
+        let odd = try XCTUnwrap(IndicatorReply.decode(Data(#"{"version": 1, "status": "ok", "collections": 7}"#.utf8)))
+        XCTAssertNil(odd.collections)
+    }
+
+    /// A Security Extension older than 3.4 knows neither collection change, and answers each as unsupported, so
+    /// Mac Monitor and `macmonitor` say to update it. It reads every request it knows as before.
+    func testAnOlderExtensionAnswersCollectionChangesUnsupported() throws {
+        for request in [IndicatorRequest(.setCollections, collections: [launchFolders()]),
+                        IndicatorRequest(.removeCollection, collection: "launch_folders")] {
+            XCTAssertThrowsError(try JSONDecoder().decode(RequestBeforeCollections.self, from: request.encoded())) {
+                XCTAssertEqual(($0 as? XPCRequestError)?.status(as: IndicatorReply.Status.self), .unsupported)
+            }
+        }
+        for operation in RequestBeforeCollections.Operation.allCases {
+            let request = IndicatorRequest(try XCTUnwrap(IndicatorRequest.Operation(rawValue: operation.rawValue)))
+            XCTAssertNoThrow(try JSONDecoder().decode(RequestBeforeCollections.self, from: request.encoded()))
+        }
+    }
+
+    /// A request as a Security Extension older than 3.4, whose operations are 3.3's, reads one.
+    private struct RequestBeforeCollections: Decodable {
+        /// 3.3's operations.
+        enum Operation: String, CaseIterable {
+            case list, add, remove, setEnabled, replace, reset, update, checkPack, installPack, setPackMode
+        }
 
         /// The keys it reads first.
         enum CodingKeys: String, CodingKey { case version, operation }

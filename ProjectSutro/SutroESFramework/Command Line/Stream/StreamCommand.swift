@@ -281,7 +281,7 @@ extension StreamCommand {
         if let echoed, !echoed.isEmpty {
             client.send(IndicatorRequest(.list), timeout: indicatorTimeout) { [weak self] result in
                 guard let self, case .success(let listed) = result else { return }
-                Self.starvedIndicators(echoed: echoed, indicators: listed.indicators).forEach(self.diagnose)
+                Self.starvedIndicators(echoed: echoed, indicators: IndicatorSet(listed)).forEach(self.diagnose)
             }
         }
         guard isChatty, let stream = reply.stream else { return }

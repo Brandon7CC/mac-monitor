@@ -24,13 +24,15 @@ public extension IndicatorThreshold {
     }
 
     /// Why it can't be used, or `nil` when it can: its shape, as ``shapeProblem`` checks it, then its predicate, as a
-    /// rule on one event's is checked (``Indicator/problem``).
+    /// rule on one event's is checked (``Indicator/problem(with:)``). Its predicate is read as it is, so an
+    /// indicator's uses of collections are expanded before this is asked.
     var problem: String? {
         shapeProblem ?? Indicator.problem(with: predicate)
     }
 
     /// Why the Security Extension can't run it, or `nil` when it can: its shape, then its predicate, as the Security
-    /// Extension compiles a rule on one event's (``IndicatorCompiler``).
+    /// Extension compiles a rule on one event's (``IndicatorCompiler``). Its predicate is read as it is, as
+    /// ``problem`` reads it.
     var sensorProblem: String? {
         shapeProblem ?? IndicatorCompiler.problem(with: predicate)?.description
     }

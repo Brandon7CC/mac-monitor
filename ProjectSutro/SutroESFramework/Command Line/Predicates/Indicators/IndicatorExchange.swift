@@ -18,13 +18,14 @@ import Foundation
 ///
 /// A bare array of indicators, or one indicator alone, imports too. Version 2 is what an indicator pack's payload is
 /// (``IndicatorPack``): it adds sequences and thresholds, each indicator's `revision` and `minEngine`, and the pack's
-/// own `pack` header, which importing ignores.
+/// own `pack` header, which importing ignores. Version 3 adds `collections`, the collections the indicators name, in
+/// a file that has some (``Contents``).
 public enum IndicatorExchange {
     /// What the file says it is.
     public static let format = "com.swiftlydetecting.indicators"
     /// The newest version of the file this build reads. A newer one isn't read, since its indicators may mean more
     /// than this build knows.
-    public static let version = 2
+    public static let version = 3
 
     /// The version a file of some indicators is written as: 1, which Mac Monitor 3.1 reads too, unless one's rule
     /// isn't on one event, such as a sequence or a threshold, or one names the oldest Mac Monitor that can run it,
@@ -47,11 +48,12 @@ public enum IndicatorExchange {
         }
     }
 
-    /// The file's top level.
-    private struct File: Codable {
+    /// The file's top level. `collections` is written only when there are some.
+    struct File: Codable {
         let format: String
         let version: Int
         let indicators: [Indicator]
+        var collections: [IndicatorCollection]? = nil
     }
 
     /// - Parameter indicators: The indicators, in the order they're listed.
@@ -59,28 +61,33 @@ public enum IndicatorExchange {
     ///   sorted, so a shared file reads and diffs well.
     /// - Throws: The encoder's error.
     public static func data(of indicators: [Indicator]) throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(File(format: format, version: version(of: indicators), indicators: indicators))
+        try data(of: indicators, collections: [])
     }
 
+    /// - Parameters:
+    ///   - indicators: The indicators, in the order they're listed.
+    ///   - collections: The collections they name, to carry with them, or none. A file with some is version 3, and
+    ///     a file with none is what ``data(of:)`` writes, byte for byte.
+    /// - Returns: The file, pretty-printed with its keys sorted, the collections in name order.
+    /// - Throws: The encoder's error.
+    public static func data(of indicators: [Indicator], collections: [IndicatorCollection]) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let version = collections.isEmpty ? version(of: indicators) : 3
+        let sorted = collections.sorted { $0.name < $1.name }
+        return try encoder.encode(File(format: format, version: version, indicators: indicators,
+                                       collections: sorted.isEmpty ? nil : sorted))
+    }
+
+    /// A file's indicators alone, for an import that doesn't bring collections. One that carries collections is
+    /// refused, since its indicators would be matched with the Mac's collections of those names, or none.
+    ///
     /// - Parameter data: A file of indicators.
     /// - Returns: Its indicators, in its order.
-    /// - Throws: ``ImportError`` when it isn't JSON of indicators, is another format, is a newer version, or has
-    ///   none.
+    /// - Throws: ``ImportError`` when it isn't JSON of indicators, is another format, is a newer version, carries
+    ///   collections, or has no indicators.
     public static func indicators(from data: Data) throws -> [Indicator] {
-        let object = try checkedJSON(data)
-        let decoder = JSONDecoder()
-        let indicators: [Indicator]
-        if isFile(object) {
-            indicators = try decoded { try decoder.decode(File.self, from: data).indicators }
-        } else if object is [Any] {
-            indicators = try decoded { try decoder.decode([Indicator].self, from: data) }
-        } else {
-            indicators = try decoded { [try decoder.decode(Indicator.self, from: data)] }
-        }
-        guard !indicators.isEmpty else { throw ImportError(message: "The file has no indicators.") }
-        return indicators
+        try indicatorsAlone(in: contents(from: data))
     }
 
     /// The most bytes a file may have to be imported: the Mac's whole indicator set saved.
@@ -90,10 +97,10 @@ public enum IndicatorExchange {
     /// ``maxFileBytes``, checked before it's read.
     ///
     /// - Parameter url: The file.
-    /// - Returns: Its indicators, in its order.
+    /// - Returns: Its indicators and collections.
     /// - Throws: ``ImportError`` when it isn't a regular file, is too large, or isn't a file of indicators, or the
     ///   error reading it.
-    public static func indicators(contentsOf url: URL) throws -> [Indicator] {
+    public static func contents(contentsOf url: URL) throws -> Contents {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
         guard values.isRegularFile == true else { throw ImportError(message: "Only a file can be imported.") }
         let tooLarge = ImportError(message: "The file is over \(maxFileBytes >> 20) MiB, the most Import reads.")
@@ -102,7 +109,30 @@ public enum IndicatorExchange {
         defer { try? handle.close() }
         let data = try handle.read(upToCount: maxFileBytes + 1) ?? Data()
         guard data.count <= maxFileBytes else { throw tooLarge }
-        return try indicators(from: data)
+        return try contents(from: data)
+    }
+
+    /// Read a file someone chose to import, as ``contents(contentsOf:)`` does, for its indicators alone, as
+    /// ``indicators(from:)`` reads them.
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: Its indicators, in its order.
+    /// - Throws: ``ImportError`` when it isn't a regular file, is too large, isn't a file of indicators, carries
+    ///   collections or has no indicators, or the error reading it.
+    public static func indicators(contentsOf url: URL) throws -> [Indicator] {
+        try indicatorsAlone(in: contents(contentsOf: url))
+    }
+
+    /// - Parameter contents: A file's indicators and collections.
+    /// - Returns: Its indicators.
+    /// - Throws: ``ImportError`` when it carries collections, or has no indicators.
+    private static func indicatorsAlone(in contents: Contents) throws -> [Indicator] {
+        guard contents.collections.isEmpty else {
+            throw ImportError(message: "The file carries collections, which its indicators alone leave out. Import "
+                              + "it with 'macmonitor indicators import' or in Settings > Indicators.")
+        }
+        guard !contents.indicators.isEmpty else { throw ImportError(message: "The file has no indicators.") }
+        return contents.indicators
     }
 
     /// A file's JSON, with its format and version checked when it names them.
@@ -132,19 +162,24 @@ public enum IndicatorExchange {
         return file["indicators"] != nil || file["format"] != nil
     }
 
-    /// - Parameter decode: Decodes the indicators.
+    /// - Parameter decode: Decodes the file's indicators, or its collections.
     /// - Returns: What it decoded.
-    /// - Throws: ``ImportError`` naming what's missing or wrong, for a decoding error.
-    static func decoded(_ decode: () throws -> [Indicator]) throws -> [Indicator] {
+    /// - Throws: ``ImportError`` naming what's missing or wrong, and whether it's in an indicator or a collection, for
+    ///   a decoding error.
+    static func decoded<Value>(_ decode: () throws -> Value) throws -> Value {
+        /// What a decoding error's path is in.
+        func noun(_ context: DecodingError.Context) -> String {
+            context.codingPath.first?.stringValue == "collections" ? "A collection" : "An indicator"
+        }
         do {
             return try decode()
-        } catch let DecodingError.keyNotFound(key, _) {
-            throw ImportError(message: "An indicator in the file has no \(key.stringValue).")
+        } catch let DecodingError.keyNotFound(key, context) {
+            throw ImportError(message: "\(noun(context)) in the file has no \(key.stringValue).")
         } catch let DecodingError.typeMismatch(_, context), let DecodingError.valueNotFound(_, context) {
             let path = context.codingPath.filter { $0.intValue == nil }.map(\.stringValue).joined(separator: ".")
-            throw ImportError(message: "An indicator in the file has a value for \(path) that can't be read.")
+            throw ImportError(message: "\(noun(context)) in the file has a value for \(path) that can't be read.")
         } catch let DecodingError.dataCorrupted(context) {
-            throw ImportError(message: "An indicator in the file can't be read: \(context.debugDescription)")
+            throw ImportError(message: "\(noun(context)) in the file can't be read: \(context.debugDescription)")
         } catch {
             throw ImportError(message: "The file's indicators can't be read.")
         }

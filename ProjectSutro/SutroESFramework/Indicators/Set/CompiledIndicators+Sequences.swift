@@ -14,7 +14,8 @@ import Foundation
 struct CompiledSequence {
     /// Its indicator's identity.
     let id: UUID
-    /// Its rule, a sequence or a threshold, which a set made from this one compares to keep its table.
+    /// Its rule, a sequence or a threshold, with its uses of collections expanded, which a set made from this one
+    /// compares to keep its table: a change to a collection it uses starts it afresh.
     let rule: Indicator.Rule
     /// The set's own open chains for it (``CompiledIndicators/chains``).
     let table: SequenceTable

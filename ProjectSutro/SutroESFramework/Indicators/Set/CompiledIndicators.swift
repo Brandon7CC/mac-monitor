@@ -64,7 +64,7 @@ public final class CompiledIndicators: @unchecked Sendable {
     /// Its programs and its index by type, as lanes evaluate them. A set made from this one copies its programs.
     let frozen: FrozenPrograms
     /// Its rules for each type by the literals they need, which pick the rules an event is evaluated against.
-    private let index: IndicatorIndex
+    let index: IndicatorIndex
     /// The record fields its rules read (``RecordPathTrie``), which each event's values read in one walk when a rule
     /// first asks for one.
     let recordPaths: RecordPathTrie?
@@ -98,6 +98,9 @@ public final class CompiledIndicators: @unchecked Sendable {
 
     /// The indicators it can't run, in the set's order.
     public let problems: [Problem]
+    /// The indicators it was made to withhold, which are among its problems: those past a set-wide limit
+    /// (``withinLimits(_:defaults:pack:collections:reusing:)``).
+    let withheld: Set<UUID>
     /// How many predicates it compiled rather than reused.
     let compiledCount: Int
 
@@ -128,18 +131,44 @@ public final class CompiledIndicators: @unchecked Sendable {
             .filter { $0.rules > 0 }.max { $0.rules < $1.rules }
     }
 
-    /// Compile a set of indicators.
+    /// Compile a set of indicators. Each is compiled with its uses of collections expanded
+    /// (``Indicator/expanded(with:)``), and one that can't be expanded is a problem, kept and not run.
     ///
     /// - Parameters:
     ///   - indicators: The indicators, in order. Those that are off aren't run, but their problems are listed.
     ///   - defaults: Those Mac Monitor ships, by identity. Each hit says whether its indicator is one, and whether
     ///     this Mac edited it, worked out here once rather than for each event.
     ///   - pack: The indicator pack those are, which each of their hits names, or 0 for a build's own.
+    ///   - collections: The collections their predicates can name: the Mac's, or none for indicators that can't
+    ///     name one, such as a pack's, which are expanded when it's built.
     ///   - previous: A set whose compiled predicates to reuse, by their text's bytes.
-    public init(_ indicators: [Indicator], defaults: [UUID: Indicator] = shippedDefaults, pack: Int = 0,
-                reusing previous: CompiledIndicators? = nil) {
-        var builder = Builder(defaults: defaults, pack: pack, previous: previous, capacity: indicators.count)
-        for indicator in indicators { builder.add(indicator) }
+    public convenience init(_ indicators: [Indicator], defaults: [UUID: Indicator] = shippedDefaults, pack: Int = 0,
+                            collections: IndicatorCollections, reusing previous: CompiledIndicators? = nil) {
+        self.init(indicators, defaults: defaults, pack: pack, collections: collections, reusing: previous,
+                  withholding: [:])
+    }
+
+    /// Compile a set of indicators, withholding some: each is listed as a problem, with why, and isn't compiled.
+    ///
+    /// - Parameters:
+    ///   - indicators: The indicators, in order.
+    ///   - defaults: Those Mac Monitor ships, by identity.
+    ///   - pack: The indicator pack those are, or 0 for a build's own.
+    ///   - collections: The collections their predicates can name.
+    ///   - previous: A set whose compiled predicates to reuse.
+    ///   - withholding: The indicators to withhold, by identity, each with why.
+    init(_ indicators: [Indicator], defaults: [UUID: Indicator], pack: Int, collections: IndicatorCollections,
+         reusing previous: CompiledIndicators?, withholding: [UUID: SensorProblem]) {
+        var builder = Builder(defaults: defaults, pack: pack, collections: collections, previous: previous,
+                              capacity: indicators.count)
+        for indicator in indicators {
+            guard let problem = withholding[indicator.id] else {
+                builder.add(indicator)
+                continue
+            }
+            builder.problems.append(Problem(id: indicator.id, problem: problem))
+        }
+        withheld = Set(withholding.keys)
         frozen = FrozenPrograms(origins: builder.origins, rules: builder.rules, byType: builder.byType)
         index = IndicatorIndex(frozen)
         let fields = frozen.view.nodes.flatMap(\.fields) + builder.sequences.flatMap(\.table.program.fields)
@@ -294,92 +323,6 @@ public final class CompiledIndicators: @unchecked Sendable {
         let view = frozen.view
         for root in roots { view.matched(root: root, message, eventType: type, values: &values, into: &fields) }
         return fields.isEmpty ? nil : fields
-    }
-
-    /// The rules of an event's type its set's index picks for it, by their position among the type's rules: every
-    /// one it could match, which ``hits(for:values:)`` evaluates. Tests check them, and the benchmarks count them.
-    ///
-    /// - Parameters:
-    ///   - message: The event.
-    ///   - values: The lane's values.
-    ///   - budget: The event's allowance (``ScanBudget/limit``) the index works within: none by default.
-    /// - Returns: The positions, in order.
-    func candidates(for message: borrowing Message, values: inout MessageValueCache, budget: Int = .max) -> [Int] {
-        values.reset()
-        values.recordPaths = recordPaths
-        let limit = values.scan.limit
-        values.scan.limit = budget
-        defer {
-            values.reset()
-            values.scan.limit = limit
-        }
-        let type = Self.eventType(of: message)
-        let count = candidates(forType: type)
-        guard count > 0 else { return [] }
-        var words = values.takeCandidates(index.words(forType: type))
-        defer { values.returnCandidates(words) }
-        index.candidates(forType: type, message, values: &values, into: &words)
-        return (0..<count).filter { words[$0 >> 6] & 1 << UInt64($0 & 63) != 0 }
-    }
-
-    /// The rules of an event's type it matches, each evaluated whichever the index picks, by their position among the
-    /// type's rules: what tests check the index's candidates against.
-    ///
-    /// - Parameters:
-    ///   - message: The event.
-    ///   - values: The lane's values.
-    /// - Returns: The positions.
-    func matchingPositions(for message: borrowing Message, values: inout MessageValueCache) -> Set<Int> {
-        values.reset()
-        values.recordPaths = recordPaths
-        let limit = values.scan.limit
-        values.scan.limit = .max
-        defer {
-            values.reset()
-            values.scan.limit = limit
-        }
-        let type = Self.eventType(of: message)
-        guard candidates(forType: type) > 0 else { return [] }
-        let slots = frozen.slots(forType: type), view = frozen.view
-        var matching = Set<Int>()
-        for slot in slots
-        where view.matches(root: frozen.root(of: frozen.rule(at: slot)), message, eventType: type, values: &values) {
-            matching.insert(slot - slots.lowerBound)
-        }
-        return matching
-    }
-
-    /// Count an event that matched more than ``hitLimit`` indicators, and log the lane's first as a fault.
-    ///
-    /// - Parameters:
-    ///   - message: The event.
-    ///   - values: The lane's values, which count it.
-    func noteCapped(_ message: borrowing Message, values: inout MessageValueCache) {
-        values.cappedEvents += 1
-        guard values.cappedEvents == 1 else { return }
-        let name = message.es_event_type
-        Self.logger.fault("""
-            An event matched more than \(Self.hitLimit) indicators: its record lists the first \
-            \(Self.hitLimit). Event type: \(name, privacy: .public)
-            """)
-    }
-
-    /// Count an event whose scan budget ran out somewhere, and log the lane's first as a fault: its type, the pools
-    /// refused and the units spent, never its content.
-    ///
-    /// - Parameters:
-    ///   - message: The event.
-    ///   - values: The lane's values, which count it.
-    private func noteExhausted(_ message: borrowing Message, values: inout MessageValueCache) {
-        values.scanExhaustedEvents += 1
-        guard values.scanExhaustedEvents == 1 else { return }
-        let name = message.es_event_type, pools = ScanPool.names(values.scan.refusedPools)
-        let spent = values.scan.spent
-        Self.logger.fault("""
-            An event's indicator scan budget ran out: some indicators were left undetermined. Event type: \
-            \(name, privacy: .public), pools refused: \(pools, privacy: .public), units spent: \
-            \(spent, privacy: .public) of \(ScanBudget.eventLimit, privacy: .public)
-            """)
     }
 
     /// Stamp an event with what the Security Extension decided for it (``evaluate(_:values:)``), as its record lists

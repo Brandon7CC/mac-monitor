@@ -31,7 +31,9 @@ public struct IndicatorAbout: Equatable {
     ///   - indicator: The indicator, as this Mac has it.
     ///   - baseline: The indicators Mac Monitor ships on this Mac: its pack's.
     ///   - pack: Which pack they are, or `nil` when the Security Extension hasn't said.
-    public init(_ indicator: Indicator, baseline: [Indicator], pack: IndicatorPackStatus?) {
+    ///   - collections: The collections its predicates can name: the Mac's.
+    public init(_ indicator: Indicator, baseline: [Indicator], pack: IndicatorPackStatus?,
+                collections: IndicatorCollections) {
         identity = indicator.id.uuidString
         var rows = [Row(name: "ID", value: identity)]
         if let shipped = baseline.first(where: { $0.id == indicator.id }) {
@@ -46,7 +48,7 @@ public struct IndicatorAbout: Equatable {
             rows.append(Row(name: "Source", value: "Added on this Mac"))
             summary = "Added on this Mac"
         }
-        rows.append(Row(name: "Runs on", value: Self.eventTypes(of: indicator)))
+        rows.append(Row(name: "Runs on", value: Self.eventTypes(of: indicator, collections: collections)))
         if let minEngine = indicator.minEngine {
             rows.append(Row(name: "Requires", value: "Mac Monitor \(minEngine) or later"))
         }
@@ -60,11 +62,14 @@ public struct IndicatorAbout: Equatable {
         return "Mac Monitor (Pack \(pack.sequence))"
     }
 
-    /// - Parameter indicator: An indicator.
-    /// - Returns: The event types its rule names, its predicate's, its sequence's steps' or its threshold's, such as
-    ///   `close, rename`, in order.
-    private static func eventTypes(of indicator: Indicator) -> String {
-        let types = indicator.rule.predicates.reduce(into: Set<String>()) { types, rule in
+    /// - Parameters:
+    ///   - indicator: An indicator.
+    ///   - collections: The collections its predicates can name.
+    /// - Returns: The event types its rule names, its predicate's, its sequence's steps' or its threshold's, with its
+    ///   uses of collections expanded, such as `close, rename`, in order.
+    private static func eventTypes(of indicator: Indicator, collections: IndicatorCollections) -> String {
+        let rule = (try? indicator.rule.expanded(with: collections)) ?? indicator.rule
+        let types = rule.predicates.reduce(into: Set<String>()) { types, rule in
             guard let parsed = try? StreamFilter.Predicate.parse(rule.predicate, for: .indicator) else { return }
             types.formUnion(PredicateEventTypes.eventTypes(of: parsed) ?? [])
         }

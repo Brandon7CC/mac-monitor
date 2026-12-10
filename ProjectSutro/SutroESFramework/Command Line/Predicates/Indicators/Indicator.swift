@@ -162,23 +162,41 @@ public struct Indicator: Codable, Identifiable, Hashable {
                   tables: tables, isEnabled: isEnabled, tactic: tactic, technique: technique, severity: severity)
     }
 
-    /// Why its rule can't be used, or `nil` if it can. A predicate compares one event at a time: no `SUBQUERY`. A
-    /// sequence's steps are each such a predicate, tied together as ``IndicatorSequence/problem`` checks, and so is a
-    /// threshold's, counted as ``IndicatorThreshold/problem`` checks. One that needs a newer Mac Monitor says so
-    /// (``isSupported``).
-    public var problem: String? {
-        if let minEngine, !isSupported { return "It needs Mac Monitor \(minEngine) or later." }
-        switch rule {
-        case .event(let predicate):
-            return Self.problem(with: predicate)
-        case .sequence(let sequence):
-            return sequence.problem
-        case .threshold(let threshold):
-            return threshold.problem
+    /// Why its rule can't be used, or `nil` if it can. Its uses of collections are expanded first
+    /// (``Rule/expanded(with:)``), and one that can't be, such as a `$name` no collection has, is the problem. Then a
+    /// predicate compares one event at a time. A sequence's steps are each such a predicate, tied together as
+    /// ``IndicatorSequence/problem`` checks, and so is a threshold's, counted as ``IndicatorThreshold/problem`` checks.
+    /// One that needs a newer Mac Monitor says so (``isSupported``).
+    ///
+    /// - Parameter collections: The collections its predicates can name: the Mac's.
+    /// - Returns: The reason, or `nil` when it can be used.
+    public func problem(with collections: IndicatorCollections) -> String? {
+        expandedProblem(with: collections) { rule in
+            switch rule {
+            case .event(let predicate): Self.problem(with: predicate)
+            case .sequence(let sequence): sequence.problem
+            case .threshold(let threshold): threshold.problem
+            }
         }
     }
 
-    /// Why a predicate on one event can't be used, as ``problem`` says it.
+    /// Why it can't be used before its rule is read, or what a check of its rule finds once its uses of collections
+    /// are expanded: what ``problem(with:)`` and ``sensorProblem(with:)`` share.
+    ///
+    /// - Parameters:
+    ///   - collections: The collections its predicates can name.
+    ///   - check: Why an expanded rule can't be used, or `nil` when it can.
+    /// - Returns: That it needs a newer Mac Monitor, why its uses can't be expanded, or what `check` says.
+    func expandedProblem(with collections: IndicatorCollections, _ check: (Rule) -> String?) -> String? {
+        if let minEngine, !isSupported { return "It needs Mac Monitor \(minEngine) or later." }
+        do throws(IndicatorCollections.UseProblem) {
+            return check(try rule.expanded(with: collections))
+        } catch {
+            return error.description
+        }
+    }
+
+    /// Why a predicate on one event can't be used, as ``problem(with:)`` says it.
     ///
     /// - Parameter predicate: The predicate.
     /// - Returns: The reason, or `nil` when it can be used.
@@ -286,14 +304,14 @@ public enum IndicatorSelection: Hashable {
     /// One indicator's events, by its identity.
     case indicator(UUID)
 
-    /// The indicators it can filter by: every one that's on and whose predicate can be used, whether or not it marks
-    /// the tables.
+    /// The indicators it can filter by: every one that's on and whose predicate can be used with the set's
+    /// collections (``Indicator/problem(with:)``), whether or not it marks the tables.
     ///
-    /// - Parameter indicators: Every indicator, in order.
-    /// - Returns: Those that can be filtered by one at a time. Any indicator, under the Filters button, shows the
-    ///   events of those that mark the tables.
-    public static func offered(_ indicators: [Indicator]) -> [Indicator] {
-        indicators.filter { $0.isEnabled && $0.problem == nil }
+    /// - Parameter set: Every indicator, in order, and the collections they name.
+    /// - Returns: Those that can be filtered by one at a time, as the set has them. Any indicator, under the Filters
+    ///   button, shows the events of those that mark the tables.
+    public static func offered(_ set: IndicatorSet) -> [Indicator] {
+        set.indicators.filter { $0.isEnabled && $0.problem(with: set.collections) == nil }
     }
 
     /// - Parameters:

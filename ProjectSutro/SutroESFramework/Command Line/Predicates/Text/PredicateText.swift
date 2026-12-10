@@ -134,7 +134,7 @@ public enum PredicateText {
         /// One completion: the word that replaces the one typed, what it is, and what the schema says of it.
         public struct Item: Equatable {
             public enum Kind: Equatable {
-                case key, related, keyword, value
+                case key, related, keyword, value, collection
             }
             public let word: String
             public let kind: Kind
@@ -161,19 +161,22 @@ public enum PredicateText {
 
     /// What completes the word before a location: a key path's next key (`event.exec.target` for `event.exec.ta`), a
     /// keyword or related events, a key path by its last key (`is_adhoc`), a `SUBQUERY` variable's key (`$fd.type`
-    /// in `SUBQUERY(event.exec.fds, $fd, ...)`), or inside quotes a value the schema lists, such as an event type's
-    /// name.
+    /// in `SUBQUERY(event.exec.fds, $fd, ...)`), a collection's name after `IN` (``collectionCompletions(in:at:of:)``),
+    /// or inside quotes a value the schema lists, such as an event type's name.
     ///
     /// - Parameters:
     ///   - text: A predicate.
     ///   - location: Where the word ends, the cursor.
     ///   - audience: What the predicate is for: an indicator's also completes a process's ancestors
     ///     (``LineageField``), which the window's search and `macmonitor` refuse.
+    ///   - collections: The collections whose names complete after `IN`: the Mac's for an indicator's predicate,
+    ///     and none for a search's, which can't name one.
     /// - Returns: The word and its completions, or `nil` if there's no word or nothing completes it.
-    public static func completions(in text: String, at location: Int,
-                                   for audience: PredicateAudience = .search) -> Completion? {
+    public static func completions(in text: String, at location: Int, for audience: PredicateAudience = .search,
+                                   collections: IndicatorCollections = IndicatorCollections()) -> Completion? {
         let string = text as NSString
         guard location <= string.length else { return nil }
+        if let named = collectionCompletions(in: text, at: location, of: collections) { return named }
         if let quoted = tokens(in: text).first(where: { isInside($0, location) }) {
             let range = NSRange(location: quoted.range.location + 1, length: location - quoted.range.location - 1)
             let fragment = string.substring(with: range).lowercased()

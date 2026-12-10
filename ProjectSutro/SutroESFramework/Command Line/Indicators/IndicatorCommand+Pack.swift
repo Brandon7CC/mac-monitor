@@ -49,7 +49,7 @@ extension IndicatorCommand {
             let release = preview.pack.map { "indicator pack \($0.sequence)" } ?? "the indicator pack"
             ask(about: PendingChange(command: "indicators pack install",
                                      question: "Install \(release) from \(source)?") { _ in preview.indicators },
-                then: { install(preview.pack?.sequence) }, otherwise: completion)
+                then: { _ in install(preview.pack?.sequence) }, otherwise: completion)
         }
     }
 

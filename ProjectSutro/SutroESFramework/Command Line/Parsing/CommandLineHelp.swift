@@ -182,7 +182,8 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                   list [--format text|json]               Show this Mac's indicators: a table, or with --format json
                                                           (--json for short) the indicator file export writes.
                   show ID|NAME...                         Show every detail of indicators: state, severity, tactic,
-                                                          technique, description and predicate.
+                                                          technique, description, predicate and the collections
+                                                          it uses.
                   add --name NAME --predicate PREDICATE [--severity SEVERITY]
                                                           Add an indicator of your own: medium unless SEVERITY says.
                   edit ID|NAME [--name NAME] [--predicate PREDICATE] [--severity SEVERITY]
@@ -192,14 +193,15 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                                                           editable keys it has, the rest ignored.
                   edit ID|NAME --restore                  Put one of Mac Monitor's own back as this build ships it.
                   import FILE|- [--replace] [--yes]       Add an indicator file's indicators, replacing those with
-                                                          the same ID, or with --replace make the set exactly them.
-                                                          Reads files Mac Monitor's Settings > Indicators exports.
-                                                          - reads standard input.
+                                                          the same ID, or with --replace make the set exactly them,
+                                                          and the collections it carries, replacing those with the
+                                                          same name. Reads files Mac Monitor's Settings > Indicators
+                                                          exports. - reads standard input.
                   remove ID|NAME...                       Remove indicators, Mac Monitor's own included.
                   enable ID|NAME...                       Turn indicators on.
                   disable ID|NAME...                      Turn indicators off.
                   export [ID|NAME...]                     Write the set, or the indicators named, as an indicator
-                                                          file to standard output.
+                                                          file to standard output, with the collections they use.
                   test PACK --plan PLAN                   Test an indicator pack's payload on recorded events, as
                                                           the indicators repository's tools/mmi test does. Needs
                                                           neither root nor the Security Extension.
@@ -214,8 +216,9 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                                                           Extension.
 
                 import, edit --file and pack install say what they would change, Mac Monitor's own indicators they \
-                would remove, turn off or replace among them, and ask first. --yes goes ahead without asking, and is \
-                needed when there's no terminal to ask at.
+                would remove, turn off or replace among them, and the collections an import adds or replaces, and ask \
+                first. --yes goes ahead without asking, and is needed when there's no terminal to ask at. An import \
+                replaces a collection this Mac has with other entries only once you say yes, or with --yes.
 
                 pack install keeps what this Mac changed: an indicator nobody edited takes the pack's, an edited or \
                 deleted one stays as it is, and one the pack no longer has goes unless it was edited. The Security \
@@ -240,6 +243,12 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 es_event_type, such as 'event.exec != nil AND process.executable.path ENDSWITH "/curl"'. \
                 SEVERITY is low, medium or high: how closely a match is worth looking at. It doesn't change \
                 what matches.
+
+                A predicate can compare a field with one of this Mac's collections, the named sets of values Mac \
+                Monitor's Settings > Indicators edits, as 'target_path IN $launch_folders'. add and edit check each \
+                collection a predicate names against this Mac's. --file takes the predicate alone, not the \
+                collections an exported file carries: import brings those. An indicator file with collections is \
+                version 3, which Mac Monitor 3.3 and earlier don't read.
 
                 An indicator's rule is a predicate on one event, a sequence of events that each match a step's \
                 predicate, or a threshold: a number of events that match one predicate within a window, which tags \

@@ -136,7 +136,8 @@ public final class SavedIndicatorSet {
         baseline = linked
         shipped = Indicator.byID(linked.indicators)
         saved = SavedIndicators(linked.indicators, defaults: linked.indicators)
-        compiled = CompiledIndicators([], defaults: shipped, pack: baseline.sequence)
+        compiled = CompiledIndicators([], defaults: shipped, pack: baseline.sequence,
+                                      collections: IndicatorCollections())
     }
 
     /// Read the saved set, creating it from the shipped indicators on first run. Does nothing once loaded.
@@ -288,9 +289,13 @@ public final class SavedIndicatorSet {
     ///
     /// 1. Refuse a caller that may only read (``MuteAccess/refusal(changing:)``), and every change while the set is
     ///    read-only or can't be kept.
-    /// 2. Work out the next set and check it, refusing the request if it's past a limit.
-    /// 3. Write nothing if nothing changes.
-    /// 4. Compile it, reusing the current set's rules, and check it as compiled.
+    /// 2. Work out the next set, its indicators and its collections (``nextSet(for:)``), and check it, refusing the
+    ///    request if it's past a limit.
+    /// 3. Write nothing if neither its indicators nor its collections change.
+    /// 4. Compile it with its collections, reusing the current set's rules, and check it as compiled: an indicator
+    ///    whose rule or collections changed has to run, and one more past a set-wide limit than the current set
+    ///    withholds refuses it (``CompiledIndicators/withinLimits(_:defaults:pack:collections:reusing:)``). So a set
+    ///    loaded past a limit can be brought back under it.
     /// 5. Save it. If that fails, nothing changes.
     /// 6. Hand it to every follower, and log it with the caller.
     ///
@@ -302,21 +307,25 @@ public final class SavedIndicatorSet {
     func perform(_ request: IndicatorRequest, access: MuteAccess, caller: String) -> IndicatorReply {
         loadIfNeeded()
         if let refusal = refusal(of: request.operation, access: access, caller: caller) { return refusal }
-        let next: [Indicator], nextCompiled: CompiledIndicators
+        var nextSaved: SavedIndicators, nextCompiled: CompiledIndicators
         do {
-            next = try nextIndicators(for: request)
-            try IndicatorFile.validate(next)
+            nextSaved = try nextSet(for: request)
+            try IndicatorFile.validate(nextSaved.indicators)
             /// Restore Defaults also forgets what someone chose, which the indicators alone don't show.
             let forgets = request.operation == .reset && saved.hasChoices
-            guard forgets || !next.isIdentical(to: saved.indicators) else { return reply(.ok) }
-            nextCompiled = CompiledIndicators(next, defaults: shipped, pack: baseline.sequence, reusing: compiled)
-            try IndicatorFile.validate(nextCompiled)
-            try checkRuns(next, compiled: nextCompiled)
+            guard forgets || !nextSaved.isIdentical(to: saved) else { return reply(.ok) }
+            let limit: IndicatorFileError?
+            (nextCompiled, limit) = CompiledIndicators.withinLimits(nextSaved.indicators, defaults: shipped,
+                                                                    pack: baseline.sequence,
+                                                                    collections: nextSaved.collections,
+                                                                    reusing: compiled)
+            if let limit, !nextCompiled.withheld.isSubset(of: compiled.withheld) { throw limit }
+            let changes = nextSaved.collectionChanges(from: saved)
+            try checkRuns(nextSaved.indicators, compiled: nextCompiled,
+                          changing: Set(changes.added + changes.changed + changes.removed))
         } catch {
             return reply(.invalid, failure: "\(error)")
         }
-        var nextSaved = saved
-        nextSaved.indicators = next
         if request.operation == .reset { nextSaved.forgetChoices() }
         guard let bytes = IndicatorFile(nextSaved).encoded(), bytes.count <= IndicatorLimits.maxFileBytes else {
             return reply(.invalid, failure: "The indicators would be larger than \(store.maxSizeText) saved.")
@@ -330,7 +339,7 @@ public final class SavedIndicatorSet {
                 """)
             return reply(.storageFailed, failure: "The indicators couldn't be saved, so nothing changed. \(error)")
         }
-        logChange(request.operation, by: caller, from: saved.indicators, to: next, fields: request.fields)
+        logChange(request.operation, by: caller, from: saved, to: nextSaved, fields: request.fields)
         replace(with: nextSaved, compiled: nextCompiled)
         return reply(.ok, changed: true)
     }
@@ -339,20 +348,24 @@ public final class SavedIndicatorSet {
     /// it can't run would match nothing.
     ///
     /// Two are let through, and stay listed as problems. One the set already has with the same rule, as a set saved
-    /// by Mac Monitor 3.1 may hold: it's refused only once its rule changes. And one the baseline ships as it
-    /// ships it, which a pack may hold for a newer Mac Monitor.
+    /// by Mac Monitor 3.1 may hold: it's refused only once its rule changes, or a collection it uses does. And one
+    /// the baseline ships as it ships it, which a pack may hold for a newer Mac Monitor.
     ///
     /// - Parameters:
     ///   - next: The set a request asks for.
     ///   - compiled: It, compiled.
+    ///   - changing: The collections the request adds, changes or removes, by name: each indicator that uses one is
+    ///     checked as if its rule changed.
     /// - Throws: ``IndicatorFileError/cannotRun(_:_:)`` for the first such indicator, in the set's order.
-    func checkRuns(_ next: [Indicator], compiled: CompiledIndicators) throws(IndicatorFileError) {
+    func checkRuns(_ next: [Indicator], compiled: CompiledIndicators,
+                   changing collections: Set<String>) throws(IndicatorFileError) {
         guard !compiled.problems.isEmpty else { return }
         let reasons = Dictionary(compiled.problems.map { ($0.id, $0.reason) }) { first, _ in first }
         let had = Indicator.byID(saved.indicators)
         for indicator in next {
-            guard let reason = reasons[indicator.id], had[indicator.id]?.rule != indicator.rule,
-                  shipped[indicator.id]?.rule != indicator.rule else { continue }
+            guard let reason = reasons[indicator.id] else { continue }
+            let ruleChanged = had[indicator.id]?.rule != indicator.rule && shipped[indicator.id]?.rule != indicator.rule
+            guard ruleChanged || !collections.isDisjoint(with: indicator.rule.collectionNames) else { continue }
             throw .cannotRun(indicator.name, reason)
         }
     }
@@ -376,11 +389,14 @@ public final class SavedIndicatorSet {
     ///   - status: How the request went.
     ///   - changed: Did the set change?
     ///   - failure: Why the request was refused or invalid.
-    /// - Returns: The reply, with no access: the caller's is added to it. It says whether the set is read-only.
+    /// - Returns: The reply, with no access: the caller's is added to it. It says whether the set is read-only, and
+    ///   names the saved collections this build can't read, once each in name order, when there are any.
     func reply(_ status: IndicatorReply.Status, changed: Bool = false, failure: String? = nil) -> IndicatorReply {
-        IndicatorReply(status: status, changed: changed, indicators: saved.indicators,
-                       problems: compiled.problems.map { IndicatorReply.Problem(id: $0.id, reason: $0.reason) },
-                       failure: failure, notice: notice, readOnly: state != .writable,
-                       pack: describe(baseline), baseline: defaults)
+        let unreadable = Set(saved.unreadableCollectionNames).sorted()
+        return IndicatorReply(status: status, changed: changed, indicators: saved.indicators,
+                              problems: compiled.problems.map { IndicatorReply.Problem(id: $0.id, reason: $0.reason) },
+                              failure: failure, notice: notice, readOnly: state != .writable,
+                              pack: describe(baseline), baseline: defaults, collections: saved.collections.all,
+                              unreadableCollections: unreadable.isEmpty ? nil : unreadable)
     }
 }

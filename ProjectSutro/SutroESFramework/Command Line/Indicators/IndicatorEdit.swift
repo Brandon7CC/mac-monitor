@@ -169,10 +169,7 @@ extension CommandLineParser {
             }
             return name
         case .predicate:
-            if let problem = IndicatorCompiler.problem(with: value) {
-                throw CommandLineUsageError.unusableIndicator(
-                    "The Security Extension can't run the predicate. \(problem)")
-            }
+            try checkRuns(value)
             return value
         case .severity:
             return try indicatorSeverity(value).rawValue

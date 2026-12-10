@@ -35,6 +35,14 @@ final class CompletingTextView: NSTextView {
     private var isListShowing: Bool { loadedPanel?.isVisible == true }
     /// What the predicate is for, which decides the key paths it underlines (``PredicateSyntax``) and completes.
     var audience = PredicateAudience.search
+    /// The collections whose `$name` it colors and completes after `IN`: the Mac's for an indicator's predicate, and
+    /// none for a search's. A change recolors the text.
+    var collections = IndicatorCollections() {
+        didSet {
+            guard collections != oldValue, let textStorage else { return }
+            PredicateSyntax.highlight(textStorage, for: audience, collections: collections)
+        }
+    }
 
     /// The rest of the chosen completion, drawn in grey after the cursor, when the cursor ends the word.
     private var ghost: String? {
@@ -65,7 +73,7 @@ final class CompletingTextView: NSTextView {
     func setText(_ text: String) {
         isSettingText = true
         string = text
-        if let textStorage { PredicateSyntax.highlight(textStorage, for: audience) }
+        if let textStorage { PredicateSyntax.highlight(textStorage, for: audience, collections: collections) }
         isSettingText = false
         guard completion != nil else { return }
         DispatchQueue.main.async { [weak self] in self?.hideCompletion() }
@@ -129,7 +137,8 @@ final class CompletingTextView: NSTextView {
             }
         } else if selector == #selector(insertTab(_:)) || selector == #selector(cancelOperation(_:)),
                   selectedRange().length == 0,
-                  PredicateText.completions(in: string, at: selectedRange().location, for: audience) != nil {
+                  PredicateText.completions(in: string, at: selectedRange().location, for: audience,
+                                            collections: collections) != nil {
             dismissed = false
             return refreshCompletion(evenEmpty: true)
         }
@@ -152,7 +161,8 @@ final class CompletingTextView: NSTextView {
     private func refreshCompletion(evenEmpty: Bool = false) {
         let caret = selectedRange()
         guard caret.length == 0, !dismissed, window != nil,
-              let found = PredicateText.completions(in: string, at: caret.location, for: audience),
+              let found = PredicateText.completions(in: string, at: caret.location, for: audience,
+                                                    collections: collections),
               evenEmpty || found.range.length > 0 else { return hideCompletion() }
         if completion?.range.location != found.range.location || completion?.items.first != found.items.first {
             selected = 0
@@ -356,68 +366,5 @@ private struct CompletionList: View {
         let parent = typed.lastIndex(of: ".").map { typed.index(after: $0) } ?? typed.startIndex
         let shown = word[parent...], fragment = typed[parent...]
         return (String(shown.prefix(fragment.count)), String(shown.dropFirst(fragment.count)))
-    }
-}
-
-
-// MARK: - Badges
-/// What a completion or a library row is, as Xcode badges its completions: K a key, R related events, W a keyword,
-/// V a value, S a saved predicate, and a clock a recent one.
-struct CompletionBadge: View {
-    enum Kind {
-        case key, related, keyword, value, saved, recent
-    }
-
-    let kind: Kind
-
-    /// - Parameter kind: A completion's kind.
-    init(kind: PredicateText.Completion.Item.Kind) {
-        switch kind {
-        case .key: self.kind = .key
-        case .related: self.kind = .related
-        case .keyword: self.kind = .keyword
-        case .value: self.kind = .value
-        }
-    }
-
-    /// - Parameter kind: A library row's kind.
-    init(_ kind: Kind) {
-        self.kind = kind
-    }
-
-    var body: some View {
-        Group {
-            if kind == .recent {
-                Image(systemName: "clock").font(.system(size: 9, weight: .bold))
-            } else {
-                Text(letter).font(.system(size: 10, weight: .bold))
-            }
-        }
-        .foregroundStyle(.white)
-        .frame(width: 16, height: 16)
-        .background(color, in: RoundedRectangle(cornerRadius: 4))
-        .accessibilityHidden(true)
-    }
-
-    private var letter: String {
-        switch kind {
-        case .key: return "K"
-        case .related: return "R"
-        case .keyword: return "W"
-        case .value: return "V"
-        case .saved: return "S"
-        case .recent: return ""
-        }
-    }
-
-    private var color: Color {
-        switch kind {
-        case .key: return Color(nsColor: PredicateSyntax.keyColor)
-        case .related: return Color(nsColor: PredicateSyntax.variableColor)
-        case .keyword: return Color(nsColor: PredicateSyntax.keywordColor)
-        case .value: return Color(nsColor: PredicateSyntax.stringColor)
-        case .saved: return .orange
-        case .recent: return .gray
-        }
     }
 }

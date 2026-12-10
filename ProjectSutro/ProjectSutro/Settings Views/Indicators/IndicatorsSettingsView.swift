@@ -41,6 +41,8 @@ struct IndicatorsSettingsView: View {
     @State private var importing = false
     /// What an import did, or why it couldn't.
     @State private var imported: (title: String, message: String)?
+    /// A file Import read that replaces collections the Mac has with other entries, while it asks first.
+    @State private var replacing: IndicatorExchange.Contents?
     /// The indicator to scroll the sections to, until they have.
     @State private var revealed: AnyHashable?
     /// The newer indicator pack being offered, while its sheet is open.
@@ -58,7 +60,9 @@ struct IndicatorsSettingsView: View {
                 Button("Import…") { importing = true }
                     .disabled(!canChange)
                     .help("Add indicators from a JSON file to this Mac's")
-                Button("Export…") { exporting = IndicatorsFile(cards.flatMap(\.indicators)) }
+                Button("Export…") {
+                    exporting = IndicatorsFile(cards.flatMap(\.indicators), collections: store.collections)
+                }
                     .disabled(cards.isEmpty)
                     .help("Save the indicators listed to a JSON file to share")
                 Button("Add Indicator…") { editing = .new(Self.newIndicator(in: scope.shown(search: query))) }
@@ -93,17 +97,27 @@ struct IndicatorsSettingsView: View {
             }
         }
         .sheet(item: $editing) { editing in
-            IndicatorEditorSheet(indicator: editing.indicator, model: search.queries, canChange: canChange,
-                                 save: { store.save($0, from: editing.original) },
+            IndicatorEditorSheet(indicator: editing.indicator, model: search.queries, collections: store.collections,
+                                 canChange: canChange, save: { store.save($0, from: editing.original) },
                                  delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
                                  about: editing.isNew ? nil : IndicatorAbout(editing.indicator,
                                                                              baseline: store.engine.baseline,
-                                                                             pack: store.engine.pack))
+                                                                             pack: store.engine.pack,
+                                                                             collections: store.collections))
         }
         .fileExporter(isPresented: Binding { exporting != nil } set: { if !$0 { exporting = nil } },
                       document: exporting, contentType: .json, defaultFilename: exporting?.defaultName) { _ in }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            Self.importFile(result, into: store) { imported = ($0, $1) }
+            Self.importFile(result, into: store, confirm: { replacing = $0 }) { imported = ($0, $1) }
+        }
+        .confirmationDialog(replacing.flatMap(store.replacementQuestion(importing:))?.title ?? "",
+                            isPresented: Binding { replacing != nil } set: { if !$0 { replacing = nil } },
+                            presenting: replacing) { contents in
+            Button("Replace and Import", role: .destructive) {
+                Self.importContents(contents, replacing: true, into: store) { imported = ($0, $1) }
+            }
+        } message: { contents in
+            Text(store.replacementQuestion(importing: contents)?.message ?? "")
         }
         .alert(imported?.title ?? "", isPresented: Binding { imported != nil } set: { if !$0 { imported = nil } }) {
             Button("OK") {}
@@ -226,7 +240,7 @@ struct IndicatorsSettingsView: View {
             .id(AnyHashable(indicator.id))
             .contextMenu {
                 Button("Edit…") { editing = .existing(indicator) }
-                Button("Export…") { exporting = IndicatorsFile([indicator]) }
+                Button("Export…") { exporting = IndicatorsFile([indicator], collections: store.collections) }
                 Button("Duplicate") {
                     var copy = indicator
                     copy.id = UUID()

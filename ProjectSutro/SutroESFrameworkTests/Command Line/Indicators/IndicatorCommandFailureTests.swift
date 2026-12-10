@@ -33,12 +33,13 @@ final class IndicatorCommandFailureTests: XCTestCase {
     ///   - invocation: The command.
     ///   - service: The Security Extension.
     ///   - file: What every file read holds, as JSON: the first shipped indicator in an indicator file unless given.
-    ///   - encode: Writes indicators as an indicator file: the real encoder unless given.
+    ///   - encode: Writes indicators and their collections as an indicator file: the real encoder unless given.
     ///   - timeout: How long to wait for the command's own request: ``answered`` unless given, ``held`` for a change
     ///     the service holds.
     /// - Returns: What it did.
     private func run(_ invocation: IndicatorInvocation, against service: ServiceHoldingChanges, file: Any? = nil,
-                     encode: @escaping ([Indicator]) throws -> Data = IndicatorExchange.data(of:),
+                     encode: @escaping ([Indicator], [IndicatorCollection]) throws -> Data
+                        = IndicatorExchange.data(of:collections:),
                      timeout: DispatchTimeInterval = IndicatorCommandFailureTests.answered) throws -> IndicatorRun {
         let client = StreamClient(connection: NSXPCConnection(listenerEndpoint: service.endpoint), requirement: nil)
         client.activate(receiving: TestStreamReader()) { _ in }
@@ -58,7 +59,7 @@ final class IndicatorCommandFailureTests: XCTestCase {
     func testIndicatorsThatCantBeEncodedFail() throws {
         let service = ServiceHoldingChanges()
         for invocation in [IndicatorInvocation.export(), .list(format: .json)] {
-            let failed = try run(invocation, against: service) { _ in throw EncodingFailed() }
+            let failed = try run(invocation, against: service) { _, _ in throw EncodingFailed() }
             XCTAssertEqual(failed.failure, CommandLineFailure(.software, """
                 The indicators couldn't be written as JSON: Nothing encodes.
                 """), "\(invocation)")

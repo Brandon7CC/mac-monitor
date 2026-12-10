@@ -28,7 +28,8 @@ public extension IndicatorSequence {
     }
 
     /// Why it can't be used, or `nil` when it can: its shape, as ``shapeProblem`` checks it, then each step's
-    /// predicate, as a rule on one event's is checked (``Indicator/problem``).
+    /// predicate, as a rule on one event's is checked (``Indicator/problem(with:)``). Its predicates are read as they
+    /// are, so an indicator's uses of collections are expanded before this is asked.
     var problem: String? {
         shapeProblem ?? steps.lazy.compactMap { step in
             Indicator.problem(with: step.predicate).map { "The step \(step.name): \($0)" }
@@ -36,7 +37,8 @@ public extension IndicatorSequence {
     }
 
     /// Why the Security Extension can't run it, or `nil` when it can: its shape, then each step's predicate, as the
-    /// Security Extension compiles a rule on one event's (``IndicatorCompiler``).
+    /// Security Extension compiles a rule on one event's (``IndicatorCompiler``). Its predicates are read as they are,
+    /// as ``problem`` reads them.
     var sensorProblem: String? {
         shapeProblem ?? steps.lazy.compactMap { step in
             IndicatorCompiler.problem(with: step.predicate).map { "The step \(step.name): \($0.description)" }

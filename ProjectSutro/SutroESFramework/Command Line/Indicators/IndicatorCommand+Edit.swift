@@ -16,6 +16,9 @@ import Foundation
 /// rather than brought back. A rename onto another indicator's name is refused here, as `add` refuses one. An edit
 /// from a file asks first, unless `--yes`.
 ///
+/// A rule that names collections (`$name`) is checked against the Mac's collections, as the list has them. A file's
+/// own `collections` are left out, since only an import brings them.
+///
 /// An edit to a shipped indicator's rule, rather than its tactic, technique or severity, stops Mac Monitor's updates
 /// changing it (``SavedIndicators``), so that's said on standard error, with the `--restore` that brings it back.
 extension IndicatorCommand {
@@ -44,6 +47,9 @@ extension IndicatorCommand {
             }
             let fields = target.changedFields(to: edited), shipped = reply.shipped
             try Self.checkRuns([edited], by: reply)
+            if fields.contains(.predicate) {
+                try Self.checkCollections(of: edited, by: reply, refusal: "The edit can't be made.")
+            }
             try Self.check(edited, fields: fields, among: reply.indicators)
             guard !fields.isEmpty else {
                 let already = edit.change == .restore ? "is already Mac Monitor's own" : "already has that"
@@ -62,7 +68,7 @@ extension IndicatorCommand {
             }
             guard case .file(let path, confirmed: false) = edit.change else { return send() }
             let source = path == "-" ? "standard input" : TerminalSafeText.quoted(path)
-            ask(about: .editing(target, to: edited, fields: fields, from: source), then: send,
+            ask(about: .editing(target, to: edited, fields: fields, from: source), then: { _ in send() },
                 otherwise: completion)
         }
     }

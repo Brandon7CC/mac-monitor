@@ -29,6 +29,8 @@ struct IndicatorEditorSheet: View {
     @State private var showsAbout = false
     /// The main window's queries, for the preview, or `nil` with no main window.
     let model: EventQueryModel?
+    /// The Mac's collections, which the predicate's uses are expanded with to check and preview it.
+    let collections: IndicatorCollections
     /// May the Mac's indicators be changed? How it marks the tables always may.
     let canChange: Bool
     let save: (Indicator) -> Void
@@ -42,15 +44,17 @@ struct IndicatorEditorSheet: View {
     /// - Parameters:
     ///   - indicator: The indicator to start from.
     ///   - model: The main window's queries.
+    ///   - collections: The Mac's collections.
     ///   - canChange: May the Mac's indicators be changed?
     ///   - save: Keeps the indicator.
     ///   - delete: Removes it, or `nil` when it's new or can't be.
     ///   - about: Where it comes from and what it runs on, or `nil` when it's new.
-    init(indicator: Indicator, model: EventQueryModel?, canChange: Bool = true, save: @escaping (Indicator) -> Void,
-         delete: ((Indicator) -> Void)? = nil, about: IndicatorAbout? = nil) {
+    init(indicator: Indicator, model: EventQueryModel?, collections: IndicatorCollections, canChange: Bool = true,
+         save: @escaping (Indicator) -> Void, delete: ((Indicator) -> Void)? = nil, about: IndicatorAbout? = nil) {
         _indicator = State(initialValue: indicator)
         openedRule = indicator.rule
         self.model = model
+        self.collections = collections
         self.canChange = canChange
         self.save = save
         self.delete = delete
@@ -58,8 +62,8 @@ struct IndicatorEditorSheet: View {
     }
 
     var body: some View {
-        let problem = indicator.problem
-        let sensorProblem = problem == nil ? indicator.sensorProblem : nil
+        let problem = indicator.problem(with: collections)
+        let sensorProblem = problem == nil ? indicator.sensorProblem(with: collections) : nil
         /// Every indicator runs in the Security Extension, so a rule it can't run isn't saved. The rule the
         /// indicator already had stays, as a set saved by Mac Monitor 3.1 may hold one.
         let blocks = sensorProblem != nil && indicator.rule != openedRule
@@ -128,7 +132,8 @@ struct IndicatorEditorSheet: View {
                 Section {
                     switch indicator.rule {
                     case .event:
-                        PredicateTextView(text: predicate, editor: editor, audience: .indicator)
+                        PredicateTextView(text: predicate, editor: editor, audience: .indicator,
+                                          collections: collections)
                             .frame(height: 140)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
@@ -160,7 +165,9 @@ struct IndicatorEditorSheet: View {
                 }
                 if let predicate = indicator.predicate {
                     Section("Preview") {
-                        IndicatorPreview(predicate: predicate, isUsable: problem == nil, model: model)
+                        /// What it matches is what its uses of collections expand to.
+                        IndicatorPreview(predicate: (try? collections.expanded(predicate)) ?? predicate,
+                                         isUsable: problem == nil, model: model)
                     }
                 }
             }

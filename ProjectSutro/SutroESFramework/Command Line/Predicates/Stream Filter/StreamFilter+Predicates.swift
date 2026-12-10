@@ -111,6 +111,9 @@ enum PredicateGuard {
             guard comparison.predicateOperatorType != .customSelector else {
                 throw refusal(comparison.predicateFormat, for: audience)
             }
+            if let name = collectionUse(comparison, in: variable), audience != .indicator {
+                throw collectionRefusal(name, for: audience)
+            }
             try check(comparison.leftExpression, for: audience, in: variable, of: collection)
             try check(comparison.rightExpression, for: audience, in: variable, of: collection)
             try checkList(comparison, for: audience, in: variable, of: collection)

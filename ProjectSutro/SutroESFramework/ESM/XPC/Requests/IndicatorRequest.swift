@@ -12,9 +12,11 @@ import Foundation
 /// A request about the Mac's indicator set, from Mac Monitor or `macmonitor`, as JSON over XPC: the one set the
 /// Security Extension keeps (``SavedIndicatorSet``) and stamps every captured event with.
 ///
-/// Import and Export happen in the caller: it reads a file into indicators and sends `.add` or `.replace`, and writes
-/// the indicators of a reply to a file. The Security Extension only ever reads indicators, never a file or a path to
-/// one. Severity, like the rest of an indicator but its view switches, is part of the indicator, so it travels here.
+/// Import and Export happen in the caller: it reads a file into indicators and sends `.add` or `.replace`, or
+/// `.setCollections` for a file that carries collections, and writes the indicators of a reply to a file, with the
+/// collections they use. The Security Extension only ever reads indicators and collections, never a file or a path
+/// to one. Severity, like the rest of an indicator but its view switches, is part of the indicator, so it travels
+/// here.
 ///
 /// A signed indicator pack is the one file that crosses: its bytes travel in the request (``pack``), since the
 /// Security Extension has to check the signature over exactly them (``IndicatorPackVerifier``).
@@ -39,7 +41,9 @@ public struct IndicatorRequest: XPCRequest, Equatable {
         case remove
         /// Turn the indicators ``IndicatorRequest/ids`` names on or off, as ``IndicatorRequest/enabled`` says.
         case setEnabled
-        /// Make the set exactly the request's indicators.
+        /// Make the set exactly the request's indicators. A request that brings collections
+        /// (``IndicatorRequest/collections``) takes them first, as ``setCollections`` does, in the same change. A
+        /// Security Extension older than 3.4 ignores them, so a caller sends them only to 3.4 or later.
         case replace
         /// Make the set the indicators this Security Extension ships, whoever asks: Restore Defaults. The asker
         /// sends none of its own, so a Mac Monitor of another build can't put its list in their place, which would
@@ -60,6 +64,17 @@ public struct IndicatorRequest: XPCRequest, Equatable {
         case installPack
         /// Change what the Security Extension does about newer packs to ``IndicatorRequest/mode``.
         case setPackMode
+        /// Add the request's collections (``IndicatorRequest/collections``), or put each in place of the one with its
+        /// name, and merge its indicators, if it brings any, as ``add`` does, all in one change: how an import with
+        /// collections arrives, and a collection someone saves. A collection with the name of a different one is
+        /// refused unless the request says to replace it (``IndicatorRequest/replacesCollections``), and one the set
+        /// has as it is changes nothing. One that names the collection it was (``IndicatorRequest/collection``)
+        /// renames it in the same change, refused while anything uses it. A Security Extension older than 3.4
+        /// answers it unsupported.
+        case setCollections
+        /// Remove the collection ``IndicatorRequest/collection`` names. One an indicator uses is refused, with the
+        /// indicators that use it. A Security Extension older than 3.4 answers it unsupported.
+        case removeCollection
 
         /// Is the request about a signed pack to check or install?
         var bringsPack: Bool { self == .checkPack || self == .installPack }
@@ -85,6 +100,15 @@ public struct IndicatorRequest: XPCRequest, Equatable {
     /// The sequence of the pack the caller checked, for ``Operation/installPack``: an install that would bring
     /// another release is refused, so what's installed is what was asked about. `nil` installs whatever is newest.
     public var expecting: Int?
+    /// The collections to add, or to put in place of those with their names, for ``Operation/setCollections`` and
+    /// ``Operation/replace``.
+    public var collections: [IndicatorCollection]
+    /// The name of the collection to remove, without `$`, for ``Operation/removeCollection``, or the name of the one
+    /// the request's collection was, for a rename with ``Operation/setCollections``.
+    public var collection: String?
+    /// Replace collections with these names that differ, for ``Operation/setCollections`` and ``Operation/replace``,
+    /// rather than refuse them?
+    public var replacesCollections: Bool
 
     /// - Parameters:
     ///   - operation: What to do.
@@ -95,9 +119,13 @@ public struct IndicatorRequest: XPCRequest, Equatable {
     ///   - pack: A signed pack's file, to check or install.
     ///   - mode: What to do about newer packs.
     ///   - expecting: The sequence of the pack the caller checked.
+    ///   - collections: The collections to add or replace.
+    ///   - collection: The name of the collection to remove, or that a renamed one was.
+    ///   - replacesCollections: Replace collections with these names that differ?
     public init(_ operation: Operation, indicators: [Indicator] = [], ids: [UUID] = [], enabled: Bool? = nil,
                 fields: [Indicator.EditableField] = [], pack: Data? = nil, mode: IndicatorPackMode? = nil,
-                expecting: Int? = nil) {
+                expecting: Int? = nil, collections: [IndicatorCollection] = [], collection: String? = nil,
+                replacesCollections: Bool = false) {
         version = Self.currentVersion
         self.operation = operation
         self.indicators = indicators
@@ -107,11 +135,14 @@ public struct IndicatorRequest: XPCRequest, Equatable {
         self.pack = pack
         self.mode = mode
         self.expecting = expecting
+        self.collections = collections
+        self.collection = collection
+        self.replacesCollections = replacesCollections
     }
 
     /// Read the version, then the operation as a name, so a newer request is reported as unsupported rather than as
-    /// malformed. Every indicator has to decode (``Indicator/init(from:)``), within its field limits. Fields are read
-    /// by name, so one a newer Mac Monitor added is unsupported too.
+    /// malformed. Every indicator and collection has to decode (``Indicator/init(from:)``), within its field limits.
+    /// Fields are read by name, so one a newer Mac Monitor added is unsupported too.
     ///
     /// - Parameter decoder: The decoder.
     /// - Throws: ``XPCRequestError`` for a version below 1 or newer than this build's, an unknown operation or field,
@@ -136,6 +167,9 @@ public struct IndicatorRequest: XPCRequest, Equatable {
             return mode
         }
         expecting = try container.decodeIfPresent(Int.self, forKey: .expecting)
+        collections = try container.decodeIfPresent([IndicatorCollection].self, forKey: .collections) ?? []
+        collection = try container.decodeIfPresent(String.self, forKey: .collection)
+        replacesCollections = try container.decodeIfPresent(Bool.self, forKey: .replacesCollections) ?? false
     }
 
     /// Why some JSON isn't an indicator request: where, and what.
@@ -209,6 +243,13 @@ public struct IndicatorReply: XPCReply, Equatable {
     /// a caller knows which kinds of rule it runs (``runs(_:)``). Every reply this build makes says its own. `nil`
     /// from a Security Extension older than 3.4, which doesn't say.
     public var engine: ReleaseVersion? = Indicator.engineVersion
+    /// The Mac's collections, in name order, which the set's predicates name as `$name`. `nil` from a Security
+    /// Extension older than 3.4, which has none.
+    public var collections: [IndicatorCollection]?
+    /// The names of the saved collections this build can't read, kept as they were saved, in name order: a newer
+    /// build's, or one past a limit. A collection with one of these names replaces it, and removing one by name takes
+    /// it out. `nil` from a Security Extension older than 3.4, and from one that keeps none.
+    public var unreadableCollections: [String]?
 
     /// - Parameters:
     ///   - status: How the request went.
@@ -221,9 +262,12 @@ public struct IndicatorReply: XPCReply, Equatable {
     ///   - readOnly: Can nobody change the set?
     ///   - pack: Which release the shipped indicators are.
     ///   - baseline: The shipped indicators the set is saved against.
+    ///   - collections: The Mac's collections.
+    ///   - unreadableCollections: The names of the saved collections this build can't read.
     public init(status: Status, changed: Bool = false, indicators: [Indicator], problems: [Problem] = [],
                 failure: String? = nil, notice: String? = nil, access: MuteAccess? = nil, readOnly: Bool = false,
-                pack: IndicatorPackStatus? = nil, baseline: [Indicator]? = nil) {
+                pack: IndicatorPackStatus? = nil, baseline: [Indicator]? = nil,
+                collections: [IndicatorCollection]? = nil, unreadableCollections: [String]? = nil) {
         self.status = status
         self.changed = changed
         self.indicators = indicators
@@ -234,14 +278,17 @@ public struct IndicatorReply: XPCReply, Equatable {
         self.readOnly = readOnly
         self.pack = pack
         self.baseline = baseline
+        self.collections = collections
+        self.unreadableCollections = unreadableCollections
     }
 }
 
 
 extension IndicatorReply {
     /// Everything but the version and status may be missing, an unknown status reads as ``Status/unsupported``, an
-    /// unknown access as none, a missing `readOnly` as `false`, and an indicator or problem that doesn't read is left
-    /// out, so a newer Security Extension's reply still reads. A pack status or an engine that doesn't read is none.
+    /// unknown access as none, a missing `readOnly` as `false`, and an indicator, problem or collection that doesn't
+    /// read is left out, so a newer Security Extension's reply still reads. A pack status, an engine or a list of
+    /// unreadable collections that doesn't read is none.
     ///
     /// - Parameter decoder: The decoder.
     /// - Throws: A `DecodingError` for a missing version or status.
@@ -263,6 +310,9 @@ extension IndicatorReply {
         baseline = (try? container.decodeIfPresent([Lossy<Indicator>].self, forKey: .baseline))?.compactMap(\.value)
         notes = try? container.decodeIfPresent(String.self, forKey: .notes)
         engine = try? container.decodeIfPresent(ReleaseVersion.self, forKey: .engine)
+        collections = (try? container.decodeIfPresent([Lossy<IndicatorCollection>].self, forKey: .collections))?
+            .compactMap(\.value)
+        unreadableCollections = try? container.decodeIfPresent([String].self, forKey: .unreadableCollections)
     }
 }
 
@@ -274,15 +324,27 @@ extension IndicatorReply {
         baseline.map(Indicator.byID) ?? CompiledIndicators.shippedDefaults
     }
 
-    /// Does the Security Extension that answered run a kind of rule? One older than 3.4 says no ``engine``: it runs a
-    /// sequence when it sends its shipped indicators (``baseline``), as 3.2 and 3.3 do, and never a threshold. One
-    /// that can't run a rule's kind refuses it as a kind that needs a newer Mac Monitor, which reads as if the caller
-    /// were the old one.
+    /// The release whose rules the Security Extension that answered runs: the ``engine`` it says, or for one older
+    /// than 3.4, which doesn't say, 3.2 when it sends its shipped indicators (``baseline``), as 3.2 and 3.3 do, and
+    /// 3.1 when it doesn't.
+    public var engineRelease: ReleaseVersion {
+        engine ?? ReleaseVersion(3, baseline == nil ? 1 : 2, 0)
+    }
+
+    /// Does the Security Extension that answered run a kind of rule? One older than 3.4 runs a sequence when it's 3.2
+    /// or 3.3, and never a threshold (``engineRelease``). One that can't run a rule's kind refuses it as a kind that
+    /// needs a newer Mac Monitor, which reads as if the caller were the old one.
     ///
     /// - Parameter kind: The kind of rule.
     /// - Returns: Whether it runs rules of that kind.
     public func runs(_ kind: Indicator.Rule.Kind) -> Bool {
-        (engine ?? ReleaseVersion(3, baseline == nil ? 1 : 2, 0)) >= kind.since
+        engineRelease >= kind.since
+    }
+
+    /// Does the Security Extension that answered keep collections? One older than 3.4 answers a change to them
+    /// unsupported, and can't run an indicator that names one.
+    public var runsCollections: Bool {
+        engineRelease >= IndicatorCollections.since
     }
 }
 

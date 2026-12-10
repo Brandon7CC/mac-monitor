@@ -219,11 +219,13 @@
 		28FFA9B6290F0D0000977D3F /* AgentSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FFA9B5290F0D0000977D3F /* AgentSettingsView.swift */; };
 		37C57AD3860D8FD159D6A6D5 /* PeerSignature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FE251EA98108555E2281F03 /* PeerSignature.swift */; };
 		3B09005499A6B2009E0C7197 /* PredicateCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62BA102FB28AAA1A05A4B05 /* PredicateCompletion.swift */; };
+		6C0CA100000000000000000A /* CompletionBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000009 /* CompletionBadge.swift */; };
 		4D4D00000000000000000002 /* MuteSet+Revisions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000001 /* MuteSet+Revisions.swift */; };
 		4D4D00000000000000000004 /* MuteSetUpgrade.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000003 /* MuteSetUpgrade.swift */; };
 		4D4D00000000000000000006 /* MuteSetUpdatePrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000005 /* MuteSetUpdatePrompt.swift */; };
 		4D4D00000000000000000008 /* SavedMuteSet+Upgrades.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000007 /* SavedMuteSet+Upgrades.swift */; };
 		4D4D0000000000000000000A /* SavedIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000009 /* SavedIndicators.swift */; };
+		6C0C5A000000000000000002 /* SavedIndicators+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */; };
 		4D4D0000000000000000000C /* IndicatorMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000B /* IndicatorMatcher.swift */; };
 		4D4D0000000000000000000E /* IndicatorRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000D /* IndicatorRow.swift */; };
 		4D4D00000000000000000010 /* IndicatorEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000F /* IndicatorEditorSheet.swift */; };
@@ -246,6 +248,9 @@
 		4D4D0000000000000000002C /* StringMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000002B /* StringMatching.swift */; };
 		4D4D0000000000000000002E /* StringMatching+Foundation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000002D /* StringMatching+Foundation.swift */; };
 		4D4D00000000000000000030 /* CompiledIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000002F /* CompiledIndicators.swift */; };
+		6C0CF2000000000000000002 /* CompiledIndicators+Candidates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF2000000000000000001 /* CompiledIndicators+Candidates.swift */; };
+		6C0CF2000000000000000004 /* CompiledIndicators+Faults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF2000000000000000003 /* CompiledIndicators+Faults.swift */; };
+		6C0CF1000000000000000004 /* CompiledIndicators+Limits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF1000000000000000003 /* CompiledIndicators+Limits.swift */; };
 		4D4D00000000000000000032 /* FrozenPrograms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000031 /* FrozenPrograms.swift */; };
 		4D4D00000000000000000034 /* IndicatorProgram+Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000033 /* IndicatorProgram+Layout.swift */; };
 		4D4D00000000000000000036 /* Indicators+Building.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000035 /* Indicators+Building.swift */; };
@@ -265,6 +270,7 @@
 		3D4F00000000000000000016 /* SavedIndicatorSet+Verifying.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */; };
 		3D4F00000000000000000014 /* SavedIndicatorSet+Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */; };
 		3D4F0000000000000000000A /* SavedIndicatorSet+Changes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */; };
+		6C0C5A000000000000000004 /* SavedIndicatorSet+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */; };
 		3D4F00000000000000000006 /* SavedIndicatorSet+Packs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000005 /* SavedIndicatorSet+Packs.swift */; };
 		4D4D00000000000000000051 /* IndicatorInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000050 /* IndicatorInvocation.swift */; };
 		4D4D00000000000000000053 /* IndicatorCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000052 /* IndicatorCommand.swift */; };
@@ -274,6 +280,7 @@
 		4D4D0000000000000000005B /* StreamCommand+Indicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005A /* StreamCommand+Indicators.swift */; };
 		4D4D0000000000000000005D /* FileInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005C /* FileInput.swift */; };
 		4D4D00000000000000000060 /* IndicatorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005F /* IndicatorEngine.swift */; };
+		6C0CA1000000000000000002 /* IndicatorEngine+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */; };
 		3D4F00000000000000000018 /* IndicatorPackOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000017 /* IndicatorPackOffer.swift */; };
 		4D4D00000000000000000062 /* EventIndicatorMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000061 /* EventIndicatorMatcher.swift */; };
 		4D4D00000000000000000064 /* IndicatorViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000063 /* IndicatorViews.swift */; };
@@ -303,6 +310,7 @@
 		4D4D000000000000000000B5 /* IndicatorEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000B4 /* IndicatorEdit.swift */; };
 		4D4D000000000000000000B7 /* IndicatorCommand+Edit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000B6 /* IndicatorCommand+Edit.swift */; };
 		3D4F00000000000000000008 /* IndicatorCommand+Pack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000007 /* IndicatorCommand+Pack.swift */; };
+		6C0CC1000000000000000002 /* IndicatorCommand+Import.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CC1000000000000000001 /* IndicatorCommand+Import.swift */; };
 		4D4D000000000000000000B9 /* IndicatorEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000B8 /* IndicatorEditing.swift */; };
 		4D4D000000000000000000BB /* StopWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000BA /* StopWatchdog.swift */; };
 		4D4D000000000000000000BD /* SensorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000BC /* SensorService.swift */; };
@@ -607,6 +615,7 @@
 		F17E00000000000000000008 /* CommandLineOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000007 /* CommandLineOptions.swift */; };
 		F17E0000000000000000000A /* CommandLineCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000009 /* CommandLineCompletion.swift */; };
 		F17E0000000000000000000C /* StreamFilter+Predicates.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000000B /* StreamFilter+Predicates.swift */; };
+		6C0CF1000000000000000002 /* StreamFilter+CollectionUse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF1000000000000000001 /* StreamFilter+CollectionUse.swift */; };
 		F17E0000000000000000000E /* SetupRequirements.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000000D /* SetupRequirements.swift */; };
 		F17E00000000000000000010 /* RequirementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000000F /* RequirementsView.swift */; };
 		F17E00000000000000000012 /* SecurityExtensionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000011 /* SecurityExtensionSettingsView.swift */; };
@@ -624,10 +633,12 @@
 		F17E00000000000000000028 /* PredicateEditorPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000027 /* PredicateEditorPane.swift */; };
 		F17E0000000000000000002A /* StreamFilter+Relations.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000029 /* StreamFilter+Relations.swift */; };
 		F17E0000000000000000002C /* PredicateText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002B /* PredicateText.swift */; };
+		6C0CA1000000000000000006 /* PredicateText+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000005 /* PredicateText+Collections.swift */; };
 		F17E0000000000000000002E /* RecordKeyPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002D /* RecordKeyPaths.swift */; };
 		F17E00000000000000000030 /* StreamFilter+Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002F /* StreamFilter+Store.swift */; };
 		F17E00000000000000000032 /* Indicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000031 /* Indicator.swift */; };
 		F17E00000000000000000034 /* IndicatorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000033 /* IndicatorStore.swift */; };
+		6C0CA1000000000000000008 /* IndicatorStore+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000007 /* IndicatorStore+Collections.swift */; };
 		F17E00000000000000000036 /* IndicatorsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000035 /* IndicatorsSettingsView.swift */; };
 		F17E00000000000000000038 /* NSExpression+Walking.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000037 /* NSExpression+Walking.swift */; };
 		F17E0000000000000000003A /* Indicators+Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000039 /* Indicators+Defaults.swift */; };
@@ -636,6 +647,7 @@
 		F17E00000000000000000040 /* CompletionPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003F /* CompletionPlacement.swift */; };
 		F17E00000000000000000046 /* RecordIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000045 /* RecordIndicators.swift */; };
 		F17E00000000000000000048 /* IndicatorExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000047 /* IndicatorExchange.swift */; };
+		6C0CA1000000000000000004 /* IndicatorExchange+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000003 /* IndicatorExchange+Collections.swift */; };
 		F17E0000000000000000004A /* IndicatorsFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000049 /* IndicatorsFile.swift */; };
 		F17E7E000000000000000002 /* FileType.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E7E000000000000000001 /* FileType.swift */; };
 		F17E7E000000000000000004 /* MachOHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E7E000000000000000003 /* MachOHeader.swift */; };
@@ -655,9 +667,16 @@
 		3D2D00000000000000000015 /* ReleaseVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000014 /* ReleaseVersion.swift */; };
 		3D2D00000000000000000017 /* IndicatorSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000016 /* IndicatorSequence.swift */; };
 		3D2D00000000000000000019 /* IndicatorSequence+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */; };
+		6C0C7E000000000000000002 /* IndicatorSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C7E000000000000000001 /* IndicatorSet.swift */; };
 		7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000001 /* IndicatorThreshold.swift */; };
 		7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */; };
 		7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000005 /* Indicator+Coding.swift */; };
+		6C0C00000000000000000002 /* IndicatorCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000001 /* IndicatorCollection.swift */; };
+		6C0C00000000000000000004 /* IndicatorCollection+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000003 /* IndicatorCollection+Validation.swift */; };
+		6C0C00000000000000000006 /* IndicatorCollection+Expansion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000005 /* IndicatorCollection+Expansion.swift */; };
+		6C0C00000000000000000008 /* IndicatorCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000007 /* IndicatorCollections.swift */; };
+		6C0C0000000000000000000A /* IndicatorCollections+Expansion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */; };
+		6C0C0000000000000000000C /* Indicator+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C0000000000000000000B /* Indicator+Collections.swift */; };
 		3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001A /* SequenceStepsView.swift */; };
 		7A4E00000000000000000008 /* ThresholdRuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000007 /* ThresholdRuleView.swift */; };
 		3D2D0000000000000000001D /* IndicatorPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001C /* IndicatorPack.swift */; };
@@ -1134,6 +1153,7 @@
 		4D4D00000000000000000005 /* MuteSetUpdatePrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuteSetUpdatePrompt.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000007 /* SavedMuteSet+Upgrades.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedMuteSet+Upgrades.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000009 /* SavedIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedIndicators.swift; sourceTree = "<group>"; };
+		6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicators+Collections.swift"; sourceTree = "<group>"; };
 		4D4D0000000000000000000B /* IndicatorMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorMatcher.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000000D /* IndicatorRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRow.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000000F /* IndicatorEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditorSheet.swift; sourceTree = "<group>"; };
@@ -1156,6 +1176,9 @@
 		4D4D0000000000000000002B /* StringMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringMatching.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000002D /* StringMatching+Foundation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StringMatching+Foundation.swift"; sourceTree = "<group>"; };
 		4D4D0000000000000000002F /* CompiledIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompiledIndicators.swift; sourceTree = "<group>"; };
+		6C0CF2000000000000000001 /* CompiledIndicators+Candidates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompiledIndicators+Candidates.swift"; sourceTree = "<group>"; };
+		6C0CF2000000000000000003 /* CompiledIndicators+Faults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompiledIndicators+Faults.swift"; sourceTree = "<group>"; };
+		6C0CF1000000000000000003 /* CompiledIndicators+Limits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompiledIndicators+Limits.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000031 /* FrozenPrograms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrozenPrograms.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000033 /* IndicatorProgram+Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorProgram+Layout.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000035 /* Indicators+Building.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicators+Building.swift"; sourceTree = "<group>"; };
@@ -1175,6 +1198,7 @@
 		3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Verifying.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Updates.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Changes.swift"; sourceTree = "<group>"; };
+		6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Collections.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000005 /* SavedIndicatorSet+Packs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Packs.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000050 /* IndicatorInvocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorInvocation.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000052 /* IndicatorCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCommand.swift; sourceTree = "<group>"; };
@@ -1184,6 +1208,7 @@
 		4D4D0000000000000000005A /* StreamCommand+Indicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Indicators.swift"; sourceTree = "<group>"; };
 		4D4D0000000000000000005C /* FileInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInput.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000005F /* IndicatorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEngine.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorEngine+Collections.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000017 /* IndicatorPackOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPackOffer.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000061 /* EventIndicatorMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventIndicatorMatcher.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000063 /* IndicatorViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorViews.swift; sourceTree = "<group>"; };
@@ -1213,6 +1238,7 @@
 		4D4D000000000000000000B4 /* IndicatorEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEdit.swift; sourceTree = "<group>"; };
 		4D4D000000000000000000B6 /* IndicatorCommand+Edit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCommand+Edit.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000007 /* IndicatorCommand+Pack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCommand+Pack.swift"; sourceTree = "<group>"; };
+		6C0CC1000000000000000001 /* IndicatorCommand+Import.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCommand+Import.swift"; sourceTree = "<group>"; };
 		4D4D000000000000000000B8 /* IndicatorEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditing.swift; sourceTree = "<group>"; };
 		4D4D000000000000000000BA /* StopWatchdog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopWatchdog.swift; sourceTree = "<group>"; };
 		4D4D000000000000000000BC /* SensorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorService.swift; sourceTree = "<group>"; };
@@ -1296,6 +1322,7 @@
 		7E5A1C900000000000000005 /* ProcessLineageMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLineageMode.swift; sourceTree = "<group>"; };
 		977CFB6E60CA9EE1E08789F9 /* CommandLineAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineAccess.swift; sourceTree = "<group>"; };
 		A62BA102FB28AAA1A05A4B05 /* PredicateCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateCompletion.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000009 /* CompletionBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionBadge.swift; sourceTree = "<group>"; };
 		A6E000000000000000000001 /* EventType+Processes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EventType+Processes.swift"; sourceTree = "<group>"; };
 		A6E000000000000000000003 /* EventAge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAge.swift; sourceTree = "<group>"; };
 		A7E000000000000000000001 /* MemoryMappingNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryMappingNames.swift; sourceTree = "<group>"; };
@@ -1515,6 +1542,7 @@
 		F17E00000000000000000007 /* CommandLineOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineOptions.swift; sourceTree = "<group>"; };
 		F17E00000000000000000009 /* CommandLineCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineCompletion.swift; sourceTree = "<group>"; };
 		F17E0000000000000000000B /* StreamFilter+Predicates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+Predicates.swift"; sourceTree = "<group>"; };
+		6C0CF1000000000000000001 /* StreamFilter+CollectionUse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+CollectionUse.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000000D /* SetupRequirements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupRequirements.swift; sourceTree = "<group>"; };
 		F17E0000000000000000000F /* RequirementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequirementsView.swift; sourceTree = "<group>"; };
 		F17E00000000000000000011 /* SecurityExtensionSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityExtensionSettingsView.swift; sourceTree = "<group>"; };
@@ -1532,10 +1560,12 @@
 		F17E00000000000000000027 /* PredicateEditorPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEditorPane.swift; sourceTree = "<group>"; };
 		F17E00000000000000000029 /* StreamFilter+Relations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+Relations.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000002B /* PredicateText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateText.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000005 /* PredicateText+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateText+Collections.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000002D /* RecordKeyPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordKeyPaths.swift; sourceTree = "<group>"; };
 		F17E0000000000000000002F /* StreamFilter+Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+Store.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000031 /* Indicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Indicator.swift; sourceTree = "<group>"; };
 		F17E00000000000000000033 /* IndicatorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorStore.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000007 /* IndicatorStore+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorStore+Collections.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000035 /* IndicatorsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorsSettingsView.swift; sourceTree = "<group>"; };
 		F17E00000000000000000037 /* NSExpression+Walking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSExpression+Walking.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000039 /* Indicators+Defaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicators+Defaults.swift"; sourceTree = "<group>"; };
@@ -1544,6 +1574,7 @@
 		F17E0000000000000000003F /* CompletionPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionPlacement.swift; sourceTree = "<group>"; };
 		F17E00000000000000000045 /* RecordIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordIndicators.swift; sourceTree = "<group>"; };
 		F17E00000000000000000047 /* IndicatorExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorExchange.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000003 /* IndicatorExchange+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorExchange+Collections.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000049 /* IndicatorsFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorsFile.swift; sourceTree = "<group>"; };
 		F17E7E000000000000000001 /* FileType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileType.swift; sourceTree = "<group>"; };
 		F17E7E000000000000000003 /* MachOHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachOHeader.swift; sourceTree = "<group>"; };
@@ -1564,9 +1595,16 @@
 		3D2D00000000000000000014 /* ReleaseVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReleaseVersion.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000016 /* IndicatorSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorSequence.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorSequence+Validation.swift"; sourceTree = "<group>"; };
+		6C0C7E000000000000000001 /* IndicatorSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorSet.swift; sourceTree = "<group>"; };
 		7A4E00000000000000000001 /* IndicatorThreshold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold.swift"; sourceTree = "<group>"; };
 		7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold+Validation.swift"; sourceTree = "<group>"; };
 		7A4E00000000000000000005 /* Indicator+Coding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Coding.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000001 /* IndicatorCollection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000003 /* IndicatorCollection+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection+Validation.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000005 /* IndicatorCollection+Expansion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection+Expansion.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000007 /* IndicatorCollections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollections.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollections+Expansion.swift"; sourceTree = "<group>"; };
+		6C0C0000000000000000000B /* Indicator+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Collections.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001A /* SequenceStepsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceStepsView.swift"; sourceTree = "<group>"; };
 		7A4E00000000000000000007 /* ThresholdRuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThresholdRuleView.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001C /* IndicatorPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorPack.swift"; sourceTree = "<group>"; };
@@ -3501,6 +3539,9 @@
 			isa = PBXGroup;
 			children = (
 				4D4D0000000000000000002F /* CompiledIndicators.swift */,
+				6C0CF2000000000000000001 /* CompiledIndicators+Candidates.swift */,
+				6C0CF2000000000000000003 /* CompiledIndicators+Faults.swift */,
+				6C0CF1000000000000000003 /* CompiledIndicators+Limits.swift */,
 				3D2D0000000000000000002A /* CompiledIndicators+Sequences.swift */,
 				3D2D00000000000000000028 /* CompiledIndicators+Building.swift */,
 				4D4D00000000000000000084 /* CompiledIndicators+Source.swift */,
@@ -3567,6 +3608,7 @@
 				4D4D00000000000000000049 /* IndicatorFile.swift */,
 				4D4D0000000000000000004B /* SavedIndicatorSet.swift */,
 				3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */,
+				6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */,
 				4D4D0000000000000000004D /* SavedIndicatorSet+Loading.swift */,
 				3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */,
 				3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */,
@@ -3581,6 +3623,7 @@
 				4D4D00000000000000000054 /* IndicatorCommand+Confirmation.swift */,
 				4D4D000000000000000000B6 /* IndicatorCommand+Edit.swift */,
 				3D4F00000000000000000007 /* IndicatorCommand+Pack.swift */,
+				6C0CC1000000000000000001 /* IndicatorCommand+Import.swift */,
 				4D4D00000000000000000052 /* IndicatorCommand.swift */,
 				4D4D00000000000000000050 /* IndicatorInvocation.swift */,
 				4D4D00000000000000000056 /* IndicatorLookup.swift */,
@@ -3603,6 +3646,7 @@
 				4D4D000000000000000000B8 /* IndicatorEditing.swift */,
 				4D4D00000000000000000063 /* IndicatorViews.swift */,
 				4D4D0000000000000000005F /* IndicatorEngine.swift */,
+				6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */,
 				3D4F00000000000000000017 /* IndicatorPackOffer.swift */,
 				66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */,
 				898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */,
@@ -4683,6 +4727,7 @@
 				D15C0000000000000000014E /* PredicateTextView.swift */,
 				D15C00000000000000000150 /* RecordKeyLibrary.swift */,
 				A62BA102FB28AAA1A05A4B05 /* PredicateCompletion.swift */,
+				6C0CA1000000000000000009 /* CompletionBadge.swift */,
 			);
 			path = "Event Search";
 			sourceTree = "<group>";
@@ -4717,6 +4762,7 @@
 				4D4D0000000000000000006A /* IndicatorImportBanner.swift */,
 				3D4F0000000000000000001D /* IndicatorPackBanner.swift */,
 				F17E00000000000000000033 /* IndicatorStore.swift */,
+				6C0CA1000000000000000007 /* IndicatorStore+Collections.swift */,
 				4D4D00000000000000000068 /* IndicatorMarks.swift */,
 				F17E00000000000000000049 /* IndicatorsFile.swift */,
 				0D0D0D00000000000000F101 /* Editor */,
@@ -4789,6 +4835,7 @@
 			isa = PBXGroup;
 			children = (
 				D15C0000000000000000015F /* Related Events */,
+				6C0C0000000000000000000D /* Collections */,
 				4D4D0000000000000000D201 /* Indicators */,
 				4D4D0000000000000000D202 /* Defaults */,
 				4D4D0000000000000000D203 /* Matching */,
@@ -4798,6 +4845,19 @@
 			path = Predicates;
 			sourceTree = "<group>";
 		};
+		6C0C0000000000000000000D /* Collections */ = {
+			isa = PBXGroup;
+			children = (
+				6C0C00000000000000000001 /* IndicatorCollection.swift */,
+				6C0C00000000000000000003 /* IndicatorCollection+Validation.swift */,
+				6C0C00000000000000000005 /* IndicatorCollection+Expansion.swift */,
+				6C0C00000000000000000007 /* IndicatorCollections.swift */,
+				6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */,
+				6C0C0000000000000000000B /* Indicator+Collections.swift */,
+			);
+			path = Collections;
+			sourceTree = "<group>";
+		};
 		4D4D0000000000000000D201 /* Indicators */ = {
 			isa = PBXGroup;
 			children = (
@@ -4805,6 +4865,7 @@
 				4D4D000000000000000000B0 /* Indicator+Editing.swift */,
 				3D2D00000000000000000010 /* Indicator+Tactic.swift */,
 				3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */,
+				6C0C7E000000000000000001 /* IndicatorSet.swift */,
 				7A4E00000000000000000001 /* IndicatorThreshold.swift */,
 				7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */,
 				7A4E00000000000000000005 /* Indicator+Coding.swift */,
@@ -4816,7 +4877,9 @@
 				4D4D0000000000000000007A /* IndicatorScope.swift */,
 				4D4D00000000000000000070 /* IndicatorFilter.swift */,
 				4D4D00000000000000000009 /* SavedIndicators.swift */,
+				6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */,
 				F17E00000000000000000047 /* IndicatorExchange.swift */,
+				6C0CA1000000000000000003 /* IndicatorExchange+Collections.swift */,
 				3D2D0000000000000000001C /* IndicatorPack.swift */,
 				4D4D000000000000000000B2 /* IndicatorExchange+Entries.swift */,
 			);
@@ -4852,6 +4915,7 @@
 				F17E00000000000000000005 /* StreamFilter.swift */,
 				4D4D0000000000000000006E /* StreamFilter+Indicators.swift */,
 				F17E0000000000000000000B /* StreamFilter+Predicates.swift */,
+				6C0CF1000000000000000001 /* StreamFilter+CollectionUse.swift */,
 				D15C00000000000000000163 /* StreamFilter+Records.swift */,
 				F17E0000000000000000002F /* StreamFilter+Store.swift */,
 				D15C00000000000000000161 /* BoundedMatches.swift */,
@@ -4865,6 +4929,7 @@
 			isa = PBXGroup;
 			children = (
 				F17E0000000000000000002B /* PredicateText.swift */,
+				6C0CA1000000000000000005 /* PredicateText+Collections.swift */,
 				4D4D00000000000000000086 /* PredicateLayout.swift */,
 				5E5E00000000000000000001 /* PredicateLayout+Passed.swift */,
 				F17E0000000000000000003F /* CompletionPlacement.swift */,
@@ -5410,6 +5475,7 @@
 				4D4D0000000000000000003C /* IndicatorVerdicts.swift in Sources */,
 				3D4F0000000000000000005D /* IndicatorMatchedField.swift in Sources */,
 				F17E00000000000000000048 /* IndicatorExchange.swift in Sources */,
+				6C0CA1000000000000000004 /* IndicatorExchange+Collections.swift in Sources */,
 				3D2D0000000000000000001D /* IndicatorPack.swift in Sources */,
 				4D4D000000000000000000B3 /* IndicatorExchange+Entries.swift in Sources */,
 				CB1C0000000000000000008C /* TerminalPrompt.swift in Sources */,
@@ -5433,6 +5499,7 @@
 				4D4D00000000000000000055 /* IndicatorCommand+Confirmation.swift in Sources */,
 				4D4D000000000000000000B7 /* IndicatorCommand+Edit.swift in Sources */,
 				3D4F00000000000000000008 /* IndicatorCommand+Pack.swift in Sources */,
+				6C0CC1000000000000000002 /* IndicatorCommand+Import.swift in Sources */,
 				4D4D00000000000000000053 /* IndicatorCommand.swift in Sources */,
 				4D4D00000000000000000051 /* IndicatorInvocation.swift in Sources */,
 				CB1C00000000000000000078 /* FileOutput.swift in Sources */,
@@ -5457,6 +5524,7 @@
 				CB1C00000000000000000034 /* PipelineScope.swift in Sources */,
 				F17E00000000000000000006 /* StreamFilter.swift in Sources */,
 				F17E0000000000000000000C /* StreamFilter+Predicates.swift in Sources */,
+				6C0CF1000000000000000002 /* StreamFilter+CollectionUse.swift in Sources */,
 				D15C00000000000000000162 /* BoundedMatches.swift in Sources */,
 				D15C00000000000000000164 /* StreamFilter+Records.swift in Sources */,
 				F17E00000000000000000032 /* Indicator.swift in Sources */,
@@ -5466,14 +5534,22 @@
 				4D4D000000000000000000B1 /* Indicator+Editing.swift in Sources */,
 				3D2D00000000000000000011 /* Indicator+Tactic.swift in Sources */,
 				3D2D00000000000000000019 /* IndicatorSequence+Validation.swift in Sources */,
+				6C0C7E000000000000000002 /* IndicatorSet.swift in Sources */,
 				7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */,
 				7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */,
 				7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */,
+				6C0C00000000000000000002 /* IndicatorCollection.swift in Sources */,
+				6C0C00000000000000000004 /* IndicatorCollection+Validation.swift in Sources */,
+				6C0C00000000000000000006 /* IndicatorCollection+Expansion.swift in Sources */,
+				6C0C00000000000000000008 /* IndicatorCollections.swift in Sources */,
+				6C0C0000000000000000000A /* IndicatorCollections+Expansion.swift in Sources */,
+				6C0C0000000000000000000C /* Indicator+Collections.swift in Sources */,
 				3D2D00000000000000000017 /* IndicatorSequence.swift in Sources */,
 				3D2D00000000000000000015 /* ReleaseVersion.swift in Sources */,
 				3D2D00000000000000000013 /* Indicator+Rule.swift in Sources */,
 				4D4D0000000000000000001E /* IndicatorSeverity.swift in Sources */,
 				4D4D0000000000000000000A /* SavedIndicators.swift in Sources */,
+				6C0C5A000000000000000002 /* SavedIndicators+Collections.swift in Sources */,
 				4D4D0000000000000000000C /* IndicatorMatcher.swift in Sources */,
 				4D4D00000000000000000062 /* EventIndicatorMatcher.swift in Sources */,
 				4D4D00000000000000000022 /* PredicateEventTypes.swift in Sources */,
@@ -5484,6 +5560,7 @@
 				F17E00000000000000000030 /* StreamFilter+Store.swift in Sources */,
 				4D4D0000000000000000006F /* StreamFilter+Indicators.swift in Sources */,
 				F17E0000000000000000002C /* PredicateText.swift in Sources */,
+				6C0CA1000000000000000006 /* PredicateText+Collections.swift in Sources */,
 				4D4D00000000000000000087 /* PredicateLayout.swift in Sources */,
 				5E5E00000000000000000002 /* PredicateLayout+Passed.swift in Sources */,
 				F17E00000000000000000040 /* CompletionPlacement.swift in Sources */,
@@ -5690,6 +5767,9 @@
 				4D4D0000000000000000002A /* IndicatorCompiler.swift in Sources */,
 				3D4F00000000000000000059 /* FieldFilterConflicts.swift in Sources */,
 				4D4D00000000000000000030 /* CompiledIndicators.swift in Sources */,
+				6C0CF2000000000000000002 /* CompiledIndicators+Candidates.swift in Sources */,
+				6C0CF2000000000000000004 /* CompiledIndicators+Faults.swift in Sources */,
+				6C0CF1000000000000000004 /* CompiledIndicators+Limits.swift in Sources */,
 				3D2D0000000000000000002B /* CompiledIndicators+Sequences.swift in Sources */,
 				3D2D00000000000000000029 /* CompiledIndicators+Building.swift in Sources */,
 				4D4D00000000000000000085 /* CompiledIndicators+Source.swift in Sources */,
@@ -5802,6 +5882,7 @@
 				2847138C2A2E9D4D00FA4E59 /* ProfileAddEvent.swift in Sources */,
 				283C4D4829E0E16F009FF6D3 /* SubscriptionEngine.swift in Sources */,
 				4D4D00000000000000000060 /* IndicatorEngine.swift in Sources */,
+				6C0CA1000000000000000002 /* IndicatorEngine+Collections.swift in Sources */,
 				3D4F00000000000000000018 /* IndicatorPackOffer.swift in Sources */,
 				4D4D0000000000000000006D /* SensorSupport.swift in Sources */,
 				4D4D00000000000000000064 /* IndicatorViews.swift in Sources */,
@@ -5855,6 +5936,7 @@
 				3D4F00000000000000000016 /* SavedIndicatorSet+Verifying.swift in Sources */,
 				3D4F00000000000000000014 /* SavedIndicatorSet+Updates.swift in Sources */,
 				3D4F0000000000000000000A /* SavedIndicatorSet+Changes.swift in Sources */,
+				6C0C5A000000000000000004 /* SavedIndicatorSet+Collections.swift in Sources */,
 				3D4F00000000000000000006 /* SavedIndicatorSet+Packs.swift in Sources */,
 				28AF16612923099400AA75A5 /* ESMessage+CoreDataClass.swift in Sources */,
 				28A2501B299FF635007B0753 /* FileRenameEvent.swift in Sources */,
@@ -5952,6 +6034,7 @@
 				D15C0000000000000000014F /* PredicateTextView.swift in Sources */,
 				D15C00000000000000000151 /* RecordKeyLibrary.swift in Sources */,
 				3B09005499A6B2009E0C7197 /* PredicateCompletion.swift in Sources */,
+				6C0CA100000000000000000A /* CompletionBadge.swift in Sources */,
 				F17E00000000000000000010 /* RequirementsView.swift in Sources */,
 				D15C00000000000000000106 /* TraceSession.swift in Sources */,
 				D15C000000000000000006A1 /* TraceSession+Saving.swift in Sources */,
@@ -6064,6 +6147,7 @@
 				3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */,
 				7A4E00000000000000000008 /* ThresholdRuleView.swift in Sources */,
 				F17E00000000000000000034 /* IndicatorStore.swift in Sources */,
+				6C0CA1000000000000000008 /* IndicatorStore+Collections.swift in Sources */,
 				4D4D00000000000000000069 /* IndicatorMarks.swift in Sources */,
 				F17E0000000000000000004A /* IndicatorsFile.swift in Sources */,
 				F17E00000000000000000012 /* SecurityExtensionSettingsView.swift in Sources */,

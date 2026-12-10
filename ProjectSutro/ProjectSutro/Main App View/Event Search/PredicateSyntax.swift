@@ -19,6 +19,8 @@ enum PredicateSyntax {
     static let numberColor = dynamic(light: 0x1C00CF, dark: 0xD0BF69)
     static let variableColor = dynamic(light: 0x6C36A9, dark: 0xA167E6)
     static let commentColor = dynamic(light: 0x5D6C79, dark: 0x6C7986)
+    /// A collection's `$name`, which expands to its entries as a macro does, in Xcode's preprocessor color.
+    static let collectionColor = dynamic(light: 0x643820, dark: 0xFD8F3F)
 
     /// - Parameters:
     ///   - size: The text's size, in points.
@@ -36,7 +38,10 @@ enum PredicateSyntax {
     ///   - size: The text's size, in points: 12 in the editor.
     ///   - audience: What the predicate is for, which decides the key paths it may use: an indicator's reads a
     ///     process's ancestors, and the window's search doesn't.
-    static func highlight(_ storage: NSTextStorage, size: CGFloat = 12, for audience: PredicateAudience = .search) {
+    ///   - collections: The collections whose `$name` is colored as one (``PredicateText/collectionRanges(in:of:)``):
+    ///     the Mac's for an indicator's predicate, and none for a search's.
+    static func highlight(_ storage: NSTextStorage, size: CGFloat = 12, for audience: PredicateAudience = .search,
+                          collections: IndicatorCollections = IndicatorCollections()) {
         let font = monospaced(size: size)
         let boldFont = monospaced(size: size, weight: .semibold)
         let full = NSRange(location: 0, length: storage.length)
@@ -77,6 +82,9 @@ enum PredicateSyntax {
                     offset += range.length + 1
                 }
             }
+        }
+        for range in PredicateText.collectionRanges(in: storage.string, of: collections) {
+            storage.addAttributes([.foregroundColor: collectionColor, .font: boldFont], range: range)
         }
         storage.endEditing()
     }

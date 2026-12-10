@@ -46,7 +46,8 @@ public enum IndicatorTable {
     }
 
     /// Every detail of indicators, as `macmonitor indicators show` writes them: each one's name, then a fact a
-    /// line, with a blank line between indicators.
+    /// line, with a blank line between indicators. A rule that names collections lists them last, each with how many
+    /// entries the Mac's has, or that the Mac has none of that name.
     ///
     /// ```
     /// New executable
@@ -65,9 +66,11 @@ public enum IndicatorTable {
     ///   - indicators: The indicators, in the order to show them.
     ///   - problems: The indicators the Security Extension can't run, and why.
     ///   - defaults: The indicators Mac Monitor ships, by identity.
+    ///   - collections: The Mac's collections, which their rules can name: none unless given.
     /// - Returns: The text, ending in a newline, every value escaped for a terminal.
     public static func details(_ indicators: [Indicator], problems: [IndicatorReply.Problem] = [],
-                               defaults: [UUID: Indicator] = CompiledIndicators.shippedDefaults) -> String {
+                               defaults: [UUID: Indicator] = CompiledIndicators.shippedDefaults,
+                               collections: IndicatorCollections = IndicatorCollections()) -> String {
         let reasons = Dictionary(problems.map { ($0.id, $0.reason) }) { first, _ in first }
         return indicators.map { indicator -> String in
             let reason = reasons[indicator.id]
@@ -82,7 +85,7 @@ public enum IndicatorTable {
                 ("Default", isDefault ?? "no"),
                 ("Event tables", indicator.tableMarks.title),
                 ("Description", indicator.description.isEmpty ? "none" : indicator.description),
-            ] + ruleRows(of: indicator.rule)
+            ] + ruleRows(of: indicator.rule) + collectionRows(of: indicator.rule, in: collections)
             let width = rows.map(\.0.count).max() ?? 0
             return ([TerminalSafeText.text(indicator.name)] + rows.map { name, value in
                 "  \(name.padding(toLength: width, withPad: " ", startingAt: 0))   \(TerminalSafeText.text(value))"
@@ -137,5 +140,21 @@ public enum IndicatorTable {
         case .threshold(let threshold):
             return [("Threshold", threshold.summary), ("Predicate", threshold.predicate)]
         }
+    }
+
+    /// The row of the collections a rule names (``Indicator/Rule/collectionNames``), or none when it names none.
+    ///
+    /// - Parameters:
+    ///   - rule: The rule.
+    ///   - collections: The Mac's collections.
+    /// - Returns: Such as ("Collections", "$launch_folders (2 entries), $programs (not on this Mac)").
+    private static func collectionRows(of rule: Indicator.Rule, in collections: IndicatorCollections)
+        -> [(String, String)] {
+        let names = rule.collectionNames
+        guard !names.isEmpty else { return [] }
+        return [("Collections", names.map { name in
+            let count = collections[name]?.entries.count
+            return "$\(name) (" + (count.map { $0 == 1 ? "1 entry" : "\($0) entries" } ?? "not on this Mac") + ")"
+        }.joined(separator: ", "))]
     }
 }

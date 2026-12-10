@@ -128,7 +128,7 @@ public enum IndicatorCompiler {
 
 // MARK: - Sensor problems
 /// Why the Security Extension can't run an indicator's predicate. Settings shows it beside the card, as "Not run by
-/// the Security Extension: <reason>" (``Indicator/sensorProblem``).
+/// the Security Extension: <reason>" (``Indicator/sensorProblem(with:)``).
 public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
     /// The predicate can't be used at all: too long, unreadable, or more than a comparison of the record's values.
     case unreadable(String)

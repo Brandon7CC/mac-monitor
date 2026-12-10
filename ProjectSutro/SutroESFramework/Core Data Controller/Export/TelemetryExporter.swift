@@ -72,11 +72,12 @@ public final class TelemetryExporter {
     ///   - reportInterval: The shortest time between progress reports while writing: a tenth of a second, as opening a
     ///     trace reports, or none, so tests see a report per batch.
     ///   - workers: Batches fetched and encoded at once.
-    ///   - indicators: The indicators each record lists under `indicators`, or `nil` to leave the key out.
+    ///   - indicators: The indicators each record lists under `indicators`, with the collections they name, or `nil`
+    ///     to leave the key out.
     ///   - snapshots: The process snapshots that go with the store's events (``StoredSnapshots``). Each is written
     ///     before the first record that needs it.
     init(container: NSPersistentContainer, pretty: Bool, reportInterval: UInt64 = 100_000_000,
-         workers: Int = TelemetryExporter.defaultWorkers, indicators: [Indicator]? = nil,
+         workers: Int = TelemetryExporter.defaultWorkers, indicators: IndicatorSet? = nil,
          snapshots: SnapshotTable = SnapshotTable()) {
         context = container.newBackgroundContext()
         self.pretty = pretty
@@ -86,7 +87,7 @@ public final class TelemetryExporter {
         prefetch = ESMessage.recordPrefetchKeyPaths(in: container.managedObjectModel)
         self.workers = (0..<max(1, workers)).map { _ in
             Worker(context: container.newBackgroundContext(), pretty: pretty,
-                   indicators: indicators.map(RecordIndicators.init))
+                   indicators: indicators.map { RecordIndicators($0) })
         }
     }
     

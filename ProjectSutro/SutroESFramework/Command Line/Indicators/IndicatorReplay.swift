@@ -48,13 +48,16 @@ struct IndicatorReplay {
     /// The values each event's rules read, kept between events as the Security Extension keeps them.
     private var values = MessageValueCache()
 
-    /// - Parameter indicators: The indicators to run, each turned on.
-    init(_ indicators: [Indicator]) {
+    /// - Parameters:
+    ///   - indicators: The indicators to run, each turned on.
+    ///   - collections: The collections their predicates can name. A pack's name none: they're expanded when it's
+    ///     built.
+    init(_ indicators: [Indicator], collections: IndicatorCollections) {
         compiled = CompiledIndicators(indicators.map { indicator in
             var on = indicator
             on.isEnabled = true
             return on
-        }, defaults: [:])
+        }, defaults: [:], collections: collections)
     }
 
     /// Replay a file's records, in its order.
