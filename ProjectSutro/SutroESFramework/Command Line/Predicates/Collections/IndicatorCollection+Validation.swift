@@ -31,6 +31,15 @@ public extension IndicatorCollection {
     /// and underscores, a description past ``Limits``, too few or too many entries, an entry whose value can't be used
     /// (``Entry/problem``), or an entry listed twice, its kind and its value's bytes the same (``Entry/identity``).
     var problem: String? {
+        if let problem = nameProblem ?? descriptionProblem ?? countProblem { return problem }
+        if let problem = entries.lazy.compactMap(\.problem).first { return problem }
+        var seen: Set<Entry.Identity> = []
+        return entries.first { !seen.insert($0.identity).inserted }.map(Self.listedTwice)
+    }
+
+    /// Why its name can't be used, or `nil` when it can: a lowercase letter, then lowercase letters, digits and
+    /// underscores, at most ``Limits/nameLength`` characters.
+    var nameProblem: String? {
         guard name.range(of: Limits.name, options: .regularExpression) != nil else {
             return "The collection name '\(name)' must be a lowercase letter, then lowercase letters, digits and "
                 + "underscores."
@@ -38,17 +47,26 @@ public extension IndicatorCollection {
         guard name.count <= Limits.nameLength else {
             return "A collection's name is \(Limits.nameLength) characters at most."
         }
-        guard description.utf8.count <= Limits.descriptionBytes else {
-            return "Its description is longer than \(Limits.descriptionBytes / 1_024) KiB."
-        }
-        guard Limits.entries.contains(entries.count) else {
-            return "A collection has \(Self.grouped(Limits.entries.lowerBound)) to "
-                + "\(Self.grouped(Limits.entries.upperBound)) entries, not \(Self.grouped(entries.count))."
-        }
-        if let problem = entries.lazy.compactMap(\.problem).first { return problem }
-        var seen: Set<Entry.Identity> = []
-        let twice = entries.first { !seen.insert($0.identity).inserted }
-        return twice.map { "It lists the \($0.kind.rawValue) entry \($0.quoted) twice." }
+        return nil
+    }
+
+    /// Why its description can't be used, or `nil` when it's within ``Limits/descriptionBytes``.
+    var descriptionProblem: String? {
+        guard description.utf8.count > Limits.descriptionBytes else { return nil }
+        return "Its description is longer than \(Limits.descriptionBytes / 1_024) KiB."
+    }
+
+    /// Why it has too few or too many entries, or `nil` when the count is within ``Limits/entries``.
+    var countProblem: String? {
+        guard !Limits.entries.contains(entries.count) else { return nil }
+        return "A collection has \(Self.grouped(Limits.entries.lowerBound)) to "
+            + "\(Self.grouped(Limits.entries.upperBound)) entries, not \(Self.grouped(entries.count))."
+    }
+
+    /// - Parameter entry: An entry listed a second time.
+    /// - Returns: The problem that names it.
+    internal static func listedTwice(_ entry: Entry) -> String {
+        "It lists the \(entry.kind.rawValue) entry \(entry.quoted) twice."
     }
 
     /// - Parameter count: A count.

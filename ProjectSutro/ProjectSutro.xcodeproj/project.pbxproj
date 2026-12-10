@@ -819,6 +819,14 @@
 		59094FEAC438BCFEEFCBDCC9 /* XProtectRuleStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52493317BEEFEE5AA9EFC50 /* XProtectRuleStatus.swift */; };
 		788F99D11E27780CE2BAF1C9 /* XProtectRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8FC8688F5EB93E399C4179 /* XProtectRulesSettingsView.swift */; };
 		24335986185A20D17D721A1D /* XProtectRuleInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */; };
+		C1D000000000000000000003 /* IndicatorsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000002 /* IndicatorsPage.swift */; };
+		C1D000000000000000000005 /* IndicatorCollectionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000004 /* IndicatorCollectionRow.swift */; };
+		C1D000000000000000000007 /* IndicatorCollection+Titles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000006 /* IndicatorCollection+Titles.swift */; };
+		C1D000000000000000000009 /* IndicatorCollectionDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000008 /* IndicatorCollectionDraft.swift */; };
+		C1D00000000000000000000B /* IndicatorCollectionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D00000000000000000000A /* IndicatorCollectionCheck.swift */; };
+		C1D100000000000000000003 /* IndicatorCollectionsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000002 /* IndicatorCollectionsPage.swift */; };
+		C1D100000000000000000005 /* IndicatorCollectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000004 /* IndicatorCollectionSheet.swift */; };
+		C1D100000000000000000007 /* CollectionEntriesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000006 /* CollectionEntriesSection.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1756,6 +1764,14 @@
 		A52493317BEEFEE5AA9EFC50 /* XProtectRuleStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRuleStatus.swift; sourceTree = "<group>"; };
 		EA8FC8688F5EB93E399C4179 /* XProtectRulesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRulesSettingsView.swift; sourceTree = "<group>"; };
 		F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRuleInspector.swift; sourceTree = "<group>"; };
+		C1D000000000000000000002 /* IndicatorsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorsPage.swift; sourceTree = "<group>"; };
+		C1D000000000000000000004 /* IndicatorCollectionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionRow.swift; sourceTree = "<group>"; };
+		C1D000000000000000000006 /* IndicatorCollection+Titles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection+Titles.swift"; sourceTree = "<group>"; };
+		C1D000000000000000000008 /* IndicatorCollectionDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionDraft.swift; sourceTree = "<group>"; };
+		C1D00000000000000000000A /* IndicatorCollectionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionCheck.swift; sourceTree = "<group>"; };
+		C1D100000000000000000002 /* IndicatorCollectionsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionsPage.swift; sourceTree = "<group>"; };
+		C1D100000000000000000004 /* IndicatorCollectionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionSheet.swift; sourceTree = "<group>"; };
+		C1D100000000000000000006 /* CollectionEntriesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionEntriesSection.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -4784,6 +4800,7 @@
 				4D4D00000000000000000068 /* IndicatorMarks.swift */,
 				F17E00000000000000000049 /* IndicatorsFile.swift */,
 				0D0D0D00000000000000F101 /* Editor */,
+				C1D100000000000000000001 /* Collections */,
 			);
 			path = Indicators;
 			sourceTree = "<group>";
@@ -4864,6 +4881,7 @@
 				4D4D0000000000000000D203 /* Matching */,
 				4D4D0000000000000000D204 /* Stream Filter */,
 				4D4D0000000000000000D205 /* Text */,
+				C1D000000000000000000001 /* Indicators Page */,
 			);
 			path = Predicates;
 			sourceTree = "<group>";
@@ -5176,6 +5194,28 @@
 			path = "XProtect Rules";
 			sourceTree = "<group>";
 		};
+		C1D000000000000000000001 /* Indicators Page */ = {
+			isa = PBXGroup;
+			children = (
+				C1D000000000000000000002 /* IndicatorsPage.swift */,
+				C1D000000000000000000004 /* IndicatorCollectionRow.swift */,
+				C1D000000000000000000006 /* IndicatorCollection+Titles.swift */,
+				C1D000000000000000000008 /* IndicatorCollectionDraft.swift */,
+				C1D00000000000000000000A /* IndicatorCollectionCheck.swift */,
+			);
+			path = "Indicators Page";
+			sourceTree = "<group>";
+		};
+		C1D100000000000000000001 /* Collections */ = {
+			isa = PBXGroup;
+			children = (
+				C1D100000000000000000002 /* IndicatorCollectionsPage.swift */,
+				C1D100000000000000000004 /* IndicatorCollectionSheet.swift */,
+				C1D100000000000000000006 /* CollectionEntriesSection.swift */,
+			);
+			path = Collections;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -5405,6 +5445,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1D00000000000000000000B /* IndicatorCollectionCheck.swift in Sources */,
+				C1D000000000000000000009 /* IndicatorCollectionDraft.swift in Sources */,
+				C1D000000000000000000007 /* IndicatorCollection+Titles.swift in Sources */,
+				C1D000000000000000000005 /* IndicatorCollectionRow.swift in Sources */,
+				C1D000000000000000000003 /* IndicatorsPage.swift in Sources */,
 				59094FEAC438BCFEEFCBDCC9 /* XProtectRuleStatus.swift in Sources */,
 				9CFBFA3821DBB7AC99BEC123 /* XProtectRuleCatalog.swift in Sources */,
 				C58C39288539F9AADE157C11 /* EnrichmentSwitchStore.swift in Sources */,
@@ -6004,6 +6049,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1D100000000000000000007 /* CollectionEntriesSection.swift in Sources */,
+				C1D100000000000000000005 /* IndicatorCollectionSheet.swift in Sources */,
+				C1D100000000000000000003 /* IndicatorCollectionsPage.swift in Sources */,
 				24335986185A20D17D721A1D /* XProtectRuleInspector.swift in Sources */,
 				788F99D11E27780CE2BAF1C9 /* XProtectRulesSettingsView.swift in Sources */,
 				7B60888FAC3B3E98CCB07864 /* NetworkFlowMetadataView.swift in Sources */,

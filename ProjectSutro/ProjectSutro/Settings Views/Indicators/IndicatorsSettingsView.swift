@@ -17,7 +17,8 @@ import SutroESFramework
 /// the sections picks every indicator, a tactic that has one, those with none, those off, or those whose symbol marks
 /// the tables (``IndicatorScope``), and a search finds them in all. Each indicator's row has its severity and its
 /// switch, and clicking it edits it. Export writes the indicators listed, or one, to a JSON file to share, and Import
-/// adds a file's (``IndicatorsFile``). Add Indicator is the pane's prominent button.
+/// adds a file's (``IndicatorsFile``). Add Indicator is the pane's prominent button. The Collections row at the bottom
+/// of the list shows the Mac's collections instead (``IndicatorsPage``, ``IndicatorCollectionsSections``).
 ///
 /// The indicators are the Mac's, which the Security Extension keeps and runs on every event, for every user: each
 /// change is asked of it. Where each shows, in Correlation, Groups and the tables, is this user's. While this Mac
@@ -34,8 +35,10 @@ struct IndicatorsSettingsView: View {
     @State private var confirmsRestore = false
     /// What's typed in the search field, matched against each indicator's name, description, predicate and tactic.
     @State private var query = ""
-    /// The row picked in the list.
-    @State private var scope: IndicatorScope = .all
+    /// The row picked in the list: a row of indicators, or Collections.
+    @State private var page: IndicatorsPage = .start
+    /// The collection being added or changed, while its sheet is open.
+    @State private var editingCollection: CollectionEditing?
     /// The indicators being exported.
     @State private var exporting: IndicatorsFile?
     @State private var importing = false
@@ -49,25 +52,36 @@ struct IndicatorsSettingsView: View {
     @State private var packOffer: IndicatorPackOffer?
 
     var body: some View {
-        let cards = IndicatorCard.cards(of: store.indicators, in: scope, search: query)
+        let scope = page.scope ?? .all
+        let cards = page.scope == nil ? [] : IndicatorCard.cards(of: store.indicators, in: scope, search: query)
         let canChange = store.canChangeIndicators
         SettingsPage(pane: .indicators) {
             HStack(spacing: 10) {
-                Text(summary).foregroundStyle(.secondary)
-                Spacer()
-                Button("Restore Defaults…") { confirmsRestore = true }
-                    .disabled(store.isDefault || !canChange)
-                Button("Import…") { importing = true }
-                    .disabled(!canChange)
-                    .help("Add indicators from a JSON file to this Mac's")
-                Button("Export…") {
-                    exporting = IndicatorsFile(cards.flatMap(\.indicators), collections: store.collections)
+                if page.scope == nil {
+                    Text(IndicatorCollectionRow.summary(of: store.set, unreadable: store.unreadableCollections,
+                                                        useCounts: store.collectionUseCounts))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Add Collection…") { editingCollection = CollectionEditing(collection: nil) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(collectionLock != nil)
+                } else {
+                    Text(summary).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Restore Defaults…") { confirmsRestore = true }
+                        .disabled(store.isDefault || !canChange)
+                    Button("Import…") { importing = true }
+                        .disabled(!canChange)
+                        .help("Add indicators from a JSON file to this Mac's")
+                    Button("Export…") {
+                        exporting = IndicatorsFile(cards.flatMap(\.indicators), collections: store.collections)
+                    }
+                        .disabled(cards.isEmpty)
+                        .help("Save the indicators listed to a JSON file to share")
+                    Button("Add Indicator…") { editing = .new(Self.newIndicator(in: scope.shown(search: query))) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!canChange)
                 }
-                    .disabled(cards.isEmpty)
-                    .help("Save the indicators listed to a JSON file to share")
-                Button("Add Indicator…") { editing = .new(Self.newIndicator(in: scope.shown(search: query))) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!canChange)
             }
             if let offer = store.importOffer {
                 IndicatorImportBanner(offer: offer, canChange: canChange, take: store.takeImportOffer,
@@ -82,17 +96,24 @@ struct IndicatorsSettingsView: View {
                     .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            SettingsCatalog(query: $query, prompt: "Search indicators",
-                            empty: IndicatorCard.emptyText(cards, in: scope, search: query), reveal: $revealed) {
-                let groups = IndicatorScope.groups(for: store.indicators, search: query)
+            SettingsCatalog(query: $query, prompt: page.prompt, empty: emptyText(cards), reveal: $revealed) {
+                let groups = page.groups(for: store.indicators, search: query)
                 ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
                     if index > 0 { SettingsClassDivider() }
                     ForEach(group, id: \.self, content: scopeRow)
                 }
+                SettingsClassDivider()
+                collectionsRow
             } sections: {
-                ForEach(cards) { card in
-                    SettingsClassSection(header: header(card), items: card.indicators,
-                                         footer: card.id == cards.last?.id ? Self.predicateNote : nil, row: row)
+                if page.scope == nil {
+                    IndicatorCollectionsSections(store: store, search: query, canChange: collectionLock == nil) {
+                        editingCollection = CollectionEditing(collection: $0)
+                    }
+                } else {
+                    ForEach(cards) { card in
+                        SettingsClassSection(header: header(card), items: card.indicators,
+                                             footer: card.id == cards.last?.id ? Self.predicateNote : nil, row: row)
+                    }
                 }
             }
         }
@@ -105,6 +126,9 @@ struct IndicatorsSettingsView: View {
                                                                              baseline: store.engine.baseline,
                                                                              pack: store.engine.pack,
                                                                              collections: store.collections))
+        }
+        .sheet(item: $editingCollection) { editing in
+            IndicatorCollectionSheet(collection: editing.collection, store: store, lock: collectionLock)
         }
         .fileExporter(isPresented: Binding { exporting != nil } set: { if !$0 { exporting = nil } },
                       document: exporting, contentType: .json, defaultFilename: exporting?.defaultName) { _ in }
@@ -138,9 +162,10 @@ struct IndicatorsSettingsView: View {
             Text("Indicators anyone added or changed are removed for every user of this Mac, and where each shows is "
                  + "put back for you.")
         }
-        /// A row that's gone, such as the tactic the last of its indicators moved from, shows them all.
+        /// A row that's gone, such as the tactic the last of its indicators moved from, shows them all. The
+        /// Collections page stays.
         .onChange(of: Array(IndicatorScope.groups(for: store.indicators).joined())) { rows in
-            if !rows.contains(scope) { scope = .all }
+            page = page.keeping(rows)
         }
         /// Changes `macmonitor` or another user made, and the indicator Event Facts asked to show.
         .onAppear {
@@ -175,19 +200,31 @@ struct IndicatorsSettingsView: View {
         }
     }
 
-    /// Show the indicator Event Facts' Indicators popover asked for: its tactic, scrolled to its row.
+    /// Show the indicator Event Facts' Indicators popover asked for: its tactic, scrolled to its row, on the
+    /// indicators page.
     private func takeRevealRequest() {
         guard let id = store.revealRequest else { return }
         store.revealRequest = nil
         guard let indicator = store.indicators.first(where: { $0.id == id }) else { return }
         query = ""
-        scope = indicator.tactic.map(IndicatorScope.tactic) ?? .noTactic
+        page = .indicators(indicator.tactic.map(IndicatorScope.tactic) ?? .noTactic)
         revealed = AnyHashable(indicator.id)
     }
 
-    /// Why the indicators can't be changed here, or what the Security Extension says about them, if anything.
+    /// Why the Mac's collections can't be changed now, or `nil` when they can: the Security Extension is older than
+    /// 3.4, or the indicators can't be changed.
+    private var collectionLock: String? {
+        if !store.runsCollections {
+            return IndicatorEngine.olderNotice(than: IndicatorCollections.since, running: "collections")
+        }
+        return store.canChangeIndicators ? nil : "This Mac's collections can't be changed now."
+    }
+
+    /// Why the indicators can't be changed here, or what the Security Extension says about them, if anything. On the
+    /// Collections page, why collections can't be added or changed comes first.
     private var notice: String? {
         let engine = store.engine
+        if page.scope == nil, !store.runsCollections { return collectionLock }
         if let notice = engine.notice { return notice }
         guard !store.canChangeIndicators, engine.connection == .connected else { return nil }
         return "Another Mac Monitor owns the event stream, so it alone may change this Mac's indicators. Where each "
@@ -207,16 +244,43 @@ struct IndicatorsSettingsView: View {
         + "predicate matches. The Security Extension runs every indicator that's on as it captures each event, for "
         + "every user of this Mac. Settings > Telemetry Schema describes every key."
 
+    /// - Parameter cards: The indicators page's cards.
+    /// - Returns: What the sections say when the page shows nothing, or `nil` while it shows something.
+    private func emptyText(_ cards: [IndicatorCard]) -> String? {
+        guard let scope = page.scope else {
+            let rows = IndicatorCollectionRow.rows(of: store.set, search: query, useCounts: store.collectionUseCounts)
+            let unreadable = IndicatorCollectionRow.unreadable(store.unreadableCollections, search: query)
+            return IndicatorCollectionRow.emptyText(rows, unreadable: unreadable, search: query)
+        }
+        return IndicatorCard.emptyText(cards, in: scope, search: query)
+    }
+
     /// - Parameter row: A row of the list of classes.
     /// - Returns: It, with how many of its indicators are on, picked by clicking, which stops the search.
     private func scopeRow(_ row: IndicatorScope) -> some View {
         SettingsClassRow(title: row.title, symbol: row.symbol, tint: row.tint, isBold: row == .all,
-                         count: row.count(of: store.indicators, search: query), unit: "on",
-                         isSelected: scope.highlights(row, search: query)) {
-            scope = row
+                         count: row.count(of: store.indicators, search: page.indicatorSearch(query)), unit: "on",
+                         isSelected: page.highlights(row, search: query)) {
+            page = .indicators(row)
             query = ""
         }
         .help(row.tactic.map { "\($0.name), ATT&CK tactic \($0.identifier)" } ?? row.title)
+    }
+
+    /// The Collections row, in a group of its own at the bottom of the list, with how many collections there are, or
+    /// on its page while searching, how many the search finds. Picking it stops the search.
+    private var collectionsRow: some View {
+        let search = page.scope == nil ? query : ""
+        return SettingsClassRow(title: IndicatorsPage.collectionsTitle, symbol: IndicatorsPage.collectionsSymbol,
+                                tint: IndicatorsPage.collectionsTint, isBold: false,
+                                count: IndicatorCollectionRow.count(of: store.set,
+                                                                    unreadable: store.unreadableCollections,
+                                                                    search: search),
+                                unit: "collections", isSelected: page.highlightsCollections) {
+            page = .collections
+            query = ""
+        }
+        .help("Named sets of values that indicators use as key_path IN $name")
     }
 
     /// - Parameter card: A tactic's indicators, or those with none.

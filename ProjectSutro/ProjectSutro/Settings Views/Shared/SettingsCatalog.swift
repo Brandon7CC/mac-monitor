@@ -150,7 +150,8 @@ struct SettingsClassSection<Item: Identifiable, Row: View>: View {
 }
 
 
-/// A class's header: a row-sized tile, its name and any identity beside it, how many are on, and Turn All On or Off.
+/// A class's header: a row-sized tile, its name and any identity beside it, how many are on, and Turn All On or Off,
+/// unless it has nothing to turn on or off.
 struct SettingsClassHeader: View {
     let title: String
     /// An identity beside the name, such as an ATT&CK tactic's `TA0003`, or `nil`.
@@ -160,11 +161,11 @@ struct SettingsClassHeader: View {
     /// How many are on, such as "3 of 5 subscribed".
     let detail: String
     /// Is every one on, so the button turns them all off?
-    let allOn: Bool
+    var allOn = false
     /// May they be turned on or off?
     var canTurnAll = true
-    /// Turns every one on, or off.
-    let turnAll: (Bool) -> Void
+    /// Turns every one on, or off, or `nil` for a class whose items have no switch, which hides the button.
+    var turnAll: ((Bool) -> Void)?
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -175,10 +176,12 @@ struct SettingsClassHeader: View {
             }
             Spacer()
             Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-            Button(allOn ? "Turn All Off" : "Turn All On") { turnAll(!allOn) }
-                .controlSize(.small)
-                .accessibilityLabel("\(allOn ? "Turn All Off" : "Turn All On"), \(title)")
-                .disabled(!canTurnAll)
+            if let turnAll {
+                Button(allOn ? "Turn All Off" : "Turn All On") { turnAll(!allOn) }
+                    .controlSize(.small)
+                    .accessibilityLabel("\(allOn ? "Turn All Off" : "Turn All On"), \(title)")
+                    .disabled(!canTurnAll)
+            }
         }
     }
 }
@@ -186,14 +189,15 @@ struct SettingsClassHeader: View {
 
 // MARK: - Items
 /// An item in a class's section: its symbol, in its class's color while it's on, its name and any badges, what more
-/// there is to say under them, its accessories, then its switch.
+/// there is to say under them, its accessories, then its switch, unless it has none, as a collection doesn't.
 struct SettingsItemRow<Badges: View, Details: View, Accessory: View>: View {
     let title: String
     let symbol: String
     let tint: Color
     /// The switch's VoiceOver label, such as "Subscribe to Exec".
-    let switchLabel: String
-    @Binding var isOn: Bool
+    var switchLabel = ""
+    /// Its switch, or `nil` for an item with none, which is drawn as on.
+    var isOn: Binding<Bool>?
     /// May the switch be used?
     var canSwitch = true
     /// What clicking the row's symbol, name or details does, or `nil` for nothing.
@@ -208,10 +212,10 @@ struct SettingsItemRow<Badges: View, Details: View, Accessory: View>: View {
     var body: some View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
-                SettingsRowIcon(symbol, isOn ? tint : Color(nsColor: .tertiaryLabelColor))
+                SettingsRowIcon(symbol, isShownOn ? tint : Color(nsColor: .tertiaryLabelColor))
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 6) {
-                        Text(title).foregroundStyle(isOn ? .primary : .secondary)
+                        Text(title).foregroundStyle(isShownOn ? .primary : .secondary)
                         badges
                     }
                     details
@@ -220,10 +224,15 @@ struct SettingsItemRow<Badges: View, Details: View, Accessory: View>: View {
             }
             .modifier(OpensOnClick(open: open))
             accessory
-            Toggle(switchLabel, isOn: $isOn).labelsHidden().toggleStyle(.switch)
-                .disabled(!canSwitch)
+            if let isOn {
+                Toggle(switchLabel, isOn: isOn).labelsHidden().toggleStyle(.switch)
+                    .disabled(!canSwitch)
+            }
         }
     }
+
+    /// Is it drawn as on: its switch on, or it has none?
+    private var isShownOn: Bool { isOn?.wrappedValue ?? true }
 }
 
 

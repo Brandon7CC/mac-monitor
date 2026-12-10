@@ -78,14 +78,25 @@ public extension IndicatorCollections {
     /// - Throws: ``UseProblem`` for a `$name` that names no collection or is used the wrong way, a collection that
     ///   can't be compared with its field, or an expansion longer than a predicate may be.
     func expanded(_ predicate: String) throws(UseProblem) -> String {
-        guard predicate.utf8.contains(UInt8(ascii: "$")) else { return predicate }
-        let uses = try UseScan(predicate).uses(of: self)
-        guard !uses.isEmpty else { return predicate }
-        let text = NSMutableString(string: predicate)
-        for use in uses.reversed() { text.replaceCharacters(in: use.range, with: use.replacement) }
-        let expanded = text as String
+        guard let expanded = try expandedUses(in: predicate) else { return predicate }
         guard expanded.count <= StreamFilter.Predicate.maxLength else { throw .tooLong }
         return expanded
+    }
+
+    /// The predicate with each use of a collection replaced, however long that makes it, as ``expanded(_:)`` makes
+    /// it before checking its length: what the collection sheet measures each indicator that uses one by.
+    ///
+    /// - Parameter predicate: A predicate, as an indicator holds it.
+    /// - Returns: The expanded predicate, or `nil` when it uses no collection.
+    /// - Throws: ``UseProblem`` for a `$name` that names no collection or is used the wrong way, or a collection that
+    ///   can't be compared with its field.
+    internal func expandedUses(in predicate: String) throws(UseProblem) -> String? {
+        guard predicate.utf8.contains(UInt8(ascii: "$")) else { return nil }
+        let uses = try UseScan(predicate).uses(of: self)
+        guard !uses.isEmpty else { return nil }
+        let text = NSMutableString(string: predicate)
+        for use in uses.reversed() { text.replaceCharacters(in: use.range, with: use.replacement) }
+        return text as String
     }
 
     /// The collections a predicate names, for "Used by" and `show`: each `$name` outside its strings that isn't a
