@@ -117,7 +117,8 @@ final class CompletingTextView: NSTextView {
     }
 
     /// The list's keys while it shows: Up Arrow, Down Arrow, Tab, Return and Escape. Tab with the list away brings it
-    /// back.
+    /// back. In an indicator's predicate, Tab and Shift-Tab with nothing to complete move to the next and previous
+    /// field, as in the editor's other fields. A search's predicate types a tab.
     override func doCommand(by selector: Selector) {
         if isListShowing, let completion, !completion.items.isEmpty {
             switch selector {
@@ -141,6 +142,12 @@ final class CompletingTextView: NSTextView {
                                             collections: collections) != nil {
             dismissed = false
             return refreshCompletion(evenEmpty: true)
+        } else if audience == .indicator, selector == #selector(insertTab(_:)) {
+            window?.selectNextKeyView(nil)
+            return
+        } else if audience == .indicator, selector == #selector(insertBacktab(_:)) {
+            window?.selectPreviousKeyView(nil)
+            return
         }
         super.doCommand(by: selector)
     }

@@ -644,6 +644,13 @@
 		F17E0000000000000000003A /* Indicators+Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000039 /* Indicators+Defaults.swift */; };
 		F17E0000000000000000003C /* SymbolPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003B /* SymbolPicker.swift */; };
 		F17E0000000000000000003E /* RepresentativeEventPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003D /* RepresentativeEventPicker.swift */; };
+		ED1700000000000000000002 /* IndicatorPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000001 /* IndicatorPreview.swift */; };
+		ED1700000000000000000004 /* IndicatorRuleSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000003 /* IndicatorRuleSection.swift */; };
+		ED1700000000000000000006 /* PredicateField.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000005 /* PredicateField.swift */; };
+		ED1700000000000000000008 /* RuleFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000007 /* RuleFields.swift */; };
+		ED170000000000000000000A /* SequenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000009 /* SequenceEditor.swift */; };
+		ED170000000000000000000C /* SequenceStepSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED170000000000000000000B /* SequenceStepSection.swift */; };
+		ED170000000000000000000E /* ThresholdFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED170000000000000000000D /* ThresholdFields.swift */; };
 		F17E00000000000000000040 /* CompletionPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003F /* CompletionPlacement.swift */; };
 		F17E00000000000000000046 /* RecordIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000045 /* RecordIndicators.swift */; };
 		F17E00000000000000000048 /* IndicatorExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000047 /* IndicatorExchange.swift */; };
@@ -669,6 +676,10 @@
 		3D2D00000000000000000019 /* IndicatorSequence+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */; };
 		6C0C7E000000000000000002 /* IndicatorSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C7E000000000000000001 /* IndicatorSet.swift */; };
 		7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000001 /* IndicatorThreshold.swift */; };
+		D4AF00000000000000000002 /* IndicatorRuleDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000001 /* IndicatorRuleDraft.swift */; };
+		D4AF00000000000000000004 /* IndicatorRuleDraft+Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */; };
+		D4B100000000000000000002 /* IndicatorRuleDraft+Windows.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */; };
+		D4AF00000000000000000006 /* IndicatorWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000005 /* IndicatorWindow.swift */; };
 		7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */; };
 		7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000005 /* Indicator+Coding.swift */; };
 		6C0C00000000000000000002 /* IndicatorCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000001 /* IndicatorCollection.swift */; };
@@ -677,8 +688,6 @@
 		6C0C00000000000000000008 /* IndicatorCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000007 /* IndicatorCollections.swift */; };
 		6C0C0000000000000000000A /* IndicatorCollections+Expansion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */; };
 		6C0C0000000000000000000C /* Indicator+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C0000000000000000000B /* Indicator+Collections.swift */; };
-		3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001A /* SequenceStepsView.swift */; };
-		7A4E00000000000000000008 /* ThresholdRuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000007 /* ThresholdRuleView.swift */; };
 		3D2D0000000000000000001D /* IndicatorPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001C /* IndicatorPack.swift */; };
 		3D2D0000000000000000001F /* IndicatorTestPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001E /* IndicatorTestPlan.swift */; };
 		3D2D00000000000000000021 /* IndicatorReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000020 /* IndicatorReplay.swift */; };
@@ -1571,6 +1580,13 @@
 		F17E00000000000000000039 /* Indicators+Defaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicators+Defaults.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000003B /* SymbolPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolPicker.swift; sourceTree = "<group>"; };
 		F17E0000000000000000003D /* RepresentativeEventPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepresentativeEventPicker.swift; sourceTree = "<group>"; };
+		ED1700000000000000000001 /* IndicatorPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPreview.swift; sourceTree = "<group>"; };
+		ED1700000000000000000003 /* IndicatorRuleSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRuleSection.swift; sourceTree = "<group>"; };
+		ED1700000000000000000005 /* PredicateField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateField.swift; sourceTree = "<group>"; };
+		ED1700000000000000000007 /* RuleFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleFields.swift; sourceTree = "<group>"; };
+		ED1700000000000000000009 /* SequenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceEditor.swift; sourceTree = "<group>"; };
+		ED170000000000000000000B /* SequenceStepSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceStepSection.swift; sourceTree = "<group>"; };
+		ED170000000000000000000D /* ThresholdFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThresholdFields.swift; sourceTree = "<group>"; };
 		F17E0000000000000000003F /* CompletionPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionPlacement.swift; sourceTree = "<group>"; };
 		F17E00000000000000000045 /* RecordIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordIndicators.swift; sourceTree = "<group>"; };
 		F17E00000000000000000047 /* IndicatorExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorExchange.swift; sourceTree = "<group>"; };
@@ -1597,6 +1613,10 @@
 		3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorSequence+Validation.swift"; sourceTree = "<group>"; };
 		6C0C7E000000000000000001 /* IndicatorSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorSet.swift; sourceTree = "<group>"; };
 		7A4E00000000000000000001 /* IndicatorThreshold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold.swift"; sourceTree = "<group>"; };
+		D4AF00000000000000000001 /* IndicatorRuleDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRuleDraft.swift; sourceTree = "<group>"; };
+		D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Steps.swift"; sourceTree = "<group>"; };
+		D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Windows.swift"; sourceTree = "<group>"; };
+		D4AF00000000000000000005 /* IndicatorWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorWindow.swift; sourceTree = "<group>"; };
 		7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold+Validation.swift"; sourceTree = "<group>"; };
 		7A4E00000000000000000005 /* Indicator+Coding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Coding.swift"; sourceTree = "<group>"; };
 		6C0C00000000000000000001 /* IndicatorCollection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection.swift"; sourceTree = "<group>"; };
@@ -1605,8 +1625,6 @@
 		6C0C00000000000000000007 /* IndicatorCollections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollections.swift"; sourceTree = "<group>"; };
 		6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollections+Expansion.swift"; sourceTree = "<group>"; };
 		6C0C0000000000000000000B /* Indicator+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Collections.swift"; sourceTree = "<group>"; };
-		3D2D0000000000000000001A /* SequenceStepsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceStepsView.swift"; sourceTree = "<group>"; };
-		7A4E00000000000000000007 /* ThresholdRuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThresholdRuleView.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001C /* IndicatorPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorPack.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001E /* IndicatorTestPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorTestPlan.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000020 /* IndicatorReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorReplay.swift"; sourceTree = "<group>"; };
@@ -4776,8 +4794,13 @@
 				4D4D0000000000000000000F /* IndicatorEditorSheet.swift */,
 				F17E0000000000000000003D /* RepresentativeEventPicker.swift */,
 				F17E0000000000000000003B /* SymbolPicker.swift */,
-				3D2D0000000000000000001A /* SequenceStepsView.swift */,
-				7A4E00000000000000000007 /* ThresholdRuleView.swift */,
+				ED1700000000000000000001 /* IndicatorPreview.swift */,
+				ED1700000000000000000003 /* IndicatorRuleSection.swift */,
+				ED1700000000000000000005 /* PredicateField.swift */,
+				ED1700000000000000000007 /* RuleFields.swift */,
+				ED1700000000000000000009 /* SequenceEditor.swift */,
+				ED170000000000000000000B /* SequenceStepSection.swift */,
+				ED170000000000000000000D /* ThresholdFields.swift */,
 			);
 			path = Editor;
 			sourceTree = "<group>";
@@ -4868,6 +4891,10 @@
 				6C0C7E000000000000000001 /* IndicatorSet.swift */,
 				7A4E00000000000000000001 /* IndicatorThreshold.swift */,
 				7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */,
+				D4AF00000000000000000001 /* IndicatorRuleDraft.swift */,
+				D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */,
+				D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */,
+				D4AF00000000000000000005 /* IndicatorWindow.swift */,
 				7A4E00000000000000000005 /* Indicator+Coding.swift */,
 				3D2D00000000000000000016 /* IndicatorSequence.swift */,
 				3D2D00000000000000000014 /* ReleaseVersion.swift */,
@@ -5537,6 +5564,10 @@
 				6C0C7E000000000000000002 /* IndicatorSet.swift in Sources */,
 				7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */,
 				7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */,
+				D4AF00000000000000000002 /* IndicatorRuleDraft.swift in Sources */,
+				D4AF00000000000000000004 /* IndicatorRuleDraft+Steps.swift in Sources */,
+				D4B100000000000000000002 /* IndicatorRuleDraft+Windows.swift in Sources */,
+				D4AF00000000000000000006 /* IndicatorWindow.swift in Sources */,
 				7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */,
 				6C0C00000000000000000002 /* IndicatorCollection.swift in Sources */,
 				6C0C00000000000000000004 /* IndicatorCollection+Validation.swift in Sources */,
@@ -6144,8 +6175,13 @@
 				4D4D00000000000000000010 /* IndicatorEditorSheet.swift in Sources */,
 				F17E0000000000000000003E /* RepresentativeEventPicker.swift in Sources */,
 				F17E0000000000000000003C /* SymbolPicker.swift in Sources */,
-				3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */,
-				7A4E00000000000000000008 /* ThresholdRuleView.swift in Sources */,
+				ED1700000000000000000002 /* IndicatorPreview.swift in Sources */,
+				ED1700000000000000000004 /* IndicatorRuleSection.swift in Sources */,
+				ED1700000000000000000006 /* PredicateField.swift in Sources */,
+				ED1700000000000000000008 /* RuleFields.swift in Sources */,
+				ED170000000000000000000A /* SequenceEditor.swift in Sources */,
+				ED170000000000000000000C /* SequenceStepSection.swift in Sources */,
+				ED170000000000000000000E /* ThresholdFields.swift in Sources */,
 				F17E00000000000000000034 /* IndicatorStore.swift in Sources */,
 				6C0CA1000000000000000008 /* IndicatorStore+Collections.swift in Sources */,
 				4D4D00000000000000000069 /* IndicatorMarks.swift in Sources */,

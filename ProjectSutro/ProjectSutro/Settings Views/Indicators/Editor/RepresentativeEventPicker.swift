@@ -64,6 +64,21 @@ struct RepresentativeEvent: Identifiable {
 }
 
 
+// MARK: - Button
+/// Choose Representative Event, under each predicate the indicator editor has, which starts that predicate from a
+/// recorded event.
+struct RepresentativeEventButton: View {
+    /// The predicate it writes.
+    let target: IndicatorRuleDraft.PredicateTarget
+    /// Opens the sheet for it.
+    let choose: (IndicatorRuleDraft.PredicateTarget) -> Void
+
+    var body: some View {
+        Button("Choose Representative Event…") { choose(target) }
+    }
+}
+
+
 // MARK: - Sheet
 /// The newest events, to start an indicator's predicate from one. Its search field filters them by type, process and
 /// context. Choosing one hands back its predicate, after asking when it would replace one already written.

@@ -196,11 +196,13 @@ public struct Indicator: Codable, Identifiable, Hashable {
         }
     }
 
-    /// Why a predicate on one event can't be used, as ``problem(with:)`` says it.
+    /// Why a predicate on one event can't be used, as ``problem(with:)`` says it. One that's only white space is
+    /// empty, as a new sequence step's is.
     ///
     /// - Parameter predicate: The predicate.
     /// - Returns: The reason, or `nil` when it can be used.
     static func problem(with predicate: String) -> String? {
+        guard predicate.contains(where: { !$0.isWhitespace }) else { return "The predicate is empty." }
         do {
             _ = try StreamFilter.Predicate(predicate, for: .indicator)
             return nil

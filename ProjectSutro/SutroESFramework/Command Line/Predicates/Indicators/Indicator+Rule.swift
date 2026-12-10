@@ -46,6 +46,16 @@ public extension Indicator {
                 case .threshold: "Threshold"
                 }
             }
+
+            /// What the editor calls rules of the kind, in the plural, as its line on what the Security Extension
+            /// can't run names them (``IndicatorRuleDraft/kindNotice(runs:)``).
+            public var plural: String {
+                switch self {
+                case .event: "rules on one event"
+                case .sequence: "sequences"
+                case .threshold: "thresholds"
+                }
+            }
         }
 
         /// Its kind.

@@ -11,16 +11,17 @@ import SutroESFramework
 
 // MARK: - Editing
 /// An indicator to add or change: its name, what it means, its symbol and color, how it marks the tables, its severity,
-/// its ATT&CK tactic and technique, and its predicate, written as the predicate editor writes one, with what it finds
-/// among the events the main window shows, and why the Security Extension can't run it, as it's typed. A sequence's
-/// or threshold's rule shows as it is, to read. All but how it marks the tables is the Mac's, and can't be changed
-/// while the Mac's indicators can't.
+/// its ATT&CK tactic and technique, and its rule. The rule is a predicate on one event, a sequence or a threshold,
+/// picked with the Kind control (``IndicatorRuleSection``), with what its predicate in focus finds among the events
+/// the main window shows, and why the Security Extension can't run it, as it's typed. All but how it marks the tables
+/// is the Mac's, and can't be changed while the Mac's indicators can't.
 struct IndicatorEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var indicator: Indicator
-    @StateObject private var editor = PredicateEditorController()
-    /// Are the newest events showing, to start the predicate from one?
-    @State private var choosesEvent = false
+    /// The rule part, a rule of each kind, which writes the indicator's rule on every change (``rule``).
+    @State private var draft: IndicatorRuleDraft
+    /// The predicate Choose Representative Event writes, while its events are showing.
+    @State private var choosing: IndicatorRuleDraft.PredicateTarget?
     /// Did Choose Representative Event find no events?
     @State private var hasNoEvents = false
     /// Is the delete confirmation showing?
@@ -33,6 +34,8 @@ struct IndicatorEditorSheet: View {
     let collections: IndicatorCollections
     /// May the Mac's indicators be changed? How it marks the tables always may.
     let canChange: Bool
+    /// Does the Security Extension run a kind of rule? The Kind control refuses one it can't.
+    let runs: (Indicator.Rule.Kind) -> Bool
     let save: (Indicator) -> Void
     /// Removes the indicator. `nil` for one that isn't saved yet.
     let delete: ((Indicator) -> Void)?
@@ -46,27 +49,29 @@ struct IndicatorEditorSheet: View {
     ///   - model: The main window's queries.
     ///   - collections: The Mac's collections.
     ///   - canChange: May the Mac's indicators be changed?
+    ///   - runs: Does the Security Extension run a kind of rule (``IndicatorEngine/runs(_:)``)?
     ///   - save: Keeps the indicator.
     ///   - delete: Removes it, or `nil` when it's new or can't be.
     ///   - about: Where it comes from and what it runs on, or `nil` when it's new.
     init(indicator: Indicator, model: EventQueryModel?, collections: IndicatorCollections, canChange: Bool = true,
-         save: @escaping (Indicator) -> Void, delete: ((Indicator) -> Void)? = nil, about: IndicatorAbout? = nil) {
+         runs: @escaping (Indicator.Rule.Kind) -> Bool, save: @escaping (Indicator) -> Void,
+         delete: ((Indicator) -> Void)? = nil, about: IndicatorAbout? = nil) {
         _indicator = State(initialValue: indicator)
+        _draft = State(initialValue: IndicatorRuleDraft(indicator.rule))
         openedRule = indicator.rule
         self.model = model
         self.collections = collections
         self.canChange = canChange
+        self.runs = runs
         self.save = save
         self.delete = delete
         self.about = about
     }
 
     var body: some View {
-        let problem = indicator.problem(with: collections)
-        let sensorProblem = problem == nil ? indicator.sensorProblem(with: collections) : nil
-        /// Every indicator runs in the Security Extension, so a rule it can't run isn't saved. The rule the
-        /// indicator already had stays, as a set saved by Mac Monitor 3.1 may hold one.
-        let blocks = sensorProblem != nil && indicator.rule != openedRule
+        let check = RuleCheck(indicator, collections: collections, opened: openedRule)
+        let context = RuleContext(check: check, collections: collections, canChange: canChange,
+                                  chooseEvent: chooseEvent)
         VStack(spacing: 0) {
             Form {
                 if !canChange {
@@ -129,47 +134,8 @@ struct IndicatorEditorSheet: View {
                     }, prompt: Text("T1543.001"))
                 }
                 .disabled(!canChange)
-                Section {
-                    switch indicator.rule {
-                    case .event:
-                        PredicateTextView(text: predicate, editor: editor, audience: .indicator,
-                                          collections: collections)
-                            .frame(height: 140)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
-                            .allowsHitTesting(canChange)
-                    case .sequence(let sequence):
-                        SequenceStepsView(sequence: sequence)
-                    case .threshold(let threshold):
-                        ThresholdRuleView(threshold: threshold)
-                    }
-                    if let problem {
-                        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.caption)
-                            .foregroundStyle(.red).textSelection(.enabled)
-                    }
-                    if let sensorProblem {
-                        let lead = blocks ? "The Security Extension can't run it" : "Not run by the Security Extension"
-                        Label("\(lead): \(sensorProblem)", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption).foregroundStyle(blocks ? .red : .orange).textSelection(.enabled)
-                    }
-                    if indicator.rule.kind == .event {
-                        Button("Choose Representative Event…") {
-                            if RepresentativeEvent.anyRecorded { choosesEvent = true } else { hasNoEvents = true }
-                        }
-                        .disabled(!canChange)
-                    }
-                } header: {
-                    Text(indicator.rule.kind == .event ? "Predicate" : indicator.rule.kind.title)
-                } footer: {
-                    Text(ruleFooter).foregroundStyle(.secondary)
-                }
-                if let predicate = indicator.predicate {
-                    Section("Preview") {
-                        /// What it matches is what its uses of collections expand to.
-                        IndicatorPreview(predicate: (try? collections.expanded(predicate)) ?? predicate,
-                                         isUsable: problem == nil, model: model)
-                    }
-                }
+                IndicatorRuleSection(draft: rule, context: context, runs: runs)
+                RulePreviewSection(draft: rule, indicator: indicator, collections: collections, model: model)
             }
             .formStyle(.grouped)
             Divider()
@@ -184,7 +150,8 @@ struct IndicatorEditorSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(problem != nil || blocks || indicator.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(check.problem != nil || check.blocks
+                           || indicator.name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
         }
@@ -198,9 +165,11 @@ struct IndicatorEditorSheet: View {
         }
         .frame(width: 560)
         .frame(minHeight: 520, idealHeight: 760, maxHeight: 860)
-        .sheet(isPresented: $choosesEvent) {
-            let written = !(indicator.predicate ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            RepresentativeEventSheet(replacesPredicate: written) { predicate.wrappedValue = $0 }
+        .sheet(isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }) {
+            if let target = choosing {
+                let written = !draft[predicate: target].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                RepresentativeEventSheet(replacesPredicate: written) { rule.wrappedValue[predicate: target] = $0 }
+            }
         }
         .alert("No events are recorded", isPresented: $hasNoEvents) {
             Button("OK") {}
@@ -209,27 +178,20 @@ struct IndicatorEditorSheet: View {
         }
     }
 
-    /// The predicate of a rule on one event, as the editor writes it. Writing makes the rule that predicate, and
-    /// leaves a sequence or a threshold as it is, so neither ever turns into a rule on one event.
-    private var predicate: Binding<String> {
-        Binding { indicator.predicate ?? "" } set: { text in
-            guard indicator.rule.kind == .event else { return }
-            indicator.rule = .event(text)
+    /// The rule part, as its views edit it. Every change writes the indicator's rule, which stays the rule it opened
+    /// with until something is edited, a kind only looked at included.
+    private var rule: Binding<IndicatorRuleDraft> {
+        Binding { draft } set: { changed in
+            draft = changed
+            indicator.rule = changed.rule
         }
     }
 
-    /// What the rule's section says under it, for its kind.
-    private var ruleFooter: String {
-        switch indicator.rule.kind {
-        case .event:
-            "Matched on each event's record, one event at a time. Tab completes a key."
-        case .sequence:
-            "Written in the indicators repository. The Security Extension tags only the event that completes the "
-                + "sequence."
-        case .threshold:
-            "Written in the indicators repository. The Security Extension tags only the event whose match reaches "
-                + "the count, not the matches before it."
-        }
+    /// Show the newest events, to start one of the rule's predicates from one, or say there are none.
+    ///
+    /// - Parameter target: The predicate the chosen event writes.
+    private func chooseEvent(for target: IndicatorRuleDraft.PredicateTarget) {
+        if RepresentativeEvent.anyRecorded { choosing = target } else { hasNoEvents = true }
     }
 
     /// - Parameter each: A table mark, its name and its title (``Indicator/TableMarks/each``).
@@ -255,65 +217,3 @@ struct IndicatorEditorSheet: View {
     }
 }
 
-
-/// What an indicator's predicate finds among the events the main window shows, whatever its filters: how many, and the
-/// first few, checked again a moment after the predicate stops changing.
-private struct IndicatorPreview: View {
-    let predicate: String
-    /// Can the predicate be used?
-    let isUsable: Bool
-    let model: EventQueryModel?
-
-    @State private var preview: EventQueryModel.Preview?
-    @State private var failure: String?
-
-    var body: some View {
-        Group {
-            if model == nil {
-                Text("Open Mac Monitor's main window to see what it finds.").foregroundStyle(.secondary)
-            } else if !isUsable {
-                Text("Fix the predicate to see what it finds.").foregroundStyle(.secondary)
-            } else if let failure {
-                Label(failure, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-            } else if let preview {
-                LabeledContent("Matches") {
-                    Text("\(preview.matched.formatted()) of \(preview.total.formatted()) events")
-                        .monospacedDigit()
-                }
-                ForEach(preview.examples) { example in
-                    HStack(spacing: 10) {
-                        Text(example.time).monospacedDigit().foregroundStyle(.secondary)
-                        Text(EventNames.chartLabel(example.type))
-                            .fontWeight(.medium)
-                        Text(example.context).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
-                            .help(example.context)
-                    }
-                    .font(.caption.monospaced())
-                }
-                if preview.unchecked > 0 {
-                    Text("\(preview.unchecked.formatted()) couldn't be checked.").font(.caption)
-                        .foregroundStyle(.orange)
-                }
-            } else {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text("Checking every event…").foregroundStyle(.secondary)
-                }
-            }
-        }
-        .task(id: "\(isUsable)\(predicate)") {
-            preview = nil
-            failure = nil
-            guard isUsable, let model else { return }
-            /// Not on every keystroke.
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            guard !Task.isCancelled else { return }
-            do {
-                preview = try await model.preview(predicate, for: .indicator)
-            } catch is CancellationError {
-            } catch {
-                failure = (error as? CommandLineUsageError)?.message ?? error.localizedDescription
-            }
-        }
-    }
-}

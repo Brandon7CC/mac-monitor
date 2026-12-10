@@ -98,7 +98,8 @@ struct IndicatorsSettingsView: View {
         }
         .sheet(item: $editing) { editing in
             IndicatorEditorSheet(indicator: editing.indicator, model: search.queries, collections: store.collections,
-                                 canChange: canChange, save: { store.save($0, from: editing.original) },
+                                 canChange: canChange, runs: store.engine.runs,
+                                 save: { store.save($0, from: editing.original) },
                                  delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
                                  about: editing.isNew ? nil : IndicatorAbout(editing.indicator,
                                                                              baseline: store.engine.baseline,
@@ -202,7 +203,8 @@ struct IndicatorsSettingsView: View {
 
     /// What every indicator's predicate is, under the last section.
     private static let predicateNote = "An indicator's predicate compares one event's record, as macmonitor stream "
-        + "--predicate does. The Security Extension runs every indicator that's on as it captures each event, for "
+        + "--predicate does. A sequence has a predicate for each step, and a threshold counts the events its "
+        + "predicate matches. The Security Extension runs every indicator that's on as it captures each event, for "
         + "every user of this Mac. Settings > Telemetry Schema describes every key."
 
     /// - Parameter row: A row of the list of classes.

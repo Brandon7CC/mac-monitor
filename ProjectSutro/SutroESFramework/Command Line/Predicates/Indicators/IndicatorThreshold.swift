@@ -77,12 +77,10 @@ public extension IndicatorThreshold {
     }
 
     /// - Parameter seconds: A window, in seconds.
-    /// - Returns: It in the largest unit that holds it whole: "1 minute", "2 hours" or "90 seconds".
+    /// - Returns: It in the largest unit that holds it whole, as the editor's Within fields show it
+    ///   (``IndicatorWindow``): "1 minute", "2 hours" or "90 seconds".
     static func duration(_ seconds: Int) -> String {
-        guard seconds != 0 else { return counted(0, "second", "seconds") }
-        if seconds % 3_600 == 0 { return counted(seconds / 3_600, "hour", "hours") }
-        if seconds % 60 == 0 { return counted(seconds / 60, "minute", "minutes") }
-        return counted(seconds, "second", "seconds")
+        IndicatorWindow(seconds: seconds).text
     }
 
     /// - Parameters:
