@@ -6,25 +6,34 @@
 //
 
 import SwiftUI
+import CoreData
 import SutroESFramework
 
 
 // MARK: - Rule section
-/// The indicator editor's rule part: one Rule card with the Kind control and the picked kind's settings, a sequence's
-/// steps as a list among them (``SequenceEditor``), and a threshold's count (``ThresholdFields``). Under it, the rule
-/// in a plain sentence, and why the Security Extension can't run a kind when it can't. Then the predicate: a rule on
-/// one event's, a threshold's, or a sequence's step selected in the list. The Kind control's segment for a kind the
-/// Security Extension can't run is off, and its help says why. Each kind keeps what was written in it
+/// The indicator editor's rule part: one Rule card headed with the rule in a plain sentence. It holds the Kind control,
+/// the picked kind's settings and predicate, and last what the predicate in focus finds (``RulePreview``). A rule on
+/// one event has its predicate (``RulePredicateField``). A sequence has its settings and its steps as a list
+/// (``SequenceEditor``), and the selected step opens below the card (``SequenceStepSection``). A threshold has its
+/// count (``ThresholdFields``), then the predicate each event it counts matches. The Kind control's segment for a
+/// kind the Security Extension can't run is off, and its help says why. Each kind keeps what was written in it
 /// (``IndicatorRuleDraft``).
 struct IndicatorRuleSection: View {
     @Binding var draft: IndicatorRuleDraft
     let context: RuleContext
     /// Does the Security Extension run a kind of rule (``IndicatorEngine/runs(_:)``)?
     let runs: (IndicatorRuleDraft.Kind) -> Bool
-    /// The main window's queries, for each step's matches, or `nil` with no main window.
+    /// The main window's queries, for each step's matches and the preview, or `nil` with no main window.
     var model: EventQueryModel?
-    /// Are any events recorded, for Choose Representative Event? Counted as the editor opens and as a window
-    /// becomes key, not as events arrive.
+    /// The indicator as it's edited, which the preview checks the predicate in focus with.
+    let indicator: Indicator
+    /// The event Start from an Event picked for the predicate in focus, which the preview says it includes or not, or
+    /// `nil` for none.
+    let source: NSManagedObjectID?
+    /// The indicators the preview says already mark what it finds, or `nil` to say nothing.
+    let overlap: PreviewOverlap?
+    /// Are any events recorded, for Start from an Event? Counted as the editor opens and as a window becomes key,
+    /// not as events arrive.
     @State private var anyRecorded = true
 
     var body: some View {
@@ -40,75 +49,38 @@ struct IndicatorRuleSection: View {
                 .disabled(!context.canChange)
             }
             switch draft.kind {
-            case .event: EmptyView()
-            case .sequence: SequenceEditor(draft: $draft, context: context, model: model)
-            case .threshold: ThresholdFields(draft: $draft, context: context)
+            case .event:
+                RulePredicateField(target: .event, lead: "Matches events where", draft: $draft, context: context)
+            case .sequence:
+                SequenceEditor(draft: $draft, context: context, model: model)
+            case .threshold:
+                ThresholdFields(draft: $draft, context: context)
+                RulePredicateField(target: .threshold, lead: "Each event matches", draft: $draft, context: context)
             }
+            RulePreview(draft: draft, indicator: indicator, collections: context.collections, model: model,
+                        source: source, overlap: overlap)
         } header: {
-            Text("Rule")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(draft.plainSummary)
-                if context.canChange, let notice = draft.kindNotice(runs: runs) { Text(notice) }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Rule")
+                Text(draft.plainSummary).fontWeight(.regular).foregroundStyle(.secondary)
             }
-            .foregroundStyle(.secondary)
+        } footer: {
+            if context.canChange, let notice = draft.kindNotice(runs: runs) {
+                Text(notice).foregroundStyle(.secondary)
+            }
         }
         .onAppear(perform: countRecorded)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             countRecorded()
         }
-        switch draft.kind {
-        case .event:
-            RulePredicateSection(title: "Predicate", target: .event, draft: $draft, context: context)
-        case .sequence:
+        if draft.kind == .sequence {
             SequenceStepSection(draft: $draft, context: context)
-        case .threshold:
-            RulePredicateSection(title: "Each event matches", target: .threshold, draft: $draft, context: context)
         }
     }
 
     /// Count whether any events are recorded.
     private func countRecorded() {
         anyRecorded = RepresentativeEvent.anyRecorded
-    }
-}
-
-
-// MARK: - Predicate section
-/// A section that edits one predicate, a rule on one event's or a threshold's: the predicate, with Choose
-/// Representative Event in its top row, then what's wrong with the rule.
-struct RulePredicateSection: View {
-    let title: String
-    /// Which of the draft's predicates it edits.
-    let target: IndicatorRuleDraft.PredicateTarget
-    @Binding var draft: IndicatorRuleDraft
-    let context: RuleContext
-
-    var body: some View {
-        Section(title) {
-            PredicateField(text: $draft[dynamicMember: \.[predicate: target]], collections: context.collections) {
-                ChooseEventButton(target: target, context: context)
-            }
-            .disabled(!context.canChange)
-            RuleProblems(check: context.check)
-        }
-    }
-}
-
-/// Choose Representative Event, small and borderless in a predicate's top row. It's off while no events are recorded,
-/// and its help says to record some.
-struct ChooseEventButton: View {
-    /// The predicate it writes.
-    let target: IndicatorRuleDraft.PredicateTarget
-    let context: RuleContext
-
-    var body: some View {
-        RepresentativeEventButton(target: target, choose: context.chooseEvent)
-            .buttonStyle(.borderless)
-            .controlSize(.small)
-            .disabled(!context.anyRecorded)
-            .help(context.anyRecorded ? "Start the predicate from a recorded event"
-                  : "Record some events or open a trace first.")
     }
 }
 
@@ -122,7 +94,7 @@ struct RuleContext {
     let collections: IndicatorCollections
     /// May the Mac's indicators be changed?
     let canChange: Bool
-    /// Opens Choose Representative Event for one of the draft's predicates.
+    /// Opens Start from an Event for one of the draft's predicates.
     let chooseEvent: (IndicatorRuleDraft.PredicateTarget) -> Void
     /// Are any events recorded to choose from?
     var anyRecorded = true

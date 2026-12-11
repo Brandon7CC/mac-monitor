@@ -12,7 +12,7 @@ import SutroESFramework
 // MARK: - Step section
 /// The step selected in the Rule card's list, open below it in a section headed with its badge and name, Then before
 /// a later step of a sequence in order and And in any order, and a menu that moves and deletes it. It holds the step's
-/// name, its predicate with Choose Representative Event, and its links to earlier steps (``StepLinks``). Each problem
+/// name, its predicate with Start from an Event, and its links to earlier steps (``StepLinks``). Each problem
 /// shows under what it's about: the name's under the name, the predicate's under the predicate.
 struct SequenceStepSection: View {
     @Binding var draft: IndicatorRuleDraft
@@ -24,19 +24,10 @@ struct SequenceStepSection: View {
         if let id = draft.focusedStepID {
             let problems = draft.problems(of: id, collections: context.collections)
             Section {
-                TextField("Name", text: $draft[dynamicMember: \.[step: id].name], prompt: Text("download"))
+                TextField("Name", text: $draft[dynamicMember: \.[step: id].name], prompt: Text("Step name"))
                 if let name = problems.name { ProblemLine(text: name) }
-                PredicateField(text: $draft[dynamicMember: \.[predicate: .step(id)]],
-                               collections: context.collections) {
-                    ChooseEventButton(target: .step(id), context: context)
-                }
-                .id(id)
-                if let predicate = problems.predicate {
-                    ProblemLine(text: predicate)
-                } else if let sensor = problems.sensor {
-                    ProblemLine(text: "The Security Extension can't run it: \(sensor)",
-                                color: context.check.sensorColor)
-                }
+                RulePredicateField(target: .step(id), lead: nil, draft: $draft, context: context)
+                    .id(id)
                 StepLinks(draft: $draft, id: id, context: context)
                 if let links = problems.links { ProblemLine(text: links) }
             } header: {

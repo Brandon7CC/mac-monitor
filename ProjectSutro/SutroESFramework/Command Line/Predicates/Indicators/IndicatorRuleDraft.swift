@@ -15,7 +15,8 @@ import Foundation
 /// back from changes nothing.
 ///
 /// A kind nobody has edited is seeded again from the kind being left each time it's picked, so it starts from the
-/// latest predicate. One that has been edited, and the kind opened, keep what they hold.
+/// latest predicate. One that has been edited, and the kind opened with a written predicate, keep what they hold. The
+/// kind opened with nothing written, as a new indicator's, is seeded like the others once something is written.
 public struct IndicatorRuleDraft: Hashable, Sendable {
     public typealias Kind = Indicator.Rule.Kind
 
@@ -91,7 +92,8 @@ public struct IndicatorRuleDraft: Hashable, Sendable {
         predicate = opened
         (sequence, steps) = Self.seededSequence(opened)
         threshold = Self.seededThreshold(opened)
-        seeds = Set(Kind.allCases).subtracting([rule.kind])
+        let written = rule.predicates.contains { Self.isWritten($0.predicate) }
+        seeds = Set(Kind.allCases).subtracting(written ? [rule.kind] : [])
         switch rule {
         case .event: break
         case .sequence(let opened): (sequence, steps) = Self.draft(of: opened)
@@ -156,7 +158,8 @@ public extension IndicatorRuleDraft {
     }
 
     /// Switch to a kind, as the Kind control's binding sets it, unless the Security Extension can't run it
-    /// (``canPick(_:runs:)``). A kind nobody has edited is seeded from the predicate in focus first.
+    /// (``canPick(_:runs:)``). A kind nobody has edited is seeded first, from the first predicate written. The kind
+    /// opened is left as it was while nothing is written, so it stays the opened rule.
     ///
     /// - Parameters:
     ///   - kind: The kind.
@@ -166,7 +169,7 @@ public extension IndicatorRuleDraft {
     mutating func select(_ kind: Kind, runs: (Kind) -> Bool) -> Bool {
         guard kind != self.kind else { return true }
         guard canPick(kind, runs: runs) else { return false }
-        if seeds.contains(kind) { seed(kind, from: focus.map { self[predicate: $0] } ?? "") }
+        if seeds.contains(kind), kind != openedKind || Self.isWritten(seedSource) { seed(kind, from: seedSource) }
         self.kind = kind
         return true
     }
@@ -194,6 +197,24 @@ extension IndicatorRuleDraft {
         static let by = ["process.audit_token.pid", "process.audit_token.pidversion"]
         static let matches = 10
         static let stepNames = ["step_1", "step_2"]
+    }
+
+    /// What a kind nobody has edited is seeded from: the first predicate with more than white space, the one in
+    /// focus first, then the picked kind's in order. So an empty step in focus never empties the other kinds.
+    private var seedSource: String {
+        let own = switch kind {
+        case .event: [predicate]
+        case .sequence: steps.map(\.predicate)
+        case .threshold: [threshold.predicate]
+        }
+        let candidates = (focus.map { [self[predicate: $0]] } ?? []) + own
+        return candidates.first(where: Self.isWritten) ?? ""
+    }
+
+    /// - Parameter predicate: A predicate.
+    /// - Returns: Does it have more than white space?
+    static func isWritten(_ predicate: String) -> Bool {
+        !predicate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// Seed a kind nobody has edited from a predicate.
@@ -236,7 +257,7 @@ extension IndicatorRuleDraft {
 
 // MARK: - Predicates
 public extension IndicatorRuleDraft {
-    /// The predicate in focus: the one the preview shows and Choose Representative Event writes. It's a rule on one
+    /// The predicate in focus: the one the preview shows and Start from an Event writes. It's a rule on one
     /// event's or a threshold's, or a sequence's step's that was last edited or picked in the editor's list of steps.
     var focus: PredicateTarget? {
         switch kind {

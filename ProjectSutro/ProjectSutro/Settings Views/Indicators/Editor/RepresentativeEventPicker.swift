@@ -65,8 +65,8 @@ struct RepresentativeEvent: Identifiable {
 
 
 // MARK: - Button
-/// Choose Representative Event, under each predicate the indicator editor has, which starts that predicate from a
-/// recorded event.
+/// Start from an Event, beside each predicate the indicator editor has, which starts that predicate from a recorded
+/// event.
 struct RepresentativeEventButton: View {
     /// The predicate it writes.
     let target: IndicatorRuleDraft.PredicateTarget
@@ -74,24 +74,25 @@ struct RepresentativeEventButton: View {
     let choose: (IndicatorRuleDraft.PredicateTarget) -> Void
 
     var body: some View {
-        Button("Choose Representative Event…") { choose(target) }
+        Button("Start from an Event…") { choose(target) }
     }
 }
 
 
 // MARK: - Sheet
 /// The newest events, to start an indicator's predicate from one. Its search field filters them by type, process and
-/// context. Choosing one hands back its predicate, after asking when it would replace one already written.
+/// context. Choosing one hands back its predicate and the event, after asking when it would replace one already
+/// written.
 struct RepresentativeEventSheet: View {
     /// Is a predicate already written, which the chosen one replaces?
     let replacesPredicate: Bool
-    let choose: (String) -> Void
+    let choose: (String, NSManagedObjectID) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var events: [RepresentativeEvent]?
     @State private var query = ""
     @State private var selection: NSManagedObjectID?
-    /// The chosen event's predicate, while asking to replace the one written.
-    @State private var pending: String?
+    /// The chosen event, while asking to replace the predicate written.
+    @State private var pending: RepresentativeEvent?
 
     var body: some View {
         let shown = (events ?? []).filter { event in
@@ -101,7 +102,7 @@ struct RepresentativeEventSheet: View {
         }
         VStack(spacing: 0) {
             HStack {
-                Text("Choose Representative Event").font(.headline)
+                Text("Start from an Event").font(.headline)
                 Spacer()
                 TextField("Search", text: $query, prompt: Text("Type, process or context"))
                     .textFieldStyle(.roundedBorder).frame(width: 240)
@@ -141,13 +142,13 @@ struct RepresentativeEventSheet: View {
 
     /// - Parameter id: The event chosen.
     private func pick(_ id: NSManagedObjectID) {
-        guard let predicate = events?.first(where: { $0.id == id })?.predicate else { return }
-        if replacesPredicate { pending = predicate } else { finish(predicate) }
+        guard let event = events?.first(where: { $0.id == id }) else { return }
+        if replacesPredicate { pending = event } else { finish(event) }
     }
 
-    /// - Parameter predicate: The chosen event's predicate, to hand back.
-    private func finish(_ predicate: String) {
-        choose(predicate)
+    /// - Parameter event: The chosen event, whose predicate to hand back.
+    private func finish(_ event: RepresentativeEvent) {
+        choose(event.predicate, event.id)
         dismiss()
     }
 }

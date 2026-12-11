@@ -25,6 +25,7 @@ struct IndicatorEditorWindow: View {
         let canChange = store.canChangeIndicators
         IndicatorEditor(indicator: editing.indicator, model: search.queries, collections: store.collections,
                         canChange: canChange, runs: store.engine.runs,
+                        isShipped: { id in store.engine.baseline.contains { $0.id == id } }, set: store.set,
                         save: { store.save($0, from: editing.original) },
                         delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
                         about: editing.isNew ? nil : IndicatorAbout(editing.indicator, baseline: store.engine.baseline,

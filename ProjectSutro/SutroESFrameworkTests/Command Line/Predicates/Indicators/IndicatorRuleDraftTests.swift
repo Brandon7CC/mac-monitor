@@ -183,7 +183,7 @@ final class IndicatorRuleDraftTests: XCTestCase {
     }
 
     /// The predicate in focus is a rule on one event's or a threshold's, or a sequence's step last edited, else its
-    /// first. It's where Choose Representative Event writes, and the editor's list of steps selects it. Deleting the
+    /// first. It's where Start from an Event writes, and the editor's list of steps selects it. Deleting the
     /// step in focus puts the step before it in focus.
     func testTheStepLastEditedIsInFocus() throws {
         var draft = IndicatorRuleDraft(try Self.packSequence())
@@ -261,5 +261,43 @@ final class IndicatorRuleDraftTests: XCTestCase {
     /// The kinds' plural names, as the notice lists them.
     func testKindsInThePlural() {
         XCTAssertEqual(Indicator.Rule.Kind.allCases.map(\.plural), ["rules on one event", "sequences", "thresholds"])
+    }
+
+    /// A sequence whose step in focus is empty seeds the other kinds from its first written step.
+    func testAnEmptyFocusedStepDoesNotSeed() throws {
+        let sequence = IndicatorSequence(order: .ordered, within: 60, by: Self.process, atLeast: 2, steps: [
+            Step(name: "step_1", predicate: Self.open), Step(name: "step_2", predicate: ""),
+        ])
+        var draft = IndicatorRuleDraft(.sequence(sequence))
+        draft.focusedStepID = draft.steps[1].id
+        XCTAssertEqual(draft.focus, .step(draft.steps[1].id))
+        XCTAssertTrue(draft.select(.threshold, runs: Self.runsAll))
+        XCTAssertEqual(draft.threshold.predicate, Self.open)
+
+        var event = IndicatorRuleDraft(.sequence(sequence))
+        event.focusedStepID = event.steps[1].id
+        XCTAssertTrue(event.select(.event, runs: Self.runsAll))
+        XCTAssertEqual(event.rule, .event(Self.open))
+    }
+
+    /// With nothing written, every kind is seeded empty.
+    func testNothingWrittenSeedsEmpty() throws {
+        var draft = IndicatorRuleDraft(.event(""))
+        XCTAssertTrue(draft.select(.threshold, runs: Self.runsAll))
+        XCTAssertEqual(draft.threshold.predicate, "")
+        XCTAssertTrue(draft.select(.sequence, runs: Self.runsAll))
+        XCTAssertEqual(try Self.sequence(of: draft).steps.map(\.predicate), ["", ""])
+    }
+
+    /// A new indicator's kind, opened with nothing written, is seeded from a step written later, and so is the kind
+    /// picked after it, whichever way the editor gets there.
+    func testTheKindOpenedEmptyIsSeededOnceSomethingIsWritten() throws {
+        var draft = IndicatorRuleDraft(.event(""))
+        XCTAssertTrue(draft.select(.sequence, runs: Self.runsAll))
+        draft[predicate: .step(draft.steps[0].id)] = Self.open
+        XCTAssertTrue(draft.select(.event, runs: Self.runsAll))
+        XCTAssertEqual(draft.rule, .event(Self.open))
+        XCTAssertTrue(draft.select(.threshold, runs: Self.runsAll))
+        XCTAssertEqual(draft.threshold.predicate, Self.open)
     }
 }

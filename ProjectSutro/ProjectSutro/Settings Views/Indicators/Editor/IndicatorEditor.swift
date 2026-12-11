@@ -6,16 +6,18 @@
 //
 
 import SwiftUI
+import CoreData
 import SutroESFramework
 
 
 // MARK: - Editing
-/// An indicator to add or change: its name, what it means, its symbol and color, how it marks the tables, its severity,
-/// its ATT&CK tactic and technique, and its rule. The rule is a predicate on one event, a sequence or a threshold,
-/// picked with the Kind control (``IndicatorRuleSection``), with what its predicate in focus finds among the events
-/// the main window shows, and why the Security Extension can't run it, as it's typed. All but how it marks the tables
-/// is the Mac's, and can't be changed while the Mac's indicators can't. It fills its own window
-/// (``IndicatorEditorWindow``), titled with the indicator's name, which asks before closing with changes unsaved.
+/// An indicator to add or change. A header holds its symbol and color, its name and what it means
+/// (``IndicatorHeader``). Then the Rule card: the rule is a predicate on one event, a sequence or a threshold, picked
+/// with the Kind control (``IndicatorRuleSection``), with what its predicate in focus finds among the events the main
+/// window shows, and why the Security Extension can't run it, as it's typed. Last, Details: its severity, its ATT&CK
+/// tactic and technique, and how it marks the tables (``IndicatorDetails``). All but how it marks the tables is the
+/// Mac's, and can't be changed while the Mac's indicators can't. It fills its own window (``IndicatorEditorWindow``),
+/// titled with the indicator's name, which asks before closing with changes unsaved.
 struct IndicatorEditor: View {
     @State private var indicator: Indicator
     /// The indicator as the editor opened it, which says whether anything is unsaved.
@@ -26,14 +28,15 @@ struct IndicatorEditor: View {
     @State private var confirmsClose = false
     /// The rule part, a rule of each kind, which writes the indicator's rule on every change (``rule``).
     @State private var draft: IndicatorRuleDraft
-    /// The predicate Choose Representative Event writes, while its events are showing.
+    /// The predicate Start from an Event writes, while its events are showing.
     @State private var choosing: IndicatorRuleDraft.PredicateTarget?
-    /// Did Choose Representative Event find no events?
+    /// The event Start from an Event picked last, and the predicate it wrote. The preview says whether it includes
+    /// the event only while that predicate is in focus.
+    @State private var source: (target: IndicatorRuleDraft.PredicateTarget, id: NSManagedObjectID)?
+    /// Did Start from an Event find no events?
     @State private var hasNoEvents = false
     /// Is the delete confirmation showing?
     @State private var confirmsDelete = false
-    /// Are the About facts unfolded? Folded when the editor opens.
-    @State private var showsAbout = false
     /// The main window's queries, for the preview, or `nil` with no main window.
     let model: EventQueryModel?
     /// The Mac's collections, which the predicate's uses are expanded with to check and preview it.
@@ -42,6 +45,10 @@ struct IndicatorEditor: View {
     let canChange: Bool
     /// Does the Security Extension run a kind of rule? The Kind control refuses one it can't.
     let runs: (Indicator.Rule.Kind) -> Bool
+    /// Does Mac Monitor ship an indicator, by its identity?
+    let isShipped: (UUID) -> Bool
+    /// The Mac's indicators, which the preview says already mark what it finds, or `nil` to say nothing.
+    let set: IndicatorSet?
     let save: (Indicator) -> Void
     /// Removes the indicator. `nil` for one that isn't saved yet.
     let delete: ((Indicator) -> Void)?
@@ -54,12 +61,15 @@ struct IndicatorEditor: View {
     ///   - collections: The Mac's collections.
     ///   - canChange: May the Mac's indicators be changed?
     ///   - runs: Does the Security Extension run a kind of rule (``IndicatorEngine/runs(_:)``)?
+    ///   - isShipped: Does Mac Monitor ship an indicator, by its identity?
+    ///   - set: The Mac's indicators, or `nil` to say none already marks what the preview finds.
     ///   - save: Keeps the indicator.
     ///   - delete: Removes it, or `nil` when it's new or can't be.
     ///   - about: Where it comes from and what it runs on, or `nil` when it's new.
     init(indicator: Indicator, model: EventQueryModel?, collections: IndicatorCollections, canChange: Bool = true,
-         runs: @escaping (Indicator.Rule.Kind) -> Bool, save: @escaping (Indicator) -> Void,
-         delete: ((Indicator) -> Void)? = nil, about: IndicatorAbout? = nil) {
+         runs: @escaping (Indicator.Rule.Kind) -> Bool, isShipped: @escaping (UUID) -> Bool = { _ in false },
+         set: IndicatorSet? = nil, save: @escaping (Indicator) -> Void, delete: ((Indicator) -> Void)? = nil,
+         about: IndicatorAbout? = nil) {
         _indicator = State(initialValue: indicator)
         _draft = State(initialValue: IndicatorRuleDraft(indicator.rule))
         opened = indicator
@@ -67,6 +77,8 @@ struct IndicatorEditor: View {
         self.collections = collections
         self.canChange = canChange
         self.runs = runs
+        self.isShipped = isShipped
+        self.set = set
         self.save = save
         self.delete = delete
         self.about = about
@@ -77,72 +89,25 @@ struct IndicatorEditor: View {
         let context = RuleContext(check: check, collections: collections, canChange: canChange,
                                   chooseEvent: chooseEvent)
         let blocker = saveBlocker(check)
+        let overlap = set.map { PreviewOverlap(set: $0, excluding: indicator.id, isShipped: isShipped) }
+        let focusedSource = source.flatMap { draft.focus == $0.target ? $0.id : nil }
         BottomBarStack {
-            Form {
-                if !canChange {
-                    Text("This Mac's indicators can't be changed now, so only how the event tables mark this one "
-                         + "can.")
-                        .foregroundStyle(.secondary)
-                }
-                if let about {
-                    Section {
-                        DisclosureGroup(isExpanded: $showsAbout) {
-                            ForEach(about.rows) { row in
-                                LabeledContent(row.name) {
-                                    Text(row.value)
-                                        .font(row.name == "ID" ? .body.monospaced() : .body)
-                                        .foregroundStyle(.secondary)
-                                        .textSelection(.enabled)
-                                }
-                            }
-                        } label: {
-                            LabeledContent("About") {
-                                if !showsAbout { Text(about.summary).foregroundStyle(.secondary) }
-                            }
-                        }
+            VStack(spacing: 0) {
+                IndicatorHeader(indicator: $indicator, canChange: canChange, isNew: about == nil)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 14)
+                Form {
+                    if !canChange {
+                        Text("This Mac's indicators can't be changed now, so only how the event tables mark this "
+                             + "one can.")
+                            .foregroundStyle(.secondary)
                     }
+                    IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model,
+                                         indicator: indicator, source: focusedSource, overlap: overlap)
+                    IndicatorDetails(indicator: $indicator, canChange: canChange, about: about)
                 }
-                Section {
-                    TextField("Name", text: $indicator.name, prompt: Text("Reflective loading"))
-                    TextField("Description", text: $indicator.description,
-                              prompt: Text("Why it's worth a look"), axis: .vertical)
-                        .lineLimit(2...4)
-                    LabeledContent("Symbol") { SymbolPicker(indicator: $indicator) }
-                    colorPicker("Color", selection: $indicator.color)
-                    Picker("Severity", selection: $indicator.severity) {
-                        ForEach(IndicatorSeverity.allCases.reversed(), id: \.self) { Text($0.name).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .help("How closely a match is worth looking at. Every record that lists it says so.")
-                }
-                .disabled(!canChange)
-                Section {
-                    LabeledContent("Event tables") {
-                        HStack(spacing: 14) {
-                            ForEach(Indicator.TableMarks.each.indices, id: \.self) { position in
-                                tableMarkToggle(Indicator.TableMarks.each[position])
-                            }
-                        }
-                        .toggleStyle(.checkbox)
-                    }
-                    .help("How the Unified and Process Execution tables mark its events: the row's dot, its symbol "
-                          + "before the event, and the event's type, or an exec's process name, in its color. None "
-                          + "leaves its events unmarked, and out of Any indicator, under the Filters button.")
-                } footer: {
-                    Text("Yours: each user of this Mac chooses how the tables mark it.").foregroundStyle(.secondary)
-                }
-                Section("MITRE ATT&CK") {
-                    TacticPicker(tactic: $indicator.tactic)
-                    TextField("Technique", text: Binding { indicator.technique ?? "" } set: { text in
-                        let trimmed = text.trimmingCharacters(in: .whitespaces)
-                        indicator.technique = trimmed.isEmpty ? nil : trimmed
-                    }, prompt: Text("T1543.001"))
-                }
-                .disabled(!canChange)
-                IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model)
-                RulePreviewSection(draft: rule, indicator: indicator, collections: collections, model: model)
+                .formStyle(.grouped)
             }
-            .formStyle(.grouped)
         } bar: {
             actionBar(blocker)
         }
@@ -155,7 +120,7 @@ struct IndicatorEditor: View {
             Text(deleteQuestion.message)
         }
         /// No wider than the form needs, so Zoom makes it taller, not wider.
-        .frame(minWidth: 560, idealWidth: 760, maxWidth: 900, minHeight: 520, idealHeight: 860)
+        .frame(minWidth: 560, idealWidth: 720, maxWidth: 900, minHeight: 520, idealHeight: 780)
         .navigationTitle(indicator.name.trimmingCharacters(in: .whitespaces).isEmpty ? "New Indicator" : indicator.name)
         .background(WindowCloseGuard(isEdited: indicator != opened, found: { window = $0 }) { _ in
             guard indicator != opened else { return true }
@@ -173,13 +138,16 @@ struct IndicatorEditor: View {
         .sheet(isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }) {
             if let target = choosing {
                 let written = !draft[predicate: target].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                RepresentativeEventSheet(replacesPredicate: written) { rule.wrappedValue[predicate: target] = $0 }
+                RepresentativeEventSheet(replacesPredicate: written) { predicate, event in
+                    rule.wrappedValue[predicate: target] = predicate
+                    source = (target, event)
+                }
             }
         }
         .alert("No events are recorded", isPresented: $hasNoEvents) {
             Button("OK") {}
         } message: {
-            Text("Record some events or open a trace, then choose one to start the predicate from.")
+            Text("Record some events or open a trace, then choose one to start from.")
         }
     }
 
@@ -243,27 +211,4 @@ struct IndicatorEditor: View {
     private func chooseEvent(for target: IndicatorRuleDraft.PredicateTarget) {
         if RepresentativeEvent.anyRecorded { choosing = target } else { hasNoEvents = true }
     }
-
-    /// - Parameter each: A table mark, its name and its title (``Indicator/TableMarks/each``).
-    /// - Returns: Its checkbox, which marks the tables with it, or not, leaving the others as they are.
-    private func tableMarkToggle(_ each: (mark: Indicator.TableMarks, name: String, title: String)) -> some View {
-        Toggle(each.title, isOn: Binding {
-            indicator.tableMarks.contains(each.mark)
-        } set: { isOn in
-            if isOn { indicator.tableMarks.insert(each.mark) } else { indicator.tableMarks.remove(each.mark) }
-        })
-    }
-
-    /// - Parameters:
-    ///   - title: What the menu is called.
-    ///   - selection: The color it sets.
-    /// - Returns: A menu of the colors.
-    private func colorPicker(_ title: String, selection: Binding<Indicator.Color>) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(Indicator.Color.allCases, id: \.self) { color in
-                Text(color.rawValue.capitalized).tag(color)
-            }
-        }
-    }
 }
-

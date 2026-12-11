@@ -71,7 +71,7 @@ struct IndicatorsSettingsView: View {
                     Text(summary).foregroundStyle(.secondary).lineLimit(1).help(summary)
                     Spacer()
                     moreMenu(exporting: cards.flatMap(\.indicators))
-                    Button("Add Indicator…") { edit(.new(Self.newIndicator(in: scope.shown(search: query)))) }
+                    Button("Add Indicator…") { edit(.new(Indicator.new(tactic: scope.shown(search: query).tactic))) }
                         .buttonStyle(.borderedProminent)
                         .disabled(!canChange)
                 }
@@ -364,16 +364,5 @@ struct IndicatorsSettingsView: View {
     /// - Parameter editing: The indicator, and whether it's new.
     private func edit(_ editing: IndicatorEditing) {
         openWindow(value: editing)
-    }
-
-    /// What Add Indicator starts from: in the tactic the sections show, if they show one.
-    ///
-    /// - Parameter scope: What the sections show.
-    /// - Returns: The new indicator.
-    private static func newIndicator(in scope: IndicatorScope) -> Indicator {
-        var indicator = Indicator(name: "", description: "", symbol: "exclamationmark.magnifyingglass", color: .orange,
-                                  predicate: "event.exec != nil")
-        indicator.tactic = scope.tactic
-        return indicator
     }
 }

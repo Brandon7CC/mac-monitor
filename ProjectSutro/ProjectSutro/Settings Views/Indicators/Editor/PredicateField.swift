@@ -11,7 +11,7 @@ import SutroESFramework
 
 // MARK: - Predicate field
 /// The one place the indicator editor edits a predicate: a rule on one event's, a sequence's step's or a threshold's.
-/// A switch shows the builder or the text, with what comes first in its row, such as Choose Representative Event, to
+/// A switch shows the builder or the text, with what comes first in its row, such as Start from an Event, to
 /// its left. The builder is offered for a predicate it shows exactly, and opens when it does. The text is the predicate
 /// editor's text view, colored and completed for an indicator, with the Mac's collections. Each is as tall as its
 /// rows or its lines as they wrap, from one row or a few lines up to a limit, and scrolls past it. Each field has its

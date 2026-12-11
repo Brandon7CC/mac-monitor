@@ -25,11 +25,11 @@ struct SequenceEditor: View {
 
     var body: some View {
         Group {
-            Picker("Order", selection: $draft.sequence.order) {
-                Text("In order").tag(IndicatorSequence.Order.ordered)
-                Text("In any order").tag(IndicatorSequence.Order.unordered)
+            LabeledContent("Order") {
+                SegmentedSwitch(segments: [(IndicatorSequence.Order.ordered, "In order"), (.unordered, "In any order")],
+                                selection: draft.sequence.order, label: "Order") { draft.sequence.order = $0 }
+                    .fixedSize()
             }
-            .pickerStyle(.segmented)
             WithinField(window: $draft.sequenceWithin, limits: IndicatorSequence.Limits.within)
             ScopePicker(draft: $draft, list: .sequence, event: nil)
             if draft.sequence.order == .unordered {
