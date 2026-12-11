@@ -47,12 +47,7 @@ struct SequenceEditor: View {
                 ask(toDelete: $0)
             }
         }
-        Button {
-            draft.addStep()
-        } label: {
-            Label("Add Step", systemImage: "plus")
-        }
-        .buttonStyle(.borderless)
+        AddButton(title: "Add Step") { draft.addStep() }
         .disabled(!context.canChange || !draft.canAddStep)
         .help(draft.canAddStep ? "Add a step, and open it" : "A sequence has at most 8 steps.")
         .stepDeletion($deleting, draft: $draft)

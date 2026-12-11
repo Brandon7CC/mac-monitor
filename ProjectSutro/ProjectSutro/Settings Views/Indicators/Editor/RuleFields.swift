@@ -110,6 +110,23 @@ struct ScopePicker: View {
 
 
 // MARK: - Small parts
+/// A row's borderless button with a plus that adds something, such as a step. It keeps its whole title, which a
+/// grouped form on macOS 13 would cut short, and its row's leading edge.
+struct AddButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: action) {
+                Label { Text(title).fixedSize() } icon: { Image(systemName: "plus") }
+            }
+            .buttonStyle(.borderless)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
 /// A borderless button with a symbol, as a list's minus has.
 struct RowButton: View {
     let symbol: String

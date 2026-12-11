@@ -37,12 +37,9 @@ struct StepLinks: View {
             }
         }
         if draft.sequence.order == .ordered, draft.steps.first?.id != id {
-            Button {
+            AddButton(title: "Link to an Earlier Step") {
                 if draft.addJoin(to: id) { added = draft[step: id].joins.last?.id }
-            } label: {
-                Label("Link to an Earlier Step", systemImage: "plus")
             }
-            .buttonStyle(.borderless)
             .disabled(!draft.canAddJoin(to: id))
             .help(draft.canAddJoin(to: id) ? "Match only events that share a key path with an earlier step's event"
                   : "A step has at most \(IndicatorSequence.Limits.joins) links.")
