@@ -69,6 +69,8 @@ struct PreviewOverlap {
     let excluding: UUID?
     /// Does Mac Monitor ship an indicator, by its identity?
     let isShipped: (UUID) -> Bool
+    /// Runs when Show in Settings is pressed, such as closing the sheet the preview is on. Nothing unless given.
+    var showingInSettings: () -> Void = {}
 }
 
 
@@ -162,7 +164,7 @@ struct IndicatorPreview: View {
         if let overlap, let hint = preview.overlap?.hint(matched: preview.matched, isShipped: overlap.isShipped) {
             HStack(spacing: 6) {
                 Label(hint.text, systemImage: "info.circle").foregroundStyle(.secondary)
-                ShowInSettingsButton(indicator: hint.indicator) {}
+                ShowInSettingsButton(indicator: hint.indicator, then: overlap.showingInSettings)
             }
         }
     }

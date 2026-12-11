@@ -26,14 +26,13 @@ struct IndicatorEditorWindow: View {
     var body: some View {
         let canChange = store.canChangeIndicators
         IndicatorEditor(indicator: editing.indicator, model: search.queries, collections: store.collections,
-                        canChange: canChange, runs: store.engine.runs,
-                        isShipped: { id in store.engine.baseline.contains { $0.id == id } }, set: store.set,
+                        canChange: canChange, runs: store.engine.runs, isShipped: store.isShipped, set: store.set,
                         save: { store.save($0, from: editing.original) },
                         delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
                         about: editing.isNew ? nil : IndicatorAbout(editing.indicator, baseline: store.engine.baseline,
                                                                     pack: store.engine.pack,
                                                                     collections: store.collections),
-                        events: editing.events, openedEvents: openedEvents)
+                        events: editing.events, openedEvents: openedEvents, source: editing.source)
             .onAppear {
                 ForcedDarkMode.follow()
                 /// A window restored as Mac Monitor opens may be the first to need the Mac's indicators.

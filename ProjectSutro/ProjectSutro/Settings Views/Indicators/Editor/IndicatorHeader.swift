@@ -10,7 +10,7 @@ import SutroESFramework
 
 
 // MARK: - Header
-/// The top of the indicator editor, above its form: the indicator's symbol on a tile in its color, which opens the
+/// The top of the indicator editor's form: the indicator's symbol on a tile in its color, which opens the
 /// symbol and color popover (``SymbolPicker``), beside its name and its description. A new indicator's name field has
 /// the focus as the editor opens. A note, such as where its look came from, can follow. All of it is the Mac's, so
 /// none of it can be changed while the Mac's indicators can't.

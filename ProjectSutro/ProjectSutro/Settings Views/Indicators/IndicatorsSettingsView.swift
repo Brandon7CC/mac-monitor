@@ -18,9 +18,9 @@ import SutroESFramework
 /// (``IndicatorScope``), and a search finds them in all. Each indicator's row has its severity and its switch, and
 /// clicking it edits it in a window of its own (``IndicatorEditorWindow``). Export writes the indicators listed, or
 /// one, to a JSON file to share, and Import adds a file's (``IndicatorsFile``). Add Indicator is the pane's prominent
-/// button, with Import, Export and Restore Defaults in the More menu beside it. A row's menu deletes an indicator
-/// after asking, as its editor does. The Collections row at the bottom of the list shows the Mac's collections
-/// instead (``IndicatorsPage``, ``IndicatorCollectionsSections``).
+/// button, which asks where the new one starts (``IndicatorChooser``), with Import, Export and Restore Defaults in the
+/// More menu beside it. A row's menu deletes an indicator after asking, as its editor does. The Collections row at the
+/// bottom of the list shows the Mac's collections instead (``IndicatorsPage``, ``IndicatorCollectionsSections``).
 ///
 /// The indicators are the Mac's, which the Security Extension keeps and runs on every event, for every user: each
 /// change is asked of it. Where each shows, in Correlation, Groups and the tables, is this user's. While this Mac
@@ -71,7 +71,7 @@ struct IndicatorsSettingsView: View {
                     Text(summary).foregroundStyle(.secondary).lineLimit(1).help(summary)
                     Spacer()
                     moreMenu(exporting: cards.flatMap(\.indicators))
-                    Button("Add Indicator…") { edit(.new(Indicator.new(tactic: scope.shown(search: query).tactic))) }
+                    Button("Add Indicator…") { store.requestChooser(nil) }
                         .buttonStyle(.borderedProminent)
                         .disabled(!canChange)
                 }
@@ -102,6 +102,7 @@ struct IndicatorsSettingsView: View {
                 }
             }
         }
+        .modifier(IndicatorChooserPresenter(tactic: scope.shown(search: query).tactic))
         .sheet(item: $editingCollection) { editing in
             IndicatorCollectionSheet(collection: editing.collection, store: store, lock: collectionLock)
         }
@@ -162,8 +163,7 @@ struct IndicatorsSettingsView: View {
     /// - Parameter indicator: An indicator to delete.
     /// - Returns: What deleting it asks first, saying Restore Defaults brings it back when it's in the baseline.
     private func deleteQuestion(for indicator: Indicator) -> (title: String, message: String) {
-        IndicatorsPage.deleteQuestion(for: indicator,
-                                      isShipped: store.engine.baseline.contains { $0.id == indicator.id })
+        IndicatorsPage.deleteQuestion(for: indicator, isShipped: store.isShipped(indicator.id))
     }
 
     /// Learn what the newer pack would do, for the line that says it's out, unless that's known. Only while the Mac

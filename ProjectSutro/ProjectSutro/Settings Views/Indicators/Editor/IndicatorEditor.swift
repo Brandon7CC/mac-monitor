@@ -39,6 +39,8 @@ struct IndicatorEditor: View {
     private let startEvents: [UUID]
     /// Called once Start from an Event has opened with them.
     private let openedEvents: () -> Void
+    /// The event the indicator was already started from, by its id, such as one the New Indicator sheet picked.
+    private let sourceEvent: UUID?
     /// Has Start from an Event opened with them?
     @State private var startedFromEvents = false
     /// Did Start from an Event find no events?
@@ -76,12 +78,14 @@ struct IndicatorEditor: View {
     ///   - about: Where it comes from and what it runs on, or `nil` when it's new.
     ///   - events: Events to open Start from an Event with as the editor opens, or none.
     ///   - openedEvents: Called once Start from an Event has opened with them.
+    ///   - source: The event the indicator was already started from, by its id, or `nil`.
     init(indicator: Indicator, model: EventQueryModel?, collections: IndicatorCollections, canChange: Bool = true,
          runs: @escaping (Indicator.Rule.Kind) -> Bool, isShipped: @escaping (UUID) -> Bool = { _ in false },
          set: IndicatorSet? = nil, save: @escaping (Indicator) -> Void, delete: ((Indicator) -> Void)? = nil,
-         about: IndicatorAbout? = nil, events: [UUID] = [], openedEvents: @escaping () -> Void = {}) {
+         about: IndicatorAbout? = nil, events: [UUID] = [], openedEvents: @escaping () -> Void = {},
+         source: UUID? = nil) {
         _indicator = State(initialValue: indicator)
-        (startEvents, self.openedEvents) = (events, openedEvents)
+        (startEvents, self.openedEvents, sourceEvent) = (events, openedEvents, source)
         _draft = State(initialValue: IndicatorRuleDraft(indicator.rule))
         opened = indicator
         self.model = model
@@ -103,23 +107,24 @@ struct IndicatorEditor: View {
         let overlap = set.map { PreviewOverlap(set: $0, excluding: indicator.id, isShipped: isShipped) }
         let focusedSource = source.flatMap { draft.focus == $0.target ? $0.id : nil }
         BottomBarStack {
-            VStack(spacing: 0) {
-                IndicatorHeader(indicator: $indicator, canChange: canChange, isNew: about == nil,
-                                note: lookNote.flatMap { $0.look == Self.look(of: indicator) ? $0.text : nil })
-                    .padding(.horizontal, 20)
-                    .padding(.top, 14)
-                Form {
-                    if !canChange {
-                        Text("This Mac's indicators can't be changed now, so only how the event tables mark this "
-                             + "one can.")
-                            .foregroundStyle(.secondary)
-                    }
-                    IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model,
-                                         indicator: indicator, source: focusedSource, overlap: overlap)
-                    IndicatorDetails(indicator: $indicator, canChange: canChange, about: about)
+            Form {
+                // In the form, so it lines up with the cards on every width.
+                Section {
+                    IndicatorHeader(indicator: $indicator, canChange: canChange, isNew: about == nil,
+                                    note: lookNote.flatMap { $0.look == Self.look(of: indicator) ? $0.text : nil })
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
-                .formStyle(.grouped)
+                if !canChange {
+                    Text("This Mac's indicators can't be changed now, so only how the event tables mark this "
+                         + "one can.")
+                        .foregroundStyle(.secondary)
+                }
+                IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model,
+                                     indicator: indicator, source: focusedSource, overlap: overlap)
+                IndicatorDetails(indicator: $indicator, canChange: canChange, about: about)
             }
+            .formStyle(.grouped)
         } bar: {
             actionBar(blocker)
         }
@@ -152,6 +157,7 @@ struct IndicatorEditor: View {
                            collections: collections, overlap: overlap) { choice in chose(choice, for: sheet.target) }
         }
         .onAppear {
+            takeSourceEvent()
             guard !startedFromEvents, !startEvents.isEmpty, canChange else { return }
             startedFromEvents = true
             /// A new window shows a sheet once it's on screen, so the sheet waits a turn.
@@ -243,6 +249,17 @@ struct IndicatorEditor: View {
         guard indicator.hasNewLook, let look = choice.look else { return }
         indicator.takeLook(from: look)
         lookNote = (Indicator.lookNote(from: look, events: choice.events), Self.look(of: indicator))
+    }
+
+    /// Take the event the indicator was already started from: the preview says whether the rule includes it, with a
+    /// sequence's last step in focus, and the header names the indicator the event matched whose look it took.
+    private func takeSourceEvent() {
+        guard source == nil, let sourceEvent, let message = RepresentativeEvent.stored(sourceEvent) else { return }
+        if case .sequence = draft.rule { draft.focusedStepID = draft.steps.last?.id }
+        source = (draft.focus ?? .event, message.objectID)
+        let look = Indicator.lookSource(among: IndicatorStore.shared.marks(for: message).indicators)
+        guard let look, Self.look(of: look) == Self.look(of: indicator) else { return }
+        lookNote = (Indicator.lookNote(from: look, events: indicator.rule.predicates.count), Self.look(of: indicator))
     }
 
     /// - Parameter indicator: An indicator.

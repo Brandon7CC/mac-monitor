@@ -21,7 +21,8 @@ public extension Indicator {
     ///   - problem: Why it can't be used: a field past its limit, or its rule's problem.
     ///   - sensorBlocks: Does the Security Extension refuse a rule changed in the editor?
     /// - Returns: The first reason, in plain words, or `nil` when Save may keep it. A missing name and a missing
-    ///   condition come first, together when both are missing, then the rule's problem.
+    ///   condition come first, together when both are missing, then a template's blank still to fill
+    ///   (``templateBlanks``), then the rule's problem.
     func saveBlocker(problem: String?, sensorBlocks: Bool) -> String? {
         let named = !name.trimmingCharacters(in: .whitespaces).isEmpty
         switch (named, hasCondition) {
@@ -30,6 +31,7 @@ public extension Indicator {
         case (true, false): return "Add a condition to save it."
         case (true, true): break
         }
+        if let blank = templateBlanks.first { return "Fill in the \(blank) to save it." }
         if let problem { return problem }
         return sensorBlocks ? "The Security Extension can't run this rule." : nil
     }

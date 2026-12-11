@@ -35,6 +35,9 @@ final class IndicatorStore: ObservableObject {
     @Published private(set) var importOffer: IndicatorImportOffer?
     /// The indicator Event Facts' Indicators popover asked to show, until Settings > Indicators scrolls to it.
     @Published var revealRequest: UUID?
+    /// The New Indicator sheet File > New Indicator or Add Indicator asked for, with its tab, while it's pending or
+    /// showing. Settings opens on Indicators until the sheet closes.
+    @Published var chooserRequest: IndicatorChooser.Tab?
 
     /// The Mac's indicator set.
     let engine: IndicatorEngine
@@ -256,11 +259,24 @@ extension IndicatorStore {
         if !ids.isEmpty { engine.setEnabled(ids, on) }
     }
 
+    /// - Parameter id: An indicator's identity.
+    /// - Returns: Does Mac Monitor ship it?
+    func isShipped(_ id: UUID) -> Bool {
+        engine.baseline.contains { $0.id == id }
+    }
+
     /// Ask Settings > Indicators to show an indicator, once it shows (``ShowInSettingsButton`` opens Settings).
     ///
     /// - Parameter id: The indicator's identity.
     func requestReveal(_ id: UUID) {
         revealRequest = id
+    }
+
+    /// Ask Settings > Indicators to show the New Indicator sheet, once it shows. The File menu opens Settings first.
+    ///
+    /// - Parameter tab: The tab to show, or `nil` for the one shown last.
+    func requestChooser(_ tab: IndicatorChooser.Tab?) {
+        chooserRequest = tab ?? IndicatorChooser.rememberedTab
     }
 
     /// - Parameter indicator: An indicator to remove from the Mac's set.

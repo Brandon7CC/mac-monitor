@@ -49,4 +49,22 @@ final class IndicatorEditingEventsTests: XCTestCase {
         let existing = IndicatorEditing.existing(.new()).withoutEvents()
         XCTAssertFalse(existing.isNew)
     }
+
+    func testSourceRoundTripsAndIsKeptWithoutEvents() throws {
+        let source = UUID()
+        let editing = IndicatorEditing.new(.new(), source: source)
+        let decoded = try JSONDecoder().decode(IndicatorEditing.self, from: JSONEncoder().encode(editing))
+        XCTAssertEqual(decoded.source, source)
+        XCTAssertEqual(editing.withoutEvents().source, source)
+        XCTAssertNil(IndicatorEditing.existing(.new()).source)
+    }
+
+    func testAWindowSavedWithoutASourceHasNone() throws {
+        let editing = IndicatorEditing.new(.new(), source: UUID())
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(editing)) as? [String: Any])
+        XCTAssertNotNil(object.removeValue(forKey: "source"))
+        let decoded = try JSONDecoder().decode(IndicatorEditing.self,
+                                               from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertNil(decoded.source)
+    }
 }

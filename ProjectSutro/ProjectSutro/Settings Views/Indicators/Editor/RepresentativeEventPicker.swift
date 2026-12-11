@@ -64,6 +64,23 @@ struct RepresentativeEvent: Identifiable {
     static var anyRecorded: Bool {
         ((try? CoreDataController.shared.container.viewContext.count(for: ESMessage.request())) ?? 0) > 0
     }
+
+    /// - Parameter id: An event's object id.
+    /// - Returns: The event's own id, or `nil` when it's gone.
+    @MainActor
+    static func uuid(of id: NSManagedObjectID) -> UUID? {
+        let message = try? CoreDataController.shared.container.viewContext.existingObject(with: id) as? ESMessage
+        return message?.isDeleted == false ? message?.id : nil
+    }
+
+    /// - Parameter uuid: An event's own id.
+    /// - Returns: The event on the view context, or `nil` when it's no longer stored.
+    @MainActor
+    static func stored(_ uuid: UUID) -> ESMessage? {
+        let request = ESMessage.request(where: NSPredicate(format: "id == %@", uuid as CVarArg))
+        request.fetchLimit = 1
+        return (try? CoreDataController.shared.container.viewContext.fetch(request))?.first
+    }
 }
 
 
