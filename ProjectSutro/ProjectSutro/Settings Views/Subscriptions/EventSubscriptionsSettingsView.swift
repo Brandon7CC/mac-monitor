@@ -109,6 +109,7 @@ struct SubscriptionsPane: View {
                     .help("Subscribe to Mac Monitor's default events, with their default filters (close: only "
                           + "modified files), and unsubscribe from the rest.")
                 Button("Unsubscribe from All…", role: .destructive) { confirmsUnsubscribeAll = true }
+                    .destructiveLabel()
                     .disabled(total == 0)
             }
             /// Record network flows still records with no Endpoint Security event.

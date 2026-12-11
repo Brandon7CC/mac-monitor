@@ -86,6 +86,7 @@ struct IndicatorCollectionSheet: View {
             HStack {
                 if !draft.isNew, canChange {
                     Button("Delete Collection…", role: .destructive) { confirmsDelete = true }
+                        .destructiveLabel()
                         .disabled(!check.canDelete || isSending)
                 }
                 Spacer()

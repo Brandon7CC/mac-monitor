@@ -95,6 +95,7 @@ private struct UnreadableCollectionRow: View {
             Text(name).font(.body.monospaced()).textSelection(.enabled)
             Spacer()
             Button("Remove…", role: .destructive) { confirmsRemove = true }
+                .destructiveLabel()
                 .disabled(!canChange)
         }
         .confirmationDialog("Remove $\(name)?", isPresented: $confirmsRemove) {

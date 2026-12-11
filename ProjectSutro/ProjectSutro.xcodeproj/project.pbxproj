@@ -770,6 +770,7 @@
 		D1B32B25E429320CAFFE8DB1 /* KeyPathBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BA16AFC745E86659295410 /* KeyPathBar.swift */; };
 		168FA48B03E34BE2C47E1033 /* ActionMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */; };
 		253C89B51A5785F4926B7C67 /* WindowCloseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */; };
+		C0F7088391555CA795F2B78B /* DestructiveLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DA2001216BEDDE312D1D77 /* DestructiveLabel.swift */; };
 		3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */; };
 		5275DB3AD590043C1A5EBD13 /* SymbolStandIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */; };
 		0E1DFF429F3B8ECBBF775B18 /* EnvironmentVariable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */; };
@@ -1728,6 +1729,7 @@
 		24BA16AFC745E86659295410 /* KeyPathBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathBar.swift; sourceTree = "<group>"; };
 		7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionMenuItem.swift; sourceTree = "<group>"; };
 		5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCloseGuard.swift; sourceTree = "<group>"; };
+		57DA2001216BEDDE312D1D77 /* DestructiveLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestructiveLabel.swift; sourceTree = "<group>"; };
 		F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SymbolStandIn+Drawing.swift"; sourceTree = "<group>"; };
 		5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolStandIn.swift; sourceTree = "<group>"; };
 		B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentVariable.swift; sourceTree = "<group>"; };
@@ -3721,6 +3723,7 @@
 				4D4D00000000000000000078 /* NSColor+Appearance.swift */,
 				7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */,
 				5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */,
+				57DA2001216BEDDE312D1D77 /* DestructiveLabel.swift */,
 				F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */,
 			);
 			path = Utilities;
@@ -6118,6 +6121,7 @@
 				3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */,
 				168FA48B03E34BE2C47E1033 /* ActionMenuItem.swift in Sources */,
 				253C89B51A5785F4926B7C67 /* WindowCloseGuard.swift in Sources */,
+				C0F7088391555CA795F2B78B /* DestructiveLabel.swift in Sources */,
 				D1B32B25E429320CAFFE8DB1 /* KeyPathBar.swift in Sources */,
 				08C9C789456DA24BDB90A94D /* EditorStatusBar.swift in Sources */,
 				1F7C2DDE1D3DEC4AFE0A95A8 /* EditorGutter.swift in Sources */,

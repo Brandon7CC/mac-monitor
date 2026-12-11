@@ -146,6 +146,7 @@ struct IndicatorEditor: View {
             HStack {
                 if delete != nil {
                     Button("Delete Indicator…", role: .destructive) { confirmsDelete = true }
+                        .destructiveLabel()
                 }
                 Spacer()
                 Button("Cancel", role: .cancel) { window?.close() }.keyboardShortcut(.cancelAction)
