@@ -9,10 +9,11 @@ import Foundation
 
 
 // MARK: - An editor's indicator
-/// What Settings' editor opened: an indicator, and whether it's a new one, decided once as it opens. Saving sends
-/// ``IndicatorEngine/change(_:from:)`` its ``original``, so an edit of an indicator another writer removed while the
-/// editor was open is refused as an update rather than added back, whatever the set has by then.
-public struct IndicatorEditing: Identifiable, Equatable {
+/// What an indicator editor's window opened: an indicator, and whether it's a new one, decided once as it opens.
+/// Saving sends ``IndicatorEngine/change(_:from:)`` its ``original``, so an edit of an indicator another writer removed
+/// while the editor was open is refused as an update rather than added back, whatever the set has by then. It's the
+/// value the window shows, so opening one equal to an open window's brings that window forward.
+public struct IndicatorEditing: Identifiable, Hashable, Codable {
     /// The indicator to start the editor from.
     public let indicator: Indicator
     /// The indicator as the set had it when the editor opened, or `nil` for a new one.

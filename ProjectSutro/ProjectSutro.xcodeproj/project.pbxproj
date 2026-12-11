@@ -228,7 +228,8 @@
 		6C0C5A000000000000000002 /* SavedIndicators+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */; };
 		4D4D0000000000000000000C /* IndicatorMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000B /* IndicatorMatcher.swift */; };
 		4D4D0000000000000000000E /* IndicatorRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000D /* IndicatorRow.swift */; };
-		4D4D00000000000000000010 /* IndicatorEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000F /* IndicatorEditorSheet.swift */; };
+		4D4D00000000000000000010 /* IndicatorEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000F /* IndicatorEditor.swift */; };
+		192443842413A35784D85661 /* IndicatorEditorWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE46549D1C3C7D68D7466F1 /* IndicatorEditorWindow.swift */; };
 		4D4D00000000000000000013 /* RootFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000012 /* RootFileStore.swift */; };
 		4D4D00000000000000000015 /* FollowerRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000014 /* FollowerRegistry.swift */; };
 		4D4D00000000000000000017 /* SavedSetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000016 /* SavedSetState.swift */; };
@@ -766,6 +767,7 @@
 		08C9C789456DA24BDB90A94D /* EditorStatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E892EE7D933621FD286CC74 /* EditorStatusBar.swift */; };
 		D1B32B25E429320CAFFE8DB1 /* KeyPathBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BA16AFC745E86659295410 /* KeyPathBar.swift */; };
 		168FA48B03E34BE2C47E1033 /* ActionMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */; };
+		253C89B51A5785F4926B7C67 /* WindowCloseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */; };
 		3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */; };
 		5275DB3AD590043C1A5EBD13 /* SymbolStandIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */; };
 		0E1DFF429F3B8ECBBF775B18 /* EnvironmentVariable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */; };
@@ -1182,7 +1184,8 @@
 		6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicators+Collections.swift"; sourceTree = "<group>"; };
 		4D4D0000000000000000000B /* IndicatorMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorMatcher.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000000D /* IndicatorRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRow.swift; sourceTree = "<group>"; };
-		4D4D0000000000000000000F /* IndicatorEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditorSheet.swift; sourceTree = "<group>"; };
+		4D4D0000000000000000000F /* IndicatorEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditor.swift; sourceTree = "<group>"; };
+		8AE46549D1C3C7D68D7466F1 /* IndicatorEditorWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditorWindow.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000012 /* RootFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootFileStore.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000014 /* FollowerRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowerRegistry.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000016 /* SavedSetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedSetState.swift; sourceTree = "<group>"; };
@@ -1720,6 +1723,7 @@
 		0E892EE7D933621FD286CC74 /* EditorStatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorStatusBar.swift; sourceTree = "<group>"; };
 		24BA16AFC745E86659295410 /* KeyPathBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathBar.swift; sourceTree = "<group>"; };
 		7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionMenuItem.swift; sourceTree = "<group>"; };
+		5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCloseGuard.swift; sourceTree = "<group>"; };
 		F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SymbolStandIn+Drawing.swift"; sourceTree = "<group>"; };
 		5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolStandIn.swift; sourceTree = "<group>"; };
 		B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentVariable.swift; sourceTree = "<group>"; };
@@ -3712,6 +3716,7 @@
 				5A1F00000000000000000001 /* String+CapitalizedFirst.swift */,
 				4D4D00000000000000000078 /* NSColor+Appearance.swift */,
 				7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */,
+				5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */,
 				F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */,
 			);
 			path = Utilities;
@@ -4826,7 +4831,8 @@
 		0D0D0D00000000000000F101 /* Editor */ = {
 			isa = PBXGroup;
 			children = (
-				4D4D0000000000000000000F /* IndicatorEditorSheet.swift */,
+				4D4D0000000000000000000F /* IndicatorEditor.swift */,
+				8AE46549D1C3C7D68D7466F1 /* IndicatorEditorWindow.swift */,
 				F17E0000000000000000003D /* RepresentativeEventPicker.swift */,
 				F17E0000000000000000003B /* SymbolPicker.swift */,
 				ED1700000000000000000001 /* IndicatorPreview.swift */,
@@ -6103,6 +6109,7 @@
 				6B6E51980668DC8FD060A12E /* CodeSigningFlagsFact.swift in Sources */,
 				3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */,
 				168FA48B03E34BE2C47E1033 /* ActionMenuItem.swift in Sources */,
+				253C89B51A5785F4926B7C67 /* WindowCloseGuard.swift in Sources */,
 				D1B32B25E429320CAFFE8DB1 /* KeyPathBar.swift in Sources */,
 				08C9C789456DA24BDB90A94D /* EditorStatusBar.swift in Sources */,
 				1F7C2DDE1D3DEC4AFE0A95A8 /* EditorGutter.swift in Sources */,
@@ -6263,7 +6270,8 @@
 				4D4D0000000000000000000E /* IndicatorRow.swift in Sources */,
 				4D4D0000000000000000006B /* IndicatorImportBanner.swift in Sources */,
 				3D4F0000000000000000001E /* IndicatorPackBanner.swift in Sources */,
-				4D4D00000000000000000010 /* IndicatorEditorSheet.swift in Sources */,
+				4D4D00000000000000000010 /* IndicatorEditor.swift in Sources */,
+				192443842413A35784D85661 /* IndicatorEditorWindow.swift in Sources */,
 				F17E0000000000000000003E /* RepresentativeEventPicker.swift in Sources */,
 				F17E0000000000000000003C /* SymbolPicker.swift in Sources */,
 				ED1700000000000000000002 /* IndicatorPreview.swift in Sources */,

@@ -1,5 +1,5 @@
 //
-//  IndicatorEditorSheet.swift
+//  IndicatorEditor.swift
 //  ProjectSutro
 //
 //  Created by Brandon Dalton on 11/8/26.
@@ -14,10 +14,16 @@ import SutroESFramework
 /// its ATT&CK tactic and technique, and its rule. The rule is a predicate on one event, a sequence or a threshold,
 /// picked with the Kind control (``IndicatorRuleSection``), with what its predicate in focus finds among the events
 /// the main window shows, and why the Security Extension can't run it, as it's typed. All but how it marks the tables
-/// is the Mac's, and can't be changed while the Mac's indicators can't.
-struct IndicatorEditorSheet: View {
-    @Environment(\.dismiss) private var dismiss
+/// is the Mac's, and can't be changed while the Mac's indicators can't. It fills its own window
+/// (``IndicatorEditorWindow``), titled with the indicator's name, which asks before closing with changes unsaved.
+struct IndicatorEditor: View {
     @State private var indicator: Indicator
+    /// The indicator as the editor opened it, which says whether anything is unsaved.
+    private let opened: Indicator
+    /// The editor's window, once it's in one, which Save, Cancel and Delete close.
+    @State private var window: NSWindow?
+    /// Is the question about unsaved changes showing?
+    @State private var confirmsClose = false
     /// The rule part, a rule of each kind, which writes the indicator's rule on every change (``rule``).
     @State private var draft: IndicatorRuleDraft
     /// The predicate Choose Representative Event writes, while its events are showing.
@@ -26,7 +32,7 @@ struct IndicatorEditorSheet: View {
     @State private var hasNoEvents = false
     /// Is the delete confirmation showing?
     @State private var confirmsDelete = false
-    /// Are the About facts unfolded? Folded when the sheet opens.
+    /// Are the About facts unfolded? Folded when the editor opens.
     @State private var showsAbout = false
     /// The main window's queries, for the preview, or `nil` with no main window.
     let model: EventQueryModel?
@@ -41,8 +47,6 @@ struct IndicatorEditorSheet: View {
     let delete: ((Indicator) -> Void)?
     /// Where the indicator comes from and what it runs on, or `nil` for one that isn't saved yet.
     let about: IndicatorAbout?
-    /// The rule the indicator had when the sheet opened.
-    private let openedRule: Indicator.Rule
 
     /// - Parameters:
     ///   - indicator: The indicator to start from.
@@ -58,7 +62,7 @@ struct IndicatorEditorSheet: View {
          delete: ((Indicator) -> Void)? = nil, about: IndicatorAbout? = nil) {
         _indicator = State(initialValue: indicator)
         _draft = State(initialValue: IndicatorRuleDraft(indicator.rule))
-        openedRule = indicator.rule
+        opened = indicator
         self.model = model
         self.collections = collections
         self.canChange = canChange
@@ -69,7 +73,7 @@ struct IndicatorEditorSheet: View {
     }
 
     var body: some View {
-        let check = RuleCheck(indicator, collections: collections, opened: openedRule)
+        let check = RuleCheck(indicator, collections: collections, opened: opened.rule)
         let context = RuleContext(check: check, collections: collections, canChange: canChange,
                                   chooseEvent: chooseEvent)
         VStack(spacing: 0) {
@@ -144,27 +148,36 @@ struct IndicatorEditorSheet: View {
                     Button("Delete Indicator…", role: .destructive) { confirmsDelete = true }
                 }
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    save(indicator)
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(check.problem != nil || check.blocks
-                           || indicator.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("Cancel", role: .cancel) { window?.close() }.keyboardShortcut(.cancelAction)
+                Button("Save") { saveAndClose() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canSave(check))
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
         }
         .confirmationDialog("Delete \(indicator.name)?", isPresented: $confirmsDelete) {
             Button("Delete", role: .destructive) {
                 delete?(indicator)
-                dismiss()
+                window?.close()
             }
         } message: {
             Text("Restore Defaults brings back Mac Monitor's own indicators.")
         }
-        .frame(width: 560)
-        .frame(minHeight: 520, idealHeight: 760, maxHeight: 860)
+        .frame(minWidth: 560, idealWidth: 760, minHeight: 520, idealHeight: 860)
+        .navigationTitle(indicator.name.trimmingCharacters(in: .whitespaces).isEmpty ? "New Indicator" : indicator.name)
+        .background(WindowCloseGuard(found: { window = $0 }) { _ in
+            guard indicator != opened else { return true }
+            confirmsClose = true
+            return false
+        })
+        .confirmationDialog(closeQuestion, isPresented: $confirmsClose) {
+            if canSave(check) { Button("Save") { saveAndClose() } }
+            Button("Don't Save", role: .destructive) { window?.close() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(canSave(check) ? "Your changes are lost if you don't save them."
+                 : "It can't be saved as it is, so your changes are lost if you close it.")
+        }
         .sheet(isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }) {
             if let target = choosing {
                 let written = !draft[predicate: target].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -176,6 +189,24 @@ struct IndicatorEditorSheet: View {
         } message: {
             Text("Record some events or open a trace, then choose one to start the predicate from.")
         }
+    }
+
+    /// What closing with changes unsaved asks.
+    private var closeQuestion: String {
+        let name = indicator.name.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? "Save the new indicator?" : "Save the changes to \(name)?"
+    }
+
+    /// - Parameter check: The rule's check, as it is now.
+    /// - Returns: May Save keep the indicator? It needs a name, and a rule the Security Extension can run.
+    private func canSave(_ check: RuleCheck) -> Bool {
+        check.problem == nil && !check.blocks && !indicator.name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Keep the indicator, and close the window.
+    private func saveAndClose() {
+        save(indicator)
+        window?.close()
     }
 
     /// The rule part, as its views edit it. Every change writes the indicator's rule, which stays the rule it opened

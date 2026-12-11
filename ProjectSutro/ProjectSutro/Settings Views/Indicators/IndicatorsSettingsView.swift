@@ -10,15 +10,16 @@ import SutroESFramework
 
 
 // MARK: - Settings > Indicators
-/// Settings > Indicators: what Event Facts points out, each a predicate on an event's record, as a card in
-/// Correlation (among the events of the process an exec created) and Groups (among a group's execs), and what marks
-/// events in the tables. Mac Monitor's own are there to start, to change, turn off, or restore. They're grouped by
-/// MITRE ATT&CK tactic, and laid out as Settings > Subscriptions lays out events (``SettingsCatalog``): the list beside
-/// the sections picks every indicator, a tactic that has one, those with none, those off, or those whose symbol marks
-/// the tables (``IndicatorScope``), and a search finds them in all. Each indicator's row has its severity and its
-/// switch, and clicking it edits it. Export writes the indicators listed, or one, to a JSON file to share, and Import
-/// adds a file's (``IndicatorsFile``). Add Indicator is the pane's prominent button. The Collections row at the bottom
-/// of the list shows the Mac's collections instead (``IndicatorsPage``, ``IndicatorCollectionsSections``).
+/// Settings > Indicators: what Event Facts points out, each a predicate on an event's record, as a card in Correlation
+/// (among the events of the process an exec created) and Groups (among a group's execs), and what marks events in the
+/// tables. Mac Monitor's own are there to start, to change, turn off, or restore. They're grouped by MITRE ATT&CK
+/// tactic, and laid out as Settings > Subscriptions lays out events (``SettingsCatalog``): the list beside the sections
+/// picks every indicator, a tactic that has one, those with none, those off, or those whose symbol marks the tables
+/// (``IndicatorScope``), and a search finds them in all. Each indicator's row has its severity and its switch, and
+/// clicking it edits it in a window of its own (``IndicatorEditorWindow``). Export writes the indicators listed, or
+/// one, to a JSON file to share, and Import adds a file's (``IndicatorsFile``). Add Indicator is the pane's prominent
+/// button. The Collections row at the bottom of the list shows the Mac's collections instead (``IndicatorsPage``,
+/// ``IndicatorCollectionsSections``).
 ///
 /// The indicators are the Mac's, which the Security Extension keeps and runs on every event, for every user: each
 /// change is asked of it. Where each shows, in Correlation, Groups and the tables, is this user's. While this Mac
@@ -28,10 +29,8 @@ import SutroESFramework
 /// (``IndicatorPackBanner``).
 struct IndicatorsSettingsView: View {
     @ObservedObject private var store = IndicatorStore.shared
-    /// The main window's search, whose queries preview what an indicator finds.
-    @EnvironmentObject private var search: EventSearchController
-    /// The indicator being edited, and whether it's new, decided as the editor opens.
-    @State private var editing: IndicatorEditing?
+    /// Opens an indicator's editor in its own window.
+    @Environment(\.openWindow) private var openWindow
     @State private var confirmsRestore = false
     /// What's typed in the search field, matched against each indicator's name, description, predicate and tactic.
     @State private var query = ""
@@ -78,7 +77,7 @@ struct IndicatorsSettingsView: View {
                     }
                         .disabled(cards.isEmpty)
                         .help("Save the indicators listed to a JSON file to share")
-                    Button("Add Indicator…") { editing = .new(Self.newIndicator(in: scope.shown(search: query))) }
+                    Button("Add Indicator…") { edit(.new(Self.newIndicator(in: scope.shown(search: query)))) }
                         .buttonStyle(.borderedProminent)
                         .disabled(!canChange)
                 }
@@ -116,16 +115,6 @@ struct IndicatorsSettingsView: View {
                     }
                 }
             }
-        }
-        .sheet(item: $editing) { editing in
-            IndicatorEditorSheet(indicator: editing.indicator, model: search.queries, collections: store.collections,
-                                 canChange: canChange, runs: store.engine.runs,
-                                 save: { store.save($0, from: editing.original) },
-                                 delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
-                                 about: editing.isNew ? nil : IndicatorAbout(editing.indicator,
-                                                                             baseline: store.engine.baseline,
-                                                                             pack: store.engine.pack,
-                                                                             collections: store.collections))
         }
         .sheet(item: $editingCollection) { editing in
             IndicatorCollectionSheet(collection: editing.collection, store: store, lock: collectionLock)
@@ -301,11 +290,11 @@ struct IndicatorsSettingsView: View {
         let canChange = store.canChangeIndicators
         let problem = store.sensorProblem(of: indicator)
         return IndicatorRow(indicator: indicator, sensorProblem: problem, canChange: canChange,
-                            save: { store.save($0, from: indicator) }, edit: { editing = .existing(indicator) })
+                            save: { store.save($0, from: indicator) }, edit: { edit(.existing(indicator)) })
             /// What Show in Settings scrolls to.
             .id(AnyHashable(indicator.id))
             .contextMenu {
-                Button("Edit…") { editing = .existing(indicator) }
+                Button("Edit…") { edit(.existing(indicator)) }
                 Button("Export…") { exporting = IndicatorsFile([indicator], collections: store.collections) }
                 Button("Duplicate") {
                     var copy = indicator
@@ -318,6 +307,13 @@ struct IndicatorsSettingsView: View {
                 Button("Delete", role: .destructive) { store.delete(indicator) }
                     .disabled(!canChange)
             }
+    }
+
+    /// Open an indicator's editor in its own window, or bring forward the one editing it already.
+    ///
+    /// - Parameter editing: The indicator, and whether it's new.
+    private func edit(_ editing: IndicatorEditing) {
+        openWindow(value: editing)
     }
 
     /// What Add Indicator starts from: in the tactic the sections show, if they show one.

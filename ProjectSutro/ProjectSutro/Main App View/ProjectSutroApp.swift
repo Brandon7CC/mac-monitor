@@ -22,7 +22,7 @@ struct ProjectSutroApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
     /// Opens any of the app's windows, by its identifier or the value it shows: a main window, Settings, the
-    /// Telemetry Schema window, the predicate editor, or an event's Event Facts.
+    /// Telemetry Schema window, the predicate editor, an event's Event Facts, or an indicator's editor.
     @Environment(\.openWindow) private var openWindow
     
     /// The main window's identifier, to open one for a trace when none is open.
@@ -338,6 +338,20 @@ struct ProjectSutroApp: App {
         /// Never the window a trace opens in.
         .handlesExternalEvents(matching: [])
         
+        /// An indicator's editor, from Settings > Indicators: a window for each indicator, which Edit brings forward.
+        WindowGroup("Indicator", for: IndicatorEditing.self) { $editing in
+            if let editing {
+                IndicatorEditorWindow(editing: editing)
+                    .environmentObject(systemExtensionManager)
+                    .environmentObject(predicateSearch)
+            }
+        }
+        .defaultSize(width: 760, height: 860)
+        /// Never narrower than the editor's form.
+        .windowResizability(.contentMinSize)
+        /// Never the window a trace opens in.
+        .handlesExternalEvents(matching: [])
+
         /// The predicate editor, popped out of the main window. One window.
         Window("Predicate Editor", id: Self.predicateEditorWindow) {
             PredicateEditorWindow(search: predicateSearch)
