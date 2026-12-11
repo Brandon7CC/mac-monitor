@@ -12,7 +12,8 @@ import Foundation
 /// What an indicator editor's window opened: an indicator, and whether it's a new one, decided once as it opens.
 /// Saving sends ``IndicatorEngine/change(_:from:)`` its ``original``, so an edit of an indicator another writer removed
 /// while the editor was open is refused as an update rather than added back, whatever the set has by then. It's the
-/// value the window shows, so opening one equal to an open window's brings that window forward.
+/// value the window shows. Two are equal when they edit the same indicator, so Edit brings forward the window already
+/// open on it even after the indicator changed in Settings.
 public struct IndicatorEditing: Identifiable, Hashable, Codable {
     /// The indicator to start the editor from.
     public let indicator: Indicator
@@ -36,4 +37,10 @@ public struct IndicatorEditing: Identifiable, Hashable, Codable {
     public static func existing(_ indicator: Indicator) -> IndicatorEditing {
         IndicatorEditing(indicator: indicator, original: indicator)
     }
+
+    /// - Returns: Do both edit the same indicator?
+    public static func == (lhs: IndicatorEditing, rhs: IndicatorEditing) -> Bool { lhs.id == rhs.id }
+
+    /// - Parameter hasher: Takes the indicator's identity only.
+    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
