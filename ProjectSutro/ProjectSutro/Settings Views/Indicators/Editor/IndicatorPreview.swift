@@ -11,8 +11,8 @@ import SutroESFramework
 
 // MARK: - Preview section
 /// The indicator editor's Preview: what the predicate in focus finds among the events the main window shows. That's
-/// a rule on one event's, a threshold's, or a sequence's step picked in the Step popup, which starts on the step last
-/// edited. A threshold's and a step's say they're the events each matches on its own, not the events the rule tags.
+/// a rule on one event's, a threshold's, or the sequence's step selected in the Rule card's list. A threshold's and a
+/// step's say they're the events each matches on its own, not the events the rule tags.
 struct RulePreviewSection: View {
     @Binding var draft: IndicatorRuleDraft
     /// The indicator as it's edited, which checks the predicate in focus.
@@ -42,22 +42,17 @@ struct RulePreviewSection: View {
     private var note: String? {
         switch draft.kind {
         case .event: nil
-        case .sequence: "Each event the step's predicate matches on its own, not the events the sequence tags."
+        case .sequence:
+            "Each event \(draft.focusedStepID.map { draft.title(of: $0) } ?? "the step")'s predicate matches on its "
+                + "own, not the events the sequence tags."
         case .threshold: "Each event its predicate matches on its own, not the events the threshold tags."
         }
     }
 
     /// - Parameter target: The predicate in focus.
-    /// - Returns: The Step popup for a sequence, then what the predicate finds.
+    /// - Returns: What the predicate finds.
     @ViewBuilder
     private func rows(_ target: IndicatorRuleDraft.PredicateTarget) -> some View {
-        if draft.kind == .sequence {
-            Picker("Step", selection: $draft.focusedStepID) {
-                ForEach(Array(draft.steps.enumerated()), id: \.element.id) { index, step in
-                    Text(step.name.isEmpty ? "Step \(index + 1)" : step.name).tag(Optional(step.id))
-                }
-            }
-        }
         let predicate = draft[predicate: target]
         /// What it matches is what its uses of collections expand to.
         IndicatorPreview(predicate: (try? collections.expanded(predicate)) ?? predicate,
@@ -84,6 +79,8 @@ struct IndicatorPreview: View {
     let model: EventQueryModel?
 
     @State private var preview: EventQueryModel.Preview?
+    /// How long a predicate stays unchanged before it's checked, in nanoseconds, so not on every keystroke.
+    static let pause: UInt64 = 400_000_000
     @State private var failure: String?
 
     var body: some View {
@@ -124,8 +121,7 @@ struct IndicatorPreview: View {
             preview = nil
             failure = nil
             guard isUsable, let model else { return }
-            /// Not on every keystroke.
-            try? await Task.sleep(nanoseconds: 400_000_000)
+            try? await Task.sleep(nanoseconds: Self.pause)
             guard !Task.isCancelled else { return }
             do {
                 preview = try await model.preview(predicate, for: .indicator)

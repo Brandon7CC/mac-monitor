@@ -11,8 +11,10 @@ import AppKit
 // MARK: - Layout
 /// A row view reaches from its place in the editor's row to the row's minus and plus buttons, whatever width the
 /// editor first saw it at. A menu value is as wide as its title. The key chooser is as wide as its key path, and the
-/// operator as its title, while a text or set value keeps its least. In a narrow row, deep in groups, the key chooser
-/// gives up width first, then the operator. A long key path is cut in the middle, and its help shows it whole.
+/// operator as its title, while a text or set value keeps its least. Rows at the same depth share their widest key
+/// chooser, room allowing, so their operators line up (``PredicateBuilder/alignKeys(in:)``). In a narrow row, deep in
+/// groups, the key chooser gives up width first, then the operator. A long key path is cut in the middle, and its help
+/// shows it whole.
 extension PredicateBuilderRowView {
     /// The space between two controls, and before the row's buttons.
     static let gap: CGFloat = 6
@@ -67,9 +69,7 @@ extension PredicateBuilderRowView {
         let room = width - valueLeast - gaps
         let operatorWidth = max(min(Self.width(of: operatorMenu.titleOfSelectedItem ?? ""), room - Self.keyWidth),
                                 Self.operatorWidth)
-        let wanted = (keyField.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: 4_000, height: bounds.height))
-            .width ?? 0) + 8
-        let keyWidth = max(min(wanted, room - operatorWidth), Self.keyWidth)
+        let keyWidth = max(min(max(wantedKeyWidth, sharedKeyWidth ?? 0), room - operatorWidth), Self.keyWidth)
         let valueWidth = stretches ? max(width - keyWidth - operatorWidth - gaps, 0) : menuWidth
         var x: CGFloat = 0
         for (control, controlWidth) in [(keyField as NSControl, keyWidth), (operatorMenu, operatorWidth)]
@@ -79,6 +79,11 @@ extension PredicateBuilderRowView {
                                    height: height)
             x += controlWidth + Self.gap
         }
+    }
+
+    /// The width the key chooser wants for its key path.
+    var wantedKeyWidth: CGFloat {
+        (keyField.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: 4_000, height: bounds.height)).width ?? 0) + 8
     }
 
     /// - Parameter control: One of the row's controls.
@@ -98,5 +103,23 @@ extension PredicateBuilderRowView {
         measure.addItem(withTitle: title)
         measure.sizeToFit()
         return measure.frame.width
+    }
+}
+
+
+// MARK: - Columns
+public extension PredicateBuilder {
+    /// Line up the operators of rows at the same depth: each row's key chooser is as wide as the widest wanted among
+    /// the rows that start where it does, as far as each row's room allows.
+    ///
+    /// - Parameter editor: The builder's editor, laid out.
+    @MainActor
+    static func alignKeys(in editor: NSPredicateEditor) {
+        let rows = rowViews(in: editor)
+        let depths = Dictionary(grouping: rows) { $0.convert(NSPoint.zero, to: editor).x.rounded() }
+        for siblings in depths.values {
+            let widest = siblings.map(\.wantedKeyWidth).max()
+            siblings.forEach { $0.sharedKeyWidth = siblings.count > 1 ? widest : nil }
+        }
     }
 }

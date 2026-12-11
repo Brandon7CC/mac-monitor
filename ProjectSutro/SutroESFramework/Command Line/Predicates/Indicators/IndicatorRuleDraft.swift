@@ -25,7 +25,7 @@ public struct IndicatorRuleDraft: Hashable, Sendable {
         public var order: IndicatorSequence.Order
         /// The most seconds from the first step's event to the last's: Within.
         public var within: Int
-        /// The key paths every step's event shares: Every step shares.
+        /// The key paths every step's event shares: All steps in.
         public var by: [String]
         /// How many steps must match: At least. An ordered sequence needs every step, so it's only picked for an
         /// unordered one.
@@ -69,7 +69,7 @@ public struct IndicatorRuleDraft: Hashable, Sendable {
             edited(.threshold, threshold, from: oldValue)
         }
     }
-    /// The step last edited, or picked in the preview's Step popup.
+    /// The step last edited, or picked in the editor's list of steps.
     var stepInFocus: UUID?
     /// The kinds that hold a seed nobody has edited.
     private var seeds: Set<Kind>
@@ -81,6 +81,8 @@ public struct IndicatorRuleDraft: Hashable, Sendable {
     var suppressShown = Seed.suppress
     /// Each key path list's row ids, in its order (``keyIDs(in:)``).
     private var rowIDs: [KeyList: [UUID]] = [:]
+    /// The key path lists whose popup shows Custom, picked while they may hold a named choice's key paths.
+    var customScopes: Set<KeyList> = []
 
     /// - Parameter rule: The indicator's rule as the editor opens it.
     public init(_ rule: Indicator.Rule) {
@@ -235,7 +237,7 @@ extension IndicatorRuleDraft {
 // MARK: - Predicates
 public extension IndicatorRuleDraft {
     /// The predicate in focus: the one the preview shows and Choose Representative Event writes. It's a rule on one
-    /// event's or a threshold's, or a sequence's step's that was last edited or picked in the preview's Step popup.
+    /// event's or a threshold's, or a sequence's step's that was last edited or picked in the editor's list of steps.
     var focus: PredicateTarget? {
         switch kind {
         case .event: .event
@@ -244,8 +246,8 @@ public extension IndicatorRuleDraft {
         }
     }
 
-    /// The step in focus, which the preview's Step popup picks: the one last edited or picked, else the first.
-    /// `nil` only for a sequence without steps.
+    /// The step in focus, which the editor's list of steps selects and opens: the one last edited or picked, else
+    /// the first. `nil` only for a sequence without steps.
     var focusedStepID: UUID? {
         get { steps.first { $0.id == stepInFocus }?.id ?? steps.first?.id }
         set { stepInFocus = newValue }
@@ -277,9 +279,9 @@ public extension IndicatorRuleDraft {
 public extension IndicatorRuleDraft {
     /// The editor's lists of key paths.
     enum KeyList: CaseIterable, Sendable {
-        /// A sequence's Every step shares.
+        /// A sequence's All steps in.
         case sequence
-        /// A threshold's Counted by.
+        /// A threshold's Count per.
         case threshold
 
         /// How many key paths it may name.
@@ -348,8 +350,8 @@ public extension IndicatorRuleDraft {
         self[keys: list].remove(at: index)
     }
 
-    /// What's wrong with one row, to show beside it: that a row above has its key path, or that it isn't a key path
-    /// the Security Extension can compare, as the validation says it.
+    /// What's wrong with one row, to show beside it: that it's empty, that a row above has its key path, or that it
+    /// isn't a key path the Security Extension can compare, as the validation says it.
     ///
     /// - Parameters:
     ///   - id: The row's id.
@@ -358,6 +360,7 @@ public extension IndicatorRuleDraft {
     func keyProblem(of id: UUID, in list: KeyList) -> String? {
         let keys = self[keys: list]
         guard let index = keyIDs(in: list).firstIndex(of: id) else { return nil }
+        guard !keys[index].isEmpty else { return "Choose a key path." }
         return keys[..<index].contains(keys[index]) ? "It's already listed." : Indicator.keyPathProblem(keys[index])
     }
 

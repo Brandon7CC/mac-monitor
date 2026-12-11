@@ -139,7 +139,7 @@ struct IndicatorEditor: View {
                     }, prompt: Text("T1543.001"))
                 }
                 .disabled(!canChange)
-                IndicatorRuleSection(draft: rule, context: context, runs: runs)
+                IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model)
                 RulePreviewSection(draft: rule, indicator: indicator, collections: collections, model: model)
             }
             .formStyle(.grouped)

@@ -22,8 +22,10 @@ final class PredicateBuilderRowView: NSView {
     private var rowBeforeKey: PredicateBuilderRow?
     /// The Mac's collections' names, which the collection menu lists.
     let collections: [String]
-    /// The key chooser, whose list offers key paths and narrows them as a key is typed (``KeyPathList``).
-    let keyField = KeyPathField()
+    /// The key chooser and its list, which offers key paths and narrows them as a key is typed.
+    let completer = KeyPathCompleter()
+    /// The key chooser's field.
+    var keyField: KeyPathField { completer.field }
     let operatorMenu = NSPopUpButton()
     /// The value's controls, each made the first time a row's value takes it, as an editor makes two views a row.
     private(set) lazy var textField: NSTextField = {
@@ -44,9 +46,14 @@ final class PredicateBuilderRowView: NSView {
     }()
     private(set) lazy var collectionMenu = adopt(NSPopUpButton(), label: "Collection")
     /// What the key chooser lists.
-    let keys = KeyPathChoices()
+    var keys: KeyPathChoices { completer.choices }
     /// The key chooser's list, below the field while it shows.
-    let keyList = KeyPathList()
+    var keyList: KeyPathList { completer.list }
+    /// The widest key chooser among the rows beside it, which this one is as wide as, room allowing, so their
+    /// operators line up. `nil` sizes it to its own key path.
+    var sharedKeyWidth: CGFloat? {
+        didSet { if sharedKeyWidth != oldValue { layoutControls() } }
+    }
     /// What a set's token shows for an empty string.
     static let emptyMember = "\"\""
     /// The options' items at the end of the operator menu.
@@ -58,9 +65,9 @@ final class PredicateBuilderRowView: NSView {
     init(collections: [String]) {
         self.collections = collections
         super.init(frame: NSRect(x: 0, y: 0, width: 360, height: Self.height))
-        keyField.cell?.lineBreakMode = .byTruncatingMiddle
-        keyField.chevronClicked = { [weak self] in self?.toggleKeyList() }
-        keyList.picked = { [weak self] in self?.pickKey($0) }
+        completer.event = { [weak self] in KeyPathChoices.event(in: self?.editor?.objectValue as? NSPredicate) }
+        completer.current = { [weak self] in self?.row.key ?? "" }
+        completer.picked = { [weak self] in self?.keyPicked($0) }
         /// The options are checked as the row has them, apart from the operator picked.
         (operatorMenu.cell as? NSPopUpButtonCell)?.altersStateOfSelectedItem = false
         _ = adopt(keyField, label: "Key path")
@@ -209,9 +216,8 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
     func controlTextDidChange(_ notification: Notification) {
         guard let control = notification.object as? NSControl else { return }
         if control === keyField {
-            keys.typed = keyField.stringValue
             setKey(keyField.stringValue)
-            showKeyList(selecting: nil)
+            completer.typed()
         } else if control === valueView {
             let taken = row.setTyped(typedValue)
             (control as? NSTextField)?.textColor = taken ? .controlTextColor : .systemRed
@@ -228,8 +234,7 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
     func controlTextDidEndEditing(_ notification: Notification) {
         guard let control = notification.object as? NSControl else { return }
         if control === keyField {
-            keys.typed = ""
-            keyList.hide()
+            completer.ended()
             rowBeforeKey = nil
         } else if control === valueView {
             if typedValue != row.value, row.setTyped(typedValue) { changed() }
@@ -237,47 +242,23 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
         }
     }
 
-    /// In the key chooser, Down Arrow shows the list or moves down it, Up Arrow moves up it, Return picks from it,
-    /// and Escape closes it. Every other key, and these with no list, do what they always do.
+    /// In the key chooser, the key list's keys (``KeyPathCompleter/command(_:)``). Every other key, and every key in
+    /// the value, does what it always does.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard control === keyField else { return false }
-        switch selector {
-        case #selector(NSResponder.moveDown(_:)):
-            if keyList.isShown { keyList.move(by: 1) } else { showKeyList(selecting: row.key) }
-        case #selector(NSResponder.moveUp(_:)) where keyList.isShown:
-            keyList.move(by: -1)
-        case #selector(NSResponder.insertNewline(_:)) where keyList.isShown:
-            return keyList.pickSelected()
-        case #selector(NSResponder.cancelOperation(_:)) where keyList.isShown:
-            keyList.hide()
-        default:
-            return false
-        }
-        return true
+        control === keyField && completer.command(selector)
     }
 
-    /// The chevron: show the key list, with the row's key selected, and type in the field, or close the list.
-    private func toggleKeyList() {
-        guard !keyList.isShown else { return keyList.hide() }
-        if window?.firstResponder !== keyField.currentEditor() { window?.makeFirstResponder(keyField) }
-        keys.typed = ""
-        showKeyList(selecting: row.key)
-    }
-
-    /// Show the key list below the field, its key paths for what's typed, the predicate's event's first.
-    ///
-    /// - Parameter key: The key path to select, or `nil` for the first.
-    private func showKeyList(selecting key: String?) {
-        keys.event = KeyPathChoices.event(in: editor?.objectValue as? NSPredicate)
-        keyList.show(keys.sections, below: keyField, selecting: key)
-    }
-
-    /// A key path picked from the list, which the field then shows.
+    /// Pick a key path, as the list does: the field shows it and the row takes it.
     ///
     /// - Parameter key: The key path.
     func pickKey(_ key: String) {
-        keyField.stringValue = key
-        keyField.currentEditor()?.selectedRange = NSRange(location: key.utf16.count, length: 0)
+        completer.pick(key)
+    }
+
+    /// A key path picked from the list, which the field shows now.
+    ///
+    /// - Parameter key: The key path.
+    private func keyPicked(_ key: String) {
         setKey(key)
         rowBeforeKey = nil
         changed()

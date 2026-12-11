@@ -81,8 +81,8 @@ struct PredicateBuilderView: NSViewRepresentable {
             fit(editor)
         }
 
-        /// Size the editor to its rows, as wide as the field or as its deepest rows need, and the field to the
-        /// editor.
+        /// Size the editor to its rows, as wide as the field or as its deepest rows need, line up the operators of
+        /// rows beside each other, and size the field to the editor.
         ///
         /// - Parameter editor: The editor.
         func fit(_ editor: NSPredicateEditor) {
@@ -100,10 +100,12 @@ struct PredicateBuilderView: NSViewRepresentable {
             if scrollView.scrollerStyle != style { scrollView.scrollerStyle = style }
             let scrolls = wide && scrollView.scrollerStyle == .legacy
             let fitted = height + 2 + (scrolls ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0)
+            PredicateBuilder.alignKeys(in: editor)
             /// SwiftUI may be laying out the field as it resizes, so the field's height changes after.
-            let state = parent.state
+            let (state, oneRow) = (parent.state, editor.rowHeight + 2)
             DispatchQueue.main.async {
                 if state.builderHeight != fitted { state.builderHeight = fitted }
+                if state.oneRow != oneRow { state.oneRow = oneRow }
             }
         }
     }
@@ -112,47 +114,17 @@ struct PredicateBuilderView: NSViewRepresentable {
 
 // MARK: - Builder and Text switch
 /// The switch between a predicate field's builder and its text. Builder is off while the builder can't show the
-/// text, and its help says why.
-struct PredicateModeSwitch: NSViewRepresentable {
+/// text, and its help says why. It stays on in a field that's disabled, so a predicate that can't be changed can
+/// still be read as text.
+struct PredicateModeSwitch: View {
     let mode: PredicateEditorMode.Mode
     /// Why the builder can't show the text, or `nil` when it can.
     let refusal: String?
     let select: (PredicateEditorMode.Mode) -> Void
 
-    /// The switch's segments, in order.
-    private static let segments: [(mode: PredicateEditorMode.Mode, title: String)] = [
-        (.builder, "Builder"), (.text, "Text"),
-    ]
-
-    func makeCoordinator() -> Coordinator { Coordinator(select: select) }
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-        let control = NSSegmentedControl(labels: Self.segments.map(\.title), trackingMode: .selectOne,
-                                         target: context.coordinator, action: #selector(Coordinator.picked(_:)))
-        control.controlSize = .small
-        control.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        control.setAccessibilityLabel("Predicate editor")
-        return control
-    }
-
-    func updateNSView(_ control: NSSegmentedControl, context: Context) {
-        context.coordinator.select = select
-        control.selectedSegment = Self.segments.firstIndex { $0.mode == mode } ?? 0
-        control.setEnabled(refusal == nil || mode == .builder, forSegment: 0)
-        control.setToolTip(refusal, forSegment: 0)
-    }
-
-    @MainActor
-    final class Coordinator: NSObject {
-        var select: (PredicateEditorMode.Mode) -> Void
-
-        init(select: @escaping (PredicateEditorMode.Mode) -> Void) {
-            self.select = select
-        }
-
-        /// - Parameter control: The switch, whose picked segment is shown next.
-        @objc func picked(_ control: NSSegmentedControl) {
-            select(PredicateModeSwitch.segments[control.selectedSegment].mode)
-        }
+    var body: some View {
+        SegmentedSwitch(segments: [(.builder, "Builder"), (.text, "Text")], selection: mode,
+                        label: "Predicate editor", controlSize: .small, followsEnabled: false,
+                        refusal: { $0 == .builder ? refusal : nil }, select: select)
     }
 }

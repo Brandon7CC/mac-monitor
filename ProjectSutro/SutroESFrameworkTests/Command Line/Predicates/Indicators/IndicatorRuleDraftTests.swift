@@ -183,7 +183,8 @@ final class IndicatorRuleDraftTests: XCTestCase {
     }
 
     /// The predicate in focus is a rule on one event's or a threshold's, or a sequence's step last edited, else its
-    /// first. It's where Choose Representative Event writes, and the preview's Step popup picks it.
+    /// first. It's where Choose Representative Event writes, and the editor's list of steps selects it. Deleting the
+    /// step in focus puts the step before it in focus.
     func testTheStepLastEditedIsInFocus() throws {
         var draft = IndicatorRuleDraft(try Self.packSequence())
         let (write, executable) = (draft.steps[0].id, draft.steps[1].id)
@@ -208,7 +209,7 @@ final class IndicatorRuleDraftTests: XCTestCase {
         let third = draft.steps[2].id
         XCTAssertEqual(draft.focus, .step(third))
         XCTAssertNotNil(draft.deleteStep(third))
-        XCTAssertEqual(draft.focus, .step(write))
+        XCTAssertEqual(draft.focus, .step(executable))
 
         draft.select(.threshold, runs: Self.runsAll)
         XCTAssertEqual(draft.focus, .threshold)

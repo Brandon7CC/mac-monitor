@@ -210,7 +210,7 @@ final class IndicatorRuleDraftStepTests: XCTestCase {
         XCTAssertFalse(unordered.addJoin(to: unordered.steps[1].id))
     }
 
-    /// The key path lists, Every step shares and Counted by, keep every row as typed, an empty or repeated one
+    /// The key path lists, All steps in and Count per, keep every row as typed, an empty or repeated one
     /// included, and the validation says what's wrong with it, as each row's problem does. A list takes no more rows
     /// than its limit, and a row that's gone reads as empty and takes no change.
     func testKeyListsKeepEveryRow() throws {

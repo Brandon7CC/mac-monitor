@@ -98,13 +98,42 @@ public extension IndicatorRuleDraft {
         return step.id
     }
 
-    /// Delete a step, and every join that names it.
+    /// - Parameter id: A step's id.
+    /// - Returns: The other steps whose links name it, which deleting it removes, in order.
+    func linkingSteps(to id: UUID) -> [Step] {
+        steps.filter { $0.id != id && $0.joins.contains { $0.step == id } }
+    }
+
+    /// Does deleting a step ask first? Not for one with no predicate and no links that no other step links to, as a
+    /// step just added is.
+    ///
+    /// - Parameter id: The step's id.
+    /// - Returns: Whether it asks.
+    func asksBeforeDeleting(_ id: UUID) -> Bool {
+        let step = self[step: id]
+        return step.predicate.contains { !$0.isWhitespace } || !step.joins.isEmpty || !linkingSteps(to: id).isEmpty
+    }
+
+    /// What deleting a step takes with it, as its confirmation says.
+    ///
+    /// - Parameter id: The step's id.
+    /// - Returns: Its predicate and links, and the links in other steps that name it, by those steps' names.
+    func deletionNote(of id: UUID) -> String {
+        let linking = linkingSteps(to: id)
+        guard !linking.isEmpty else { return "Its predicate and links go with it." }
+        let links = linking.reduce(0) { count, step in count + step.joins.filter { $0.step == id }.count }
+        let names = Self.listed(linking.map { title(of: $0.id) })
+        return "Its predicate goes with it, and \(links == 1 ? "the link" : "the \(links) links") to it in \(names)."
+    }
+
+    /// Delete a step, and every join that names it. When it was in focus, the step before it is, or the new first.
     ///
     /// - Parameter id: The step's id.
     /// - Returns: How many joins were removed with it, or `nil` when the sequence has its fewest steps or no such step.
     @discardableResult
     mutating func deleteStep(_ id: UUID) -> Int? {
-        guard canDeleteStep, steps.contains(where: { $0.id == id }) else { return nil }
+        guard canDeleteStep, let index = steps.firstIndex(where: { $0.id == id }) else { return nil }
+        let (before, wasFocused) = (index > 0 ? steps[index - 1].id : nil, focusedStepID == id)
         var removed = 0
         keepingAtLeast { steps in
             steps.removeAll { $0.id == id }
@@ -114,7 +143,7 @@ public extension IndicatorRuleDraft {
                 removed += joins - steps[index].joins.count
             }
         }
-        if stepInFocus == id { stepInFocus = nil }
+        if wasFocused { stepInFocus = before }
         return removed
     }
 

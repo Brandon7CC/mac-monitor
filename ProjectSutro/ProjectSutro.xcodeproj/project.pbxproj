@@ -643,6 +643,8 @@
 		B1B10000000000000000000E /* KeyPathChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000D /* KeyPathChoices.swift */; };
 		7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */; };
 		2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */; };
+		80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3932045B5EB31FD43EA9414A /* KeyPathInput.swift */; };
+		075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */; };
 		B1B100000000000000000010 /* PredicateEditorMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000F /* PredicateEditorMode.swift */; };
 		B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000011 /* PredicateBuilderView.swift */; };
 		F17E0000000000000000002C /* PredicateText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002B /* PredicateText.swift */; };
@@ -662,6 +664,10 @@
 		ED1700000000000000000006 /* PredicateField.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000005 /* PredicateField.swift */; };
 		ED1700000000000000000008 /* RuleFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000007 /* RuleFields.swift */; };
 		ED170000000000000000000A /* SequenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000009 /* SequenceEditor.swift */; };
+		99CD6313E1D1632681A5577C /* StepLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7571ABF8E06701D4ADB4CA6B /* StepLinks.swift */; };
+		E385BD4091FBD5706DAA7E1D /* SequenceStepRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCC864C6CD3CF25449309298 /* SequenceStepRow.swift */; };
+		F046513ACE209AB77A84FF31 /* KeyPathTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F06A544B1D18B2C09B02CDA /* KeyPathTextField.swift */; };
+		4693E233494B0D44DCA33B6B /* SegmentedSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 546A9A13D0401147D2D9A363 /* SegmentedSwitch.swift */; };
 		ED170000000000000000000C /* SequenceStepSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED170000000000000000000B /* SequenceStepSection.swift */; };
 		ED170000000000000000000E /* ThresholdFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED170000000000000000000D /* ThresholdFields.swift */; };
 		F17E00000000000000000040 /* CompletionPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003F /* CompletionPlacement.swift */; };
@@ -691,6 +697,9 @@
 		7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000001 /* IndicatorThreshold.swift */; };
 		D4AF00000000000000000002 /* IndicatorRuleDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000001 /* IndicatorRuleDraft.swift */; };
 		D4AF00000000000000000004 /* IndicatorRuleDraft+Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */; };
+		78D6BD8C6ACBCA02B46448E4 /* IndicatorRuleDraft+Problems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F88E025416472AB313F4C48 /* IndicatorRuleDraft+Problems.swift */; };
+		18AA6065E64E80FB4880ACBC /* IndicatorRuleDraft+Summary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30BB7E803D739109E3514911 /* IndicatorRuleDraft+Summary.swift */; };
+		38D07367F02F178093AC8A57 /* IndicatorRuleDraft+Scope.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA40FB92B034FAB7110E5515 /* IndicatorRuleDraft+Scope.swift */; };
 		D4B100000000000000000002 /* IndicatorRuleDraft+Windows.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */; };
 		D4AF00000000000000000006 /* IndicatorWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000005 /* IndicatorWindow.swift */; };
 		7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */; };
@@ -1617,11 +1626,17 @@
 		B1B10000000000000000000D /* KeyPathChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathChoices.swift; sourceTree = "<group>"; };
 		2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathList.swift; sourceTree = "<group>"; };
 		1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathField.swift; sourceTree = "<group>"; };
+		3932045B5EB31FD43EA9414A /* KeyPathInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathInput.swift; sourceTree = "<group>"; };
+		BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathCompleter.swift; sourceTree = "<group>"; };
 		B1B10000000000000000000F /* PredicateEditorMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEditorMode.swift; sourceTree = "<group>"; };
 		B1B100000000000000000011 /* PredicateBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderView.swift; sourceTree = "<group>"; };
 		ED1700000000000000000005 /* PredicateField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateField.swift; sourceTree = "<group>"; };
 		ED1700000000000000000007 /* RuleFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleFields.swift; sourceTree = "<group>"; };
 		ED1700000000000000000009 /* SequenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceEditor.swift; sourceTree = "<group>"; };
+		7571ABF8E06701D4ADB4CA6B /* StepLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepLinks.swift; sourceTree = "<group>"; };
+		FCC864C6CD3CF25449309298 /* SequenceStepRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceStepRow.swift; sourceTree = "<group>"; };
+		6F06A544B1D18B2C09B02CDA /* KeyPathTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathTextField.swift; sourceTree = "<group>"; };
+		546A9A13D0401147D2D9A363 /* SegmentedSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentedSwitch.swift; sourceTree = "<group>"; };
 		ED170000000000000000000B /* SequenceStepSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceStepSection.swift; sourceTree = "<group>"; };
 		ED170000000000000000000D /* ThresholdFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThresholdFields.swift; sourceTree = "<group>"; };
 		F17E0000000000000000003F /* CompletionPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionPlacement.swift; sourceTree = "<group>"; };
@@ -1652,6 +1667,9 @@
 		7A4E00000000000000000001 /* IndicatorThreshold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold.swift"; sourceTree = "<group>"; };
 		D4AF00000000000000000001 /* IndicatorRuleDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRuleDraft.swift; sourceTree = "<group>"; };
 		D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Steps.swift"; sourceTree = "<group>"; };
+		9F88E025416472AB313F4C48 /* IndicatorRuleDraft+Problems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Problems.swift"; sourceTree = "<group>"; };
+		30BB7E803D739109E3514911 /* IndicatorRuleDraft+Summary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Summary.swift"; sourceTree = "<group>"; };
+		BA40FB92B034FAB7110E5515 /* IndicatorRuleDraft+Scope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Scope.swift"; sourceTree = "<group>"; };
 		D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Windows.swift"; sourceTree = "<group>"; };
 		D4AF00000000000000000005 /* IndicatorWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorWindow.swift; sourceTree = "<group>"; };
 		7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold+Validation.swift"; sourceTree = "<group>"; };
@@ -4854,6 +4872,10 @@
 				ED1700000000000000000005 /* PredicateField.swift */,
 				ED1700000000000000000007 /* RuleFields.swift */,
 				ED1700000000000000000009 /* SequenceEditor.swift */,
+				7571ABF8E06701D4ADB4CA6B /* StepLinks.swift */,
+				FCC864C6CD3CF25449309298 /* SequenceStepRow.swift */,
+				6F06A544B1D18B2C09B02CDA /* KeyPathTextField.swift */,
+				546A9A13D0401147D2D9A363 /* SegmentedSwitch.swift */,
 				ED170000000000000000000B /* SequenceStepSection.swift */,
 				ED170000000000000000000D /* ThresholdFields.swift */,
 			);
@@ -4950,6 +4972,9 @@
 				7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */,
 				D4AF00000000000000000001 /* IndicatorRuleDraft.swift */,
 				D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */,
+				9F88E025416472AB313F4C48 /* IndicatorRuleDraft+Problems.swift */,
+				30BB7E803D739109E3514911 /* IndicatorRuleDraft+Summary.swift */,
+				BA40FB92B034FAB7110E5515 /* IndicatorRuleDraft+Scope.swift */,
 				D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */,
 				D4AF00000000000000000005 /* IndicatorWindow.swift */,
 				7A4E00000000000000000005 /* Indicator+Coding.swift */,
@@ -5021,6 +5046,8 @@
 				B1B10000000000000000000D /* KeyPathChoices.swift */,
 				2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */,
 				1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */,
+				3932045B5EB31FD43EA9414A /* KeyPathInput.swift */,
+				BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */,
 				B1B10000000000000000000F /* PredicateEditorMode.swift */,
 			);
 			path = Builder;
@@ -5667,6 +5694,9 @@
 				7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */,
 				D4AF00000000000000000002 /* IndicatorRuleDraft.swift in Sources */,
 				D4AF00000000000000000004 /* IndicatorRuleDraft+Steps.swift in Sources */,
+				78D6BD8C6ACBCA02B46448E4 /* IndicatorRuleDraft+Problems.swift in Sources */,
+				18AA6065E64E80FB4880ACBC /* IndicatorRuleDraft+Summary.swift in Sources */,
+				38D07367F02F178093AC8A57 /* IndicatorRuleDraft+Scope.swift in Sources */,
 				D4B100000000000000000002 /* IndicatorRuleDraft+Windows.swift in Sources */,
 				D4AF00000000000000000006 /* IndicatorWindow.swift in Sources */,
 				7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */,
@@ -5701,6 +5731,8 @@
 				B1B10000000000000000000E /* KeyPathChoices.swift in Sources */,
 				7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */,
 				2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */,
+				80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */,
+				075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */,
 				B1B100000000000000000010 /* PredicateEditorMode.swift in Sources */,
 				6C0CA1000000000000000006 /* PredicateText+Collections.swift in Sources */,
 				4D4D00000000000000000087 /* PredicateLayout.swift in Sources */,
@@ -6300,6 +6332,10 @@
 				B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */,
 				ED1700000000000000000008 /* RuleFields.swift in Sources */,
 				ED170000000000000000000A /* SequenceEditor.swift in Sources */,
+				99CD6313E1D1632681A5577C /* StepLinks.swift in Sources */,
+				E385BD4091FBD5706DAA7E1D /* SequenceStepRow.swift in Sources */,
+				F046513ACE209AB77A84FF31 /* KeyPathTextField.swift in Sources */,
+				4693E233494B0D44DCA33B6B /* SegmentedSwitch.swift in Sources */,
 				ED170000000000000000000C /* SequenceStepSection.swift in Sources */,
 				ED170000000000000000000E /* ThresholdFields.swift in Sources */,
 				F17E00000000000000000034 /* IndicatorStore.swift in Sources */,

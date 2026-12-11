@@ -14,7 +14,7 @@ import Foundation
 /// predicate is about one event, as `event.exec != nil` is, that event's key paths come first, then the process's,
 /// the record's own, the ancestors', and every other event's last. While a key is typed, each section lists the key
 /// paths that start with it, then the ones that hold it elsewhere, ignoring case.
-final class KeyPathChoices {
+public final class KeyPathChoices {
     /// A key path the list offers.
     struct Choice: Hashable {
         let path: String
@@ -129,6 +129,18 @@ extension KeyPathChoices {
         predicate.map { collect(from: $0, into: &named) }
         let known = named.filter { RecordKeyPaths.shared.nodes["event." + $0] != nil }
         return known.count == 1 ? known.first : nil
+    }
+
+    /// The one event a predicate's text is about, as ``event(in:)`` finds it, read as the builder reads a text.
+    ///
+    /// - Parameter text: A predicate's text, such as a sequence step's.
+    /// - Returns: Its event's key under `event`, or `nil` when it names none or more than one, or doesn't parse.
+    public static func event(inText text: String) -> String? {
+        guard !PredicateText.endsInsideQuote(text),
+              let predicate = try? PredicateBridge.predicate(withFormat: PredicateText.comparingBooleans(text)) else {
+            return nil
+        }
+        return event(in: predicate)
     }
 
     /// Add the events a predicate's comparisons name, at any depth.

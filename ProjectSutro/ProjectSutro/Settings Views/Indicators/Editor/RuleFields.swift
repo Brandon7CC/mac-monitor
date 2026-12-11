@@ -42,88 +42,75 @@ struct WithinField: View {
     @Binding var window: IndicatorWindow
     /// The seconds the rule's window may be.
     let limits: ClosedRange<Int>
-    /// A box before the number that turns the window on, or `nil` for a window that's always on. While it's off, the
-    /// number and unit are dimmed.
-    var isOn: Binding<Bool>?
 
     var body: some View {
         LabeledContent(title) {
             HStack(spacing: 6) {
-                if let isOn {
-                    Toggle(title, isOn: isOn).labelsHidden()
-                }
-                Group {
-                    NumberField(title: title, value: $window.amount,
-                                range: IndicatorWindow.amounts(of: window.unit, within: limits))
-                    Picker("Unit", selection: $window.unit) {
-                        ForEach(IndicatorWindow.Unit.allCases, id: \.self) { unit in
-                            Text(unit.name(for: window.amount)).tag(unit)
-                        }
+                NumberField(title: title, value: $window.amount,
+                            range: IndicatorWindow.amounts(of: window.unit, within: limits))
+                Picker("Unit", selection: $window.unit) {
+                    ForEach(IndicatorWindow.Unit.allCases, id: \.self) { unit in
+                        Text(unit.name(for: window.amount)).tag(unit)
                     }
-                    .labelsHidden()
-                    .fixedSize()
                 }
-                .disabled(isOn?.wrappedValue == false)
+                .labelsHidden()
+                .fixedSize()
             }
         }
     }
 }
 
 
-// MARK: - Key paths
-extension IndicatorRuleDraft.KeyList {
-    /// What its row is called.
-    var title: String {
-        switch self {
-        case .sequence: "Every step shares"
-        case .threshold: "Counted by"
-        }
-    }
-
-    /// What its row says while it names no key path.
-    var emptyText: String {
-        switch self {
-        case .sequence: "Nothing"
-        case .threshold: "Every match on this Mac"
-        }
-    }
-}
-
-/// A list of key paths: a sequence's Every step shares, or a threshold's Counted by. Its row has plus, which adds a
-/// key path to type, and each key path has minus, which removes it, and a line under it when it's repeated or isn't
-/// one the Security Extension can compare. Rows go by their ids in the draft, so the field being typed in keeps its
-/// key path when a row above it is removed.
-struct KeyPathList: View {
+// MARK: - Scope
+/// A sequence's All steps in, or a threshold's Count per: a popup of named choices, One process, One session, Any
+/// process or Whole Mac, and Custom (``IndicatorRuleDraft/SameScope``). Custom shows the key paths, a row each with
+/// the key list and minus, then Add Key Path. A row's problem shows under it once it has a key path, or once typing in
+/// it has ended. Rows go by their ids in the draft, so the field being typed in keeps its key path when a row above it
+/// is removed.
+struct ScopePicker: View {
     @Binding var draft: IndicatorRuleDraft
     let list: IndicatorRuleDraft.KeyList
+    /// The event whose key paths a row's list offers first, or `nil`.
+    let event: String?
+    /// The row just added, which takes the keyboard as it appears.
+    @State private var added: UUID?
+    /// The rows whose typing has ended, which may show an empty row's problem.
+    @State private var ended: Set<UUID> = []
 
     var body: some View {
-        let ids = draft.keyIDs(in: list)
-        LabeledContent(list.title) {
-            HStack(spacing: 8) {
-                if ids.isEmpty { Text(list.emptyText).foregroundStyle(.secondary) }
-                RowButton(symbol: "plus", help: "Add a key path") { draft.addKey(to: list) }
-                    .disabled(!draft.canAddKey(to: list))
+        Picker(list.title, selection: $draft[dynamicMember: \.[scope: list]]) {
+            ForEach(IndicatorRuleDraft.SameScope.allCases, id: \.self) { scope in
+                Text(scope.title(in: list)).tag(scope).disabled(!draft.allows(scope, in: list))
             }
         }
-        ForEach(ids, id: \.self) { id in
-            HStack(spacing: 8) {
-                TextField("Key path", text: $draft[dynamicMember: \.[key: id, in: list]],
-                          prompt: Text("process.audit_token.pid"))
-                    .labelsHidden()
-                    .font(.callout.monospaced())
-                RowButton(symbol: "minus", help: "Remove the key path") { draft.removeKey(id, from: list) }
+        if draft[scope: list] == .custom {
+            ForEach(draft.keyIDs(in: list), id: \.self) { id in
+                HStack(spacing: 8) {
+                    KeyPathTextField(text: $draft[dynamicMember: \.[key: id, in: list]], event: event,
+                                     focuses: id == added) { ended.insert(id) }
+                    RowButton(symbol: "minus", help: "Remove the key path") { draft.removeKey(id, from: list) }
+                }
+                if let problem = draft.keyProblem(of: id, in: list),
+                   !draft[key: id, in: list].isEmpty || ended.contains(id) {
+                    ProblemLine(text: problem)
+                }
             }
-            if let problem = draft.keyProblem(of: id, in: list) {
-                ProblemLine(text: problem)
+            Button {
+                if draft.addKey(to: list) { added = draft.keyIDs(in: list).last }
+            } label: {
+                Label("Add Key Path", systemImage: "plus")
             }
+            .buttonStyle(.borderless)
+            .disabled(!draft.canAddKey(to: list))
+            .help(draft.canAddKey(to: list) ? "Add a key path the events share"
+                  : "It lists at most \(list.limit) key paths.")
         }
     }
 }
 
 
 // MARK: - Small parts
-/// A borderless button with a symbol, as a list's plus and minus and a step's header have.
+/// A borderless button with a symbol, as a list's minus has.
 struct RowButton: View {
     let symbol: String
     /// What it does, for its help and VoiceOver.
@@ -146,5 +133,17 @@ struct ProblemLine: View {
     var body: some View {
         Label(text, systemImage: "exclamationmark.triangle.fill").font(.caption)
             .foregroundStyle(color).textSelection(.enabled)
+    }
+}
+
+/// A step's number in a filled circle, in the accent color, as its row and its section's header show it.
+struct StepBadge: View {
+    /// Its place in the sequence, from 1.
+    let number: Int
+
+    var body: some View {
+        Image(systemName: "\(number).circle.fill")
+            .foregroundStyle(.tint)
+            .accessibilityHidden(true)
     }
 }
