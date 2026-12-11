@@ -348,7 +348,7 @@ struct ProjectSutroApp: App {
         }
         .defaultSize(width: 760, height: 860)
         /// Never narrower than the editor's form.
-        .windowResizability(.contentMinSize)
+        .windowResizability(.contentSize)
         /// Never the window a trace opens in.
         .handlesExternalEvents(matching: [])
 

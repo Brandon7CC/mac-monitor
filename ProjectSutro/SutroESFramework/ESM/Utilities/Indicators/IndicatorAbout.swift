@@ -26,6 +26,8 @@ public struct IndicatorAbout: Equatable {
     public let summary: String
     /// The facts, in the order they're shown.
     public let rows: [Row]
+    /// Does Mac Monitor ship it? Restore Defaults brings back only the indicators it ships.
+    public let isShipped: Bool
 
     /// - Parameters:
     ///   - indicator: The indicator, as this Mac has it.
@@ -36,7 +38,9 @@ public struct IndicatorAbout: Equatable {
                 collections: IndicatorCollections) {
         identity = indicator.id.uuidString
         var rows = [Row(name: "ID", value: identity)]
-        if let shipped = baseline.first(where: { $0.id == indicator.id }) {
+        let shipped = baseline.first { $0.id == indicator.id }
+        isShipped = shipped != nil
+        if let shipped {
             let isEdited = !indicator.sameIndicator(as: shipped)
             rows.append(Row(name: "Source", value: Self.source(of: pack)))
             if let revision = shipped.revision { rows.append(Row(name: "Revision", value: String(revision))) }

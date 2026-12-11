@@ -30,6 +30,7 @@ final class IndicatorAboutTests: XCTestCase {
                                        commit: "fac2be06694c2c92266b58ea72efafc5eff8abdd")
         let about = IndicatorAbout(shipped, baseline: [shipped], pack: pack)
         XCTAssertEqual(about.identity, shipped.id.uuidString)
+        XCTAssertTrue(about.isShipped)
         XCTAssertEqual(about.summary, "Pack 1, revision 2")
         XCTAssertEqual(about.rows.map(\.name), ["ID", "Source", "Revision", "State", "Runs on", "Requires"])
         XCTAssertEqual(values(about), [
@@ -46,6 +47,8 @@ final class IndicatorAboutTests: XCTestCase {
         ])
         XCTAssertEqual(IndicatorAbout(edited, baseline: [shipped], pack: installed).summary,
                        "Pack 3, revision 2, edited")
+        XCTAssertTrue(IndicatorAbout(edited, baseline: [shipped], pack: installed).isShipped,
+                      "Restore Defaults brings back an edited one too")
         var off = shipped
         off.isEnabled = false
         XCTAssertEqual(IndicatorAbout(off, baseline: [shipped], pack: nil).summary, "Mac Monitor, revision 2")
@@ -62,6 +65,7 @@ final class IndicatorAboutTests: XCTestCase {
         XCTAssertEqual(about.rows.map(\.name), ["ID", "Source", "Runs on"])
         XCTAssertEqual(values(about)["Source"], "Added on this Mac")
         XCTAssertEqual(about.summary, "Added on this Mac")
+        XCTAssertFalse(about.isShipped, "Restore Defaults can't bring it back")
         XCTAssertEqual(values(about)["Runs on"], "close, rename")
         let steps = [IndicatorSequence.Step(name: "ran", predicate: "event.exec != nil"),
                      IndicatorSequence.Step(name: "opened", predicate: "event.open != nil")]

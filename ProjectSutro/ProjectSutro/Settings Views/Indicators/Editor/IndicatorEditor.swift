@@ -20,7 +20,7 @@ struct IndicatorEditor: View {
     @State private var indicator: Indicator
     /// The indicator as the editor opened it, which says whether anything is unsaved.
     private let opened: Indicator
-    /// The editor's window, once it's in one, which Save, Cancel and Delete close.
+    /// The editor's window, once it's in one, which Save and Delete close, and Cancel asks to close.
     @State private var window: NSWindow?
     /// Is the question about unsaved changes showing?
     @State private var confirmsClose = false
@@ -76,7 +76,8 @@ struct IndicatorEditor: View {
         let check = RuleCheck(indicator, collections: collections, opened: opened.rule)
         let context = RuleContext(check: check, collections: collections, canChange: canChange,
                                   chooseEvent: chooseEvent)
-        VStack(spacing: 0) {
+        let blocker = saveBlocker(check)
+        BottomBarStack {
             Form {
                 if !canChange {
                     Text("This Mac's indicators can't be changed now, so only how the event tables mark this one "
@@ -142,41 +143,31 @@ struct IndicatorEditor: View {
                 RulePreviewSection(draft: rule, indicator: indicator, collections: collections, model: model)
             }
             .formStyle(.grouped)
-            Divider()
-            HStack {
-                if delete != nil {
-                    Button("Delete Indicator…", role: .destructive) { confirmsDelete = true }
-                        .destructiveLabel()
-                }
-                Spacer()
-                Button("Cancel", role: .cancel) { window?.close() }.keyboardShortcut(.cancelAction)
-                Button("Save") { saveAndClose() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave(check))
-            }
-            .padding(.horizontal, 20).padding(.vertical, 12)
+        } bar: {
+            actionBar(blocker)
         }
-        .confirmationDialog("Delete \(indicator.name)?", isPresented: $confirmsDelete) {
+        .confirmationDialog("Delete \(opened.name)?", isPresented: $confirmsDelete) {
             Button("Delete", role: .destructive) {
-                delete?(indicator)
+                delete?(opened)
                 window?.close()
             }
         } message: {
-            Text("Restore Defaults brings back Mac Monitor's own indicators.")
+            Text(about?.isShipped == true ? "Restore Defaults brings it back." : "It can't be brought back.")
         }
-        .frame(minWidth: 560, idealWidth: 760, minHeight: 520, idealHeight: 860)
+        /// No wider than the form needs, so Zoom makes it taller, not wider.
+        .frame(minWidth: 560, idealWidth: 760, maxWidth: 900, minHeight: 520, idealHeight: 860)
         .navigationTitle(indicator.name.trimmingCharacters(in: .whitespaces).isEmpty ? "New Indicator" : indicator.name)
-        .background(WindowCloseGuard(found: { window = $0 }) { _ in
+        .background(WindowCloseGuard(isEdited: indicator != opened, found: { window = $0 }) { _ in
             guard indicator != opened else { return true }
             confirmsClose = true
             return false
         })
         .confirmationDialog(closeQuestion, isPresented: $confirmsClose) {
-            if canSave(check) { Button("Save") { saveAndClose() } }
+            if blocker == nil { Button("Save") { saveAndClose() } }
             Button("Don't Save", role: .destructive) { window?.close() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(canSave(check) ? "Your changes are lost if you don't save them."
+            Text(blocker == nil ? "Your changes are lost if you don't save them."
                  : "It can't be saved as it is, so your changes are lost if you close it.")
         }
         .sheet(isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }) {
@@ -199,9 +190,31 @@ struct IndicatorEditor: View {
     }
 
     /// - Parameter check: The rule's check, as it is now.
-    /// - Returns: May Save keep the indicator? It needs a name, and a rule the Security Extension can run.
-    private func canSave(_ check: RuleCheck) -> Bool {
-        check.problem == nil && !check.blocks && !indicator.name.trimmingCharacters(in: .whitespaces).isEmpty
+    /// - Returns: Why Save can't keep the indicator, or `nil` when it can. It needs a name, a rule with no problem,
+    ///   and a rule the Security Extension can run.
+    private func saveBlocker(_ check: RuleCheck) -> String? {
+        indicator.saveBlocker(problem: check.problem, sensorBlocks: check.blocks)
+    }
+
+    /// - Parameter blocker: Why Save is off, or `nil` when it's on.
+    /// - Returns: The bar below the form: Delete Indicator at the left, why Save is off, then Cancel and Save. Cancel
+    ///   and Escape ask before losing changes, as the close button does.
+    private func actionBar(_ blocker: String?) -> some View {
+        HStack {
+            if delete != nil {
+                Button("Delete Indicator…", role: .destructive) { confirmsDelete = true }
+                    .destructiveLabel()
+            }
+            if let blocker {
+                Text(blocker).foregroundStyle(.secondary).lineLimit(2).help(blocker)
+            }
+            Spacer()
+            Button("Cancel", role: .cancel) { window?.performClose(nil) }.keyboardShortcut(.cancelAction)
+            Button("Save") { saveAndClose() }
+                .keyboardShortcut(.defaultAction)
+                .disabled(blocker != nil)
+                .help(blocker ?? "")
+        }
     }
 
     /// Keep the indicator, and close the window.
