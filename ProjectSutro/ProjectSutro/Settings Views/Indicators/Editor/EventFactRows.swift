@@ -56,8 +56,8 @@ struct EventFactRows: View {
 // MARK: - One fact
 /// A fact's row: a checkbox with its label and key path, the comparison popup, and the value to compare with. An
 /// unticked fact is dimmed and its value can't be typed. A Boolean's value is its own, and "is in" shows the
-/// collection's title. The event's type has no popup. A ticked fact with no value, or a number's that isn't one, says
-/// to type one.
+/// collection's title. The event's type and an exec's standard descriptor have no popup: each shows its value. A
+/// ticked fact with no value, or a number's that isn't one, says to type one.
 struct EventFactRow: View {
     @Binding var fact: IndicatorFact
 
@@ -74,7 +74,7 @@ struct EventFactRow: View {
                 .toggleStyle(.checkbox)
                 .disabled(fact.isEventType)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if fact.isEventType {
+                if fact.isEventType || fact.fixedClause != nil {
                     Text(fact.text).frame(width: 440, alignment: .leading)
                 } else {
                     let held = collectionTitle

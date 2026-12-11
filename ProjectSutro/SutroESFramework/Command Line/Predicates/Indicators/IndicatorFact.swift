@@ -78,8 +78,12 @@ public struct IndicatorFact: Identifiable, Hashable, Sendable {
     public let isMore: Bool
     /// Is it the event's type, which always writes `event.<key> != nil`?
     public let isEventType: Bool
+    /// The clause it writes as it is, whatever its comparison and text, or `nil` for one written from them. An exec's
+    /// standard descriptor writes its `SUBQUERY` (``IndicatorFactCatalog/descriptorFacts(in:)``).
+    public let fixedClause: String?
 
-    public var id: String { keyPath }
+    /// Its key path, or its fixed clause, as several facts on `event.exec.fds` share a key path.
+    public var id: String { fixedClause ?? keyPath }
 
     /// - Parameters:
     ///   - keyPath: The record key path.
@@ -89,10 +93,12 @@ public struct IndicatorFact: Identifiable, Hashable, Sendable {
     ///   - isTicked: Does it start ticked?
     ///   - isMore: Is it under More Facts?
     ///   - isEventType: Is it the event's type?
+    ///   - fixedClause: The clause it writes as it is, or `nil` for one written from its comparison and text.
     init(keyPath: String, label: String, value: Value, comparisons: [Comparison], isTicked: Bool = false,
-         isMore: Bool = false, isEventType: Bool = false) {
+         isMore: Bool = false, isEventType: Bool = false, fixedClause: String? = nil) {
         (self.keyPath, self.label, self.value, self.comparisons) = (keyPath, label, value, comparisons)
         (self.isTicked, self.isMore, self.isEventType) = (isTicked, isMore, isEventType)
+        self.fixedClause = fixedClause
         comparison = comparisons.first ?? .is
         text = ""
         text = suggestion(for: comparison)
@@ -108,10 +114,11 @@ public struct IndicatorFact: Identifiable, Hashable, Sendable {
     }
 
     /// The clause it writes: the key path, the operator and the text as a predicate constant. A Boolean writes its
-    /// own value, and "is in" the collection's name whatever the text. `nil` while it's unticked, or ticked with no
-    /// text, or a number's text that isn't a number.
+    /// own value, "is in" the collection's name whatever the text, and a fixed clause itself. `nil` while it's
+    /// unticked, or ticked with no text, or a number's text that isn't a number.
     public var clause: String? {
         guard isTicked else { return nil }
+        if let fixedClause { return fixedClause }
         let path = ValuePredicate.keyPath(keyPath)
         if isEventType { return "\(path) != nil" }
         if case .boolean(let flag) = value {
@@ -124,9 +131,9 @@ public struct IndicatorFact: Identifiable, Hashable, Sendable {
     }
 
     /// What a ticked fact's text lacks, as "Type a value." or "Type a number.", or `nil` when it writes a clause.
-    /// A Boolean, the event's type and "is in" never lack one.
+    /// A Boolean, the event's type, "is in" and a fixed clause never lack one.
     public var valueProblem: String? {
-        guard isTicked, !isEventType else { return nil }
+        guard isTicked, !isEventType, fixedClause == nil else { return nil }
         switch (value, comparison) {
         case (.boolean, _), (_, .inCollection): return nil
         case _ where text.isEmpty: return "Type a value."

@@ -18,20 +18,6 @@ final class IndicatorCompilerSubqueryTests: XCTestCase {
     /// The payload test a rule on execs starts with.
     static let exec = "event.exec != nil AND "
 
-    /// - Parameters:
-    ///   - number: The descriptor's number.
-    ///   - type: Its `PROX_FDTYPE_*`.
-    ///   - pipe: A pipe's ID.
-    /// - Returns: A descriptor as an exec lists it.
-    private static func descriptor(_ number: Int32, _ type: Int32 = PROX_FDTYPE_PIPE,
-                                   pipe: UInt64 = 0) -> FileDescriptor {
-        var fd = es_fd_t()
-        fd.fd = number
-        fd.fdtype = UInt32(type)
-        fd.pipe.pipe_id = pipe
-        return FileDescriptor(from: fd)
-    }
-
     /// Execs whose descriptors differ: none, three pipes, sockets on 0 to 2 and one more, one pipe on two numbers,
     /// and forty.
     private func execs() throws -> [Message] {

@@ -148,3 +148,34 @@ public enum IndicatorFactCatalog {
         return current as? String == MessageValues.notSupported ? nil : current
     }
 }
+
+
+// MARK: - Standard descriptors
+extension IndicatorFactCatalog {
+    /// The standard descriptors, by number, as a fact names them.
+    static let standardStreams = [(0, "Standard input"), (1, "Standard output"), (2, "Standard error")]
+
+    /// What a fact says a standard descriptor is, by its type. A vnode is a file, or a terminal, which is a device
+    /// file, so it says both.
+    static let descriptorTypes = ["PROX_FDTYPE_PIPE": "a pipe", "PROX_FDTYPE_SOCKET": "a socket",
+                                  "PROX_FDTYPE_VNODE": "a file or terminal"]
+
+    /// The facts on an exec's standard input, output and error: one for each the exec recorded as a pipe, a socket
+    /// or a file. Each writes the `SUBQUERY` that matches that descriptor's number and type, as in
+    /// `SUBQUERY(event.exec.fds, $fd, $fd.fd == 0 AND $fd.type == "PROX_FDTYPE_PIPE").@count > 0`. Its value is the
+    /// type, and it has no comparisons.
+    ///
+    /// - Parameter record: An exec's record.
+    /// - Returns: The facts, in descriptor order. None for a record with no descriptors.
+    static func descriptorFacts(in record: [String: Any]) -> [IndicatorFact] {
+        guard let fds = value(at: "event.exec.fds", in: record) as? [[String: Any]] else { return [] }
+        return standardStreams.compactMap { number, name in
+            guard let type = fds.first(where: { $0["fd"] as? Int == number })?["type"] as? String,
+                  let words = descriptorTypes[type] else { return nil }
+            let clause = "SUBQUERY(event.exec.fds, $fd, $fd.fd == \(number) AND $fd.type == "
+                + "\(IndicatorValue.literal(type[...]))).@count > 0"
+            return IndicatorFact(keyPath: "event.exec.fds", label: "\(name) is \(words)", value: .string(type),
+                                 comparisons: [], fixedClause: clause)
+        }
+    }
+}

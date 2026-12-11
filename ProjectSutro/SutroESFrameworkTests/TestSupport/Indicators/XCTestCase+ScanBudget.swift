@@ -35,6 +35,19 @@ extension XCTestCase {
         return message
     }
 
+    /// - Parameters:
+    ///   - number: The descriptor's number.
+    ///   - type: Its `PROX_FDTYPE_*`.
+    ///   - pipe: A pipe's ID.
+    /// - Returns: A descriptor as an exec lists it.
+    static func descriptor(_ number: Int32, _ type: Int32 = PROX_FDTYPE_PIPE, pipe: UInt64 = 0) -> FileDescriptor {
+        var fd = es_fd_t()
+        fd.fd = number
+        fd.fdtype = UInt32(type)
+        fd.pipe.pipe_id = pipe
+        return FileDescriptor(from: fd)
+    }
+
     /// Compiles a predicate on execs, after the exec type check.
     ///
     /// - Parameter comparison: A predicate on an exec, after its type check.

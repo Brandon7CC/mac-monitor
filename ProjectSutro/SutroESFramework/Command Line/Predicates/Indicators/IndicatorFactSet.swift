@@ -12,7 +12,8 @@ import Foundation
 /// The facts Start from an Event offers for one recorded event: its type, then the hand list's facts it has, then
 /// More Facts, the key paths shipped indicators read. Only the type and the event's subject start ticked
 /// (``IndicatorFactCatalog/subject(eventKey:record:)``). A command line is offered but never ticked or split.
-/// Arrays and objects aren't offered.
+/// Arrays and objects aren't offered, but an exec's standard descriptors are, each a `SUBQUERY` of its descriptors
+/// (``IndicatorFactCatalog/descriptorFacts(in:)``).
 public struct IndicatorFactSet: Hashable, Sendable {
     /// The event's key under `event`, as `exec`.
     public let eventKey: String
@@ -56,6 +57,7 @@ public struct IndicatorFactSet: Hashable, Sendable {
             }
             facts.append(fact)
         }
+        if key == "exec" { facts += IndicatorFactCatalog.descriptorFacts(in: record) }
         self.facts = facts
         title = Self.title(eventKey: key, record: record)
     }
