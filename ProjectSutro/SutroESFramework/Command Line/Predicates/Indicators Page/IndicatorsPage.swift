@@ -65,13 +65,14 @@ public enum IndicatorsPage: Hashable {
     }
 
     /// What deleting an indicator asks first: its name, and whether Restore Defaults brings it back, as it does
-    /// Mac Monitor's own.
+    /// Mac Monitor's own. Those are the baseline's, the installed pack's included, whatever their identities.
     ///
-    /// - Parameter indicator: The indicator to delete.
+    /// - Parameters:
+    ///   - indicator: The indicator to delete, as it was saved.
+    ///   - isShipped: Is it in the baseline, Mac Monitor's own as the Security Extension has them?
     /// - Returns: The question's title and message.
-    public static func deleteQuestion(for indicator: Indicator) -> (title: String, message: String) {
-        ("Delete \(indicator.name)?", Indicator.isShippedIdentity(indicator.id) ? "Restore Defaults brings it back."
-            : "It can't be brought back.")
+    public static func deleteQuestion(for indicator: Indicator, isShipped: Bool) -> (title: String, message: String) {
+        ("Delete \(indicator.name)?", isShipped ? "Restore Defaults brings it back." : "It can't be brought back.")
     }
 
     /// The page to show once the list's rows change, such as when the last indicator of a tactic moves to another:

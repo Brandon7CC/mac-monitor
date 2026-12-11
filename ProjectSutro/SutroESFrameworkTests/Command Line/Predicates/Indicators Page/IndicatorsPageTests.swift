@@ -57,15 +57,13 @@ final class IndicatorsPageTests: XCTestCase {
         XCTAssertEqual(IndicatorsPage.collections.listSelection(search: "launch"), .collections)
     }
 
-    /// Deleting asks by name. Mac Monitor's own indicator comes back with Restore Defaults, and one someone added
-    /// doesn't.
-    func testDeleteQuestion() throws {
-        let shipped = try XCTUnwrap(CompiledIndicators.shippedDefaults.values.first)
-        let own = IndicatorsPage.deleteQuestion(for: indicators[0])
-        XCTAssertEqual(own.title, "Delete Launch agent?")
-        XCTAssertEqual(own.message, "It can't be brought back.")
-        XCTAssertEqual(IndicatorsPage.deleteQuestion(for: shipped).title, "Delete \(shipped.name)?")
-        XCTAssertEqual(IndicatorsPage.deleteQuestion(for: shipped).message, "Restore Defaults brings it back.")
+    /// Deleting asks by name, and says whether Restore Defaults brings it back.
+    func testDeleteQuestion() {
+        let added = IndicatorsPage.deleteQuestion(for: indicators[0], isShipped: false)
+        XCTAssertEqual(added.title, "Delete Launch agent?")
+        XCTAssertEqual(added.message, "It can't be brought back.")
+        XCTAssertEqual(IndicatorsPage.deleteQuestion(for: indicators[0], isShipped: true).message,
+                       "Restore Defaults brings it back.")
     }
 
     /// When the rows of indicators change, a row that's gone shows every indicator, a row that's still there stays,

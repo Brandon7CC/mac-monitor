@@ -137,12 +137,12 @@ struct IndicatorsSettingsView: View {
             Text("Indicators anyone added or changed are removed for every user of this Mac, and where each shows is "
                  + "put back for you.")
         }
-        .confirmationDialog(deleting.map { IndicatorsPage.deleteQuestion(for: $0).title } ?? "",
+        .confirmationDialog(deleting.map { deleteQuestion(for: $0).title } ?? "",
                             isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
                             presenting: deleting) { indicator in
             Button("Delete", role: .destructive) { store.delete(indicator) }
         } message: { indicator in
-            Text(IndicatorsPage.deleteQuestion(for: indicator).message)
+            Text(deleteQuestion(for: indicator).message)
         }
         /// A row that's gone, such as the tactic the last of its indicators moved from, shows them all. The
         /// Collections page stays.
@@ -157,6 +157,13 @@ struct IndicatorsSettingsView: View {
         }
         .onChange(of: store.engine.pack?.available) { _ in lookForPackEffect() }
         .onChange(of: store.revealRequest) { _ in takeRevealRequest() }
+    }
+
+    /// - Parameter indicator: An indicator to delete.
+    /// - Returns: What deleting it asks first, saying Restore Defaults brings it back when it's in the baseline.
+    private func deleteQuestion(for indicator: Indicator) -> (title: String, message: String) {
+        IndicatorsPage.deleteQuestion(for: indicator,
+                                      isShipped: store.engine.baseline.contains { $0.id == indicator.id })
     }
 
     /// Learn what the newer pack would do, for the line that says it's out, unless that's known. Only while the Mac

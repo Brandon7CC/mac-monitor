@@ -146,13 +146,13 @@ struct IndicatorEditor: View {
         } bar: {
             actionBar(blocker)
         }
-        .confirmationDialog("Delete \(opened.name)?", isPresented: $confirmsDelete) {
+        .confirmationDialog(deleteQuestion.title, isPresented: $confirmsDelete) {
             Button("Delete", role: .destructive) {
                 delete?(opened)
                 window?.close()
             }
         } message: {
-            Text(about?.isShipped == true ? "Restore Defaults brings it back." : "It can't be brought back.")
+            Text(deleteQuestion.message)
         }
         /// No wider than the form needs, so Zoom makes it taller, not wider.
         .frame(minWidth: 560, idealWidth: 760, maxWidth: 900, minHeight: 520, idealHeight: 860)
@@ -181,6 +181,11 @@ struct IndicatorEditor: View {
         } message: {
             Text("Record some events or open a trace, then choose one to start the predicate from.")
         }
+    }
+
+    /// What Delete asks first, about the indicator as it was saved.
+    private var deleteQuestion: (title: String, message: String) {
+        IndicatorsPage.deleteQuestion(for: opened, isShipped: about?.isShipped == true)
     }
 
     /// What closing with changes unsaved asks.
