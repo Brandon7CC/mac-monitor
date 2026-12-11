@@ -34,8 +34,10 @@ struct SettingsCatalog<Selection: Hashable, Classes: View, Sections: View>: View
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 10) {
                 SettingsSearchField(text: $query, prompt: prompt)
-                List(selection: $selection) { classes }
+                List(selection: $selection) { classes.listRowSeparator(.hidden) }
                     .listStyle(.inset)
+                    /// A divider's row is only as tall as its line needs.
+                    .environment(\.defaultMinListRowHeight, 1)
                     .modifier(NoFocusRing())
                     .clipShape(RoundedRectangle(cornerRadius: Self.boxRadius))
                     .overlay(RoundedRectangle(cornerRadius: Self.boxRadius).strokeBorder(.separator))
@@ -120,18 +122,16 @@ struct SettingsClassRow: View {
 }
 
 
-/// A group of a catalog's list, such as its row for every class: a `Section` with a line before its rows, unless
-/// it's the first group.
+/// A group of a catalog's list, such as its row for every class: its rows, with a line before them unless it's the
+/// first group. It's no `Section`, whose spacing in an inset list would leave a gap around the line.
 struct SettingsClassGroup<Rows: View>: View {
     /// Does a line come before its rows? Every group after the first has one.
     var isDivided = true
     @ViewBuilder let rows: Rows
 
     var body: some View {
-        Section {
-            if isDivided { SettingsClassDivider() }
-            rows
-        }
+        if isDivided { SettingsClassDivider() }
+        rows
     }
 }
 
@@ -147,7 +147,7 @@ private struct SettingsClassDivider: View {
     }
 
     /// The line itself.
-    private var line: some View { Divider().accessibilityHidden(true) }
+    private var line: some View { Divider().padding(.vertical, 4).accessibilityHidden(true) }
 }
 
 
