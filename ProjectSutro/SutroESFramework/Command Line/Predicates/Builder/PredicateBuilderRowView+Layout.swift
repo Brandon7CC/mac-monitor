@@ -28,10 +28,10 @@ extension PredicateBuilderRowView {
     /// its field for a row deep in groups that has less (``PredicateBuilder/width(of:)``).
     static let readableWidth = keyWidth + operatorWidth + valueWidth + 2 * gap
     /// How tall each kind of control is, measured once, as measuring takes a layout pass each time.
-    private static let heights = (combo: NSComboBox().fittingSize.height, menu: NSPopUpButton().fittingSize.height,
-                                  tokens: NSTokenField().fittingSize.height, text: NSTextField().fittingSize.height)
+    private static let heights = (menu: NSPopUpButton().fittingSize.height, tokens: NSTokenField().fittingSize.height,
+                                  text: NSTextField().fittingSize.height)
     /// How tall the view is: its tallest control, and room around it.
-    static let height = max(heights.combo, heights.menu, heights.tokens, heights.text) + 4
+    static let height = max(heights.menu, heights.tokens, heights.text) + 4
     /// The view that measures a menu's width for a title.
     private static let measure = NSPopUpButton()
 
@@ -85,7 +85,6 @@ extension PredicateBuilderRowView {
     /// - Returns: How tall it is.
     private static func height(of control: NSControl) -> CGFloat {
         switch control {
-        case is NSComboBox: heights.combo
         case is NSPopUpButton: heights.menu
         case is NSTokenField: heights.tokens
         default: heights.text

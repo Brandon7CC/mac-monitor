@@ -5,23 +5,63 @@
 //  Created by Brandon Dalton on 12/9/26.
 //
 
-import AppKit
+import Foundation
 
 
 // MARK: - Key path choices
-/// What the builder's key chooser lists: every key path a record has (``RecordKeyPaths``), and every field an
-/// indicator reads of a process's ancestors (``LineageField``), sorted. While a key is typed, it lists the key paths
-/// that start with it, then the ones that hold it elsewhere, ignoring case. It completes what's typed to the first key
-/// path that starts with it.
-final class KeyPathChoices: NSObject, NSComboBoxDataSource {
-    /// Every key path it lists.
+/// What the builder's key list offers: every key path a record has (``RecordKeyPaths``), and every field an indicator
+/// reads of a process's ancestors (``LineageField``), each with what it holds. They're grouped in sections. When the
+/// predicate is about one event, as `event.exec != nil` is, that event's key paths come first, then the process's,
+/// the record's own, the ancestors', and every other event's last. While a key is typed, each section lists the key
+/// paths that start with it, then the ones that hold it elsewhere, ignoring case.
+final class KeyPathChoices {
+    /// A key path the list offers.
+    struct Choice: Hashable {
+        let path: String
+        /// What it holds, as the list shows it beside the path: text, a number, yes or no, a list or an object.
+        let kind: String
+        /// What the schema says it is, or `nil`.
+        let summary: String?
+    }
+
+    /// Choices under a title.
+    struct Section: Hashable {
+        let title: String
+        let choices: [Choice]
+    }
+
+    /// Every key path it offers, sorted.
     static let all = Set(RecordKeyPaths.shared.paths + LineageField.all.map(\.path)).sorted()
+    /// The fields read of a process's ancestors, under `lineage` and `launched_by`.
+    private static let ancestorPaths = Set(LineageField.all.map(\.path))
+    /// Each key path's choice.
+    private static let choices: [String: Choice] = {
+        var choices = [String: Choice]()
+        for (path, node) in RecordKeyPaths.shared.nodes where !path.isEmpty {
+            choices[path] = Choice(path: path, kind: kindNames[node.type] ?? node.type, summary: node.summary)
+        }
+        for field in LineageField.all {
+            choices[field.path] = Choice(path: field.path, kind: field.kind == .strings ? "list" : "text",
+                                         summary: nil)
+        }
+        return choices
+    }()
+    /// What the list calls each JSON type.
+    private static let kindNames = ["string": "text", "integer": "number", "number": "number",
+                                    "boolean": "yes or no", "array": "list", "object": "object", "null": ""]
+
     /// The text typed, which narrows the list. Empty lists every key path.
     var typed = "" {
-        didSet { matches = Self.matching(typed) }
+        didSet { sections = Self.sections(typed, event: event) }
     }
-    /// The key paths listed now.
-    private(set) var matches = all
+    /// The event the predicate is about, as `exec`, whose key paths come first, or `nil`.
+    var event: String? {
+        didSet { sections = Self.sections(typed, event: event) }
+    }
+    /// The sections listed now.
+    private(set) var sections = KeyPathChoices.sections("", event: nil)
+    /// The key paths listed now, in order.
+    var matches: [String] { sections.flatMap { $0.choices.map(\.path) } }
 
     /// - Parameter typed: Text typed in the key chooser.
     /// - Returns: The key paths that start with it, then the ones that hold it elsewhere, ignoring case, or every
@@ -41,19 +81,78 @@ final class KeyPathChoices: NSObject, NSComboBoxDataSource {
         return starting + holding
     }
 
-    func numberOfItems(in comboBox: NSComboBox) -> Int {
-        matches.count
+    /// - Parameters:
+    ///   - typed: Text typed in the key chooser.
+    ///   - event: The event the predicate is about, or `nil`.
+    /// - Returns: The key paths ``matching(_:)`` lists, in sections, in order, leaving out the empty ones.
+    static func sections(_ typed: String, event: String?) -> [Section] {
+        var grouped = [String: [Choice]]()
+        for path in matching(typed) {
+            guard let choice = choices[path] else { continue }
+            grouped[title(of: path, event: event), default: []].append(choice)
+        }
+        let order = event.map { [eventTitle($0), "Process", "Record", "Ancestors", "Other events"] }
+            ?? ["Record", "Process", "Ancestors", "Events"]
+        return order.compactMap { title in grouped[title].map { Section(title: title, choices: $0) } }
     }
 
-    func comboBox(_ comboBox: NSComboBox, objectValueForItemAt index: Int) -> Any? {
-        matches.indices.contains(index) ? matches[index] : nil
+    /// - Parameters:
+    ///   - path: A key path.
+    ///   - event: The event the predicate is about, or `nil`.
+    /// - Returns: The title of the section it's listed under.
+    private static func title(of path: String, event: String?) -> String {
+        if let event, path == "event." + event || path.hasPrefix("event.\(event).") { return eventTitle(event) }
+        if path.hasPrefix("event.") { return event == nil ? "Events" : "Other events" }
+        if path.hasPrefix("process.") { return "Process" }
+        if ancestorPaths.contains(path) { return "Ancestors" }
+        return "Record"
     }
 
-    func comboBox(_ comboBox: NSComboBox, completedString string: String) -> String? {
-        Self.all.first { $0.hasPrefix(string) }
+    /// - Parameter event: An event's key under `event`, as `btm_launch_item_add`.
+    /// - Returns: Its section's title, as "Btm launch item add event".
+    private static func eventTitle(_ event: String) -> String {
+        let words = event.replacingOccurrences(of: "_", with: " ")
+        return words.prefix(1).uppercased() + words.dropFirst() + " event"
+    }
+}
+
+
+// MARK: - The predicate's event
+extension KeyPathChoices {
+    /// The one event a predicate is about: the event an `es_event_type` comparison names, or the event under
+    /// `event` a key path reads, as `event.exec != nil` does.
+    ///
+    /// - Parameter predicate: The builder's predicate, or `nil`.
+    /// - Returns: Its event's key under `event`, as `exec`, or `nil` when it names none, or more than one.
+    static func event(in predicate: NSPredicate?) -> String? {
+        var named = Set<String>()
+        predicate.map { collect(from: $0, into: &named) }
+        let known = named.filter { RecordKeyPaths.shared.nodes["event." + $0] != nil }
+        return known.count == 1 ? known.first : nil
     }
 
-    func comboBox(_ comboBox: NSComboBox, indexOfItemWithStringValue string: String) -> Int {
-        matches.firstIndex(of: string) ?? NSNotFound
+    /// Add the events a predicate's comparisons name, at any depth.
+    ///
+    /// - Parameters:
+    ///   - predicate: A predicate.
+    ///   - named: The events named so far.
+    private static func collect(from predicate: NSPredicate, into named: inout Set<String>) {
+        if let compound = predicate as? NSCompoundPredicate {
+            for part in compound.subpredicates.compactMap({ $0 as? NSPredicate }) { collect(from: part, into: &named) }
+            return
+        }
+        guard let comparison = predicate as? NSComparisonPredicate,
+              let key = comparison.leftExpression.namedKeyPath else { return }
+        if key == "es_event_type" {
+            let right = comparison.rightExpression
+            let constants = right.expressionType == .constantValue ? [right.constantValue] : right.constantMembers
+            for case let type as String in (constants ?? []).compactMap({ $0 }) {
+                for prefix in ["ES_EVENT_TYPE_NOTIFY_", "ES_EVENT_TYPE_AUTH_"] where type.hasPrefix(prefix) {
+                    named.insert(type.dropFirst(prefix.count).lowercased())
+                }
+            }
+        } else if key.hasPrefix("event."), let name = key.split(separator: ".").dropFirst().first {
+            named.insert(String(name))
+        }
     }
 }

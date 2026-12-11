@@ -129,8 +129,8 @@ final class PredicateBuilderEditingTests: XCTestCase {
         XCTAssertEqual(text(of: editor), "someone.own_key == 250")
     }
 
-    /// Typing a key letter by letter through the field editor passes through key paths the field completes to, of
-    /// other kinds. The row's operator and value are the ones it had when the typing began.
+    /// Typing a key letter by letter through the field editor passes through text that's no key path, or one of
+    /// another kind. The row's operator and value are the ones it had when the typing began.
     func testTypingAKeyKeepsTheOperatorAndValue() throws {
         let cases: [(loaded: String, key: String, written: String)] = [
             (#"process.executable.path CONTAINS[c] "sh""#, "process.signing_id",
@@ -148,8 +148,6 @@ final class PredicateBuilderEditingTests: XCTestCase {
             for letter in key {
                 field.insertText(String(letter), replacementRange: field.selectedRange())
             }
-            /// What the field completed past the last letter is still selected, so it's deleted, as a key is typed.
-            if field.selectedRange().length > 0 { field.deleteBackward(nil) }
             XCTAssertTrue(window.makeFirstResponder(nil), loaded)
             XCTAssertEqual(view.row.key, key, loaded)
             XCTAssertEqual(text(of: editor), written, loaded)
@@ -189,15 +187,16 @@ final class PredicateBuilderEditingTests: XCTestCase {
     }
 
     /// The key chooser lists the key paths that start with what's typed, then the ones that hold it, and picking one
-    /// sets the row's key.
+    /// from its list sets the row's key and shows it in the field.
     func testKeyChooser() throws {
         let (editor, view) = try row(#"process.executable.path == "/bin/sh""#)
         view.keyField.stringValue = "Is_Adhoc"
         typed(in: view.keyField, of: view)
         XCTAssertFalse(view.keys.matches.isEmpty)
         XCTAssertTrue(view.keys.matches.allSatisfy { $0.lowercased().contains("is_adhoc") })
-        view.keyField.selectItem(at: 0)
+        view.pickKey(view.keys.matches[0])
         XCTAssertEqual(view.row.key, view.keys.matches[0])
+        XCTAssertEqual(view.keyField.stringValue, view.keys.matches[0])
         XCTAssertEqual(view.row.kind, .boolean)
         XCTAssertEqual(text(of: editor), "\(view.keys.matches[0]) == YES")
         let typed = KeyPathChoices.matching("process.sign")
@@ -207,7 +206,6 @@ final class PredicateBuilderEditingTests: XCTestCase {
         let firstHolding = try XCTUnwrap(held.firstIndex { !$0.lowercased().hasPrefix("signing_id") })
         XCTAssertTrue(held[..<firstHolding].allSatisfy { $0.hasPrefix("signing_id") })
         XCTAssertEqual(KeyPathChoices.matching(""), KeyPathChoices.all)
-        XCTAssertEqual(KeyPathChoices().comboBox(NSComboBox(), completedString: "process.signi"), "process.signing_id")
         XCTAssertTrue(KeyPathChoices.all.contains("lineage.parent.command_line"))
     }
 
