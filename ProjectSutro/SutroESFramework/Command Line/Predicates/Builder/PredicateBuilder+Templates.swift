@@ -19,13 +19,14 @@ public extension PredicateBuilder {
         return [CompoundRowTemplate(compoundTypes: groups), ComparisonRowTemplate(collections: collections)]
     }
 
-    /// An editor with the builder's templates, its groups nested at any depth, and always at least one row.
+    /// An editor with the builder's templates, its groups nested at any depth, and always at least one row. Its rows
+    /// move by their handles (``PredicateBuilderEditor``).
     ///
     /// - Parameter collections: The Mac's collections' names, which a row's collection menu offers.
     /// - Returns: The editor, empty until it's shown a predicate (``show(_:in:)``).
     @MainActor
-    static func editor(collections: [String]) -> NSPredicateEditor {
-        let editor = NSPredicateEditor()
+    static func editor(collections: [String]) -> PredicateBuilderEditor {
+        let editor = PredicateBuilderEditor()
         editor.rowTemplates = templates(collections: collections)
         editor.nestingMode = .compound
         editor.canRemoveAllRows = false
@@ -129,8 +130,24 @@ public final class ComparisonRowTemplate: NSPredicateEditorRowTemplate {
 // MARK: - Groups
 /// The builder's group, as `NSPredicateEditor`'s stock template shows `AND`, `OR` and `NOT`: All, Any or None of the
 /// following are true. The stock template shows `NOT` of an `OR` only. This one shows `NOT` of anything a row doesn't
-/// show itself, as None of its one predicate, and reads a None group of one row back as `NOT` of that row.
+/// show itself, as None of its one predicate, and reads a None group of one row back as `NOT` of that row. A handle
+/// before the group's menu drags it (``PredicateRowHandle``).
 public final class CompoundRowTemplate: NSPredicateEditorRowTemplate {
+    /// The group's handle, made when the editor first asks for the row's views.
+    private(set) lazy var handle = PredicateRowHandle()
+
+    public override var templateViews: [NSView] {
+        [handle] + super.templateViews
+    }
+
+    /// Each row of the editor gets a copy, with a handle of its own.
+    ///
+    /// - Parameter zone: Not used.
+    /// - Returns: A template with the same group types and a new handle.
+    public override func copy(with zone: NSZone? = nil) -> Any {
+        CompoundRowTemplate(compoundTypes: compoundTypes ?? [])
+    }
+
     /// `AND` and `OR` are groups. `NOT` is a group below a row's match, so `NOT` of a comparison a row shows, such as
     /// `does not contain`, is that row.
     public override func match(for predicate: NSPredicate) -> Double {
@@ -138,9 +155,15 @@ public final class CompoundRowTemplate: NSPredicateEditorRowTemplate {
         return compound.compoundPredicateType == .not ? 0.5 : 1
     }
 
-    /// A None group's rows are an `OR`'s predicates, or its one predicate.
+    /// - Parameter predicate: A group's predicate.
+    /// - Returns: The group's rows (``rows(of:)``), or `nil` for a predicate that isn't a group.
     public override func displayableSubpredicates(of predicate: NSPredicate) -> [NSPredicate]? {
-        guard let compound = predicate as? NSCompoundPredicate else { return nil }
+        (predicate as? NSCompoundPredicate).map(Self.rows)
+    }
+
+    /// - Parameter compound: A group's predicate.
+    /// - Returns: The group's rows. A None group's rows are an `OR`'s predicates, or its one predicate.
+    static func rows(of compound: NSCompoundPredicate) -> [NSPredicate] {
         let parts = compound.subpredicates.compactMap { $0 as? NSPredicate }
         guard compound.compoundPredicateType == .not, let or = parts.first as? NSCompoundPredicate,
               or.compoundPredicateType == .or else { return parts }

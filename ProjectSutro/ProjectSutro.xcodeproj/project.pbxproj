@@ -643,6 +643,10 @@
 		F17E00000000000000000028 /* PredicateEditorPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000027 /* PredicateEditorPane.swift */; };
 		F17E0000000000000000002A /* StreamFilter+Relations.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000029 /* StreamFilter+Relations.swift */; };
 		B1B100000000000000000002 /* PredicateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000001 /* PredicateBuilder.swift */; };
+		D0C575E2BD5329AF067BC01B /* PredicateBuilderEditor+Dropping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */; };
+		503702C38313168133524A00 /* PredicateBuilderEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */; };
+		E8020584E7122046237E2494 /* PredicateRowHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */; };
+		D3595F3070EF79F1E3911AFC /* PredicateBuilder+Moving.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */; };
 		B1B100000000000000000004 /* PredicateBuilder+Templates.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000003 /* PredicateBuilder+Templates.swift */; };
 		B1B100000000000000000006 /* PredicateBuilderRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000005 /* PredicateBuilderRow.swift */; };
 		B1B100000000000000000008 /* PredicateBuilderRow+Operators.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000007 /* PredicateBuilderRow+Operators.swift */; };
@@ -1655,6 +1659,10 @@
 		ED1700000000000000000001 /* IndicatorPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPreview.swift; sourceTree = "<group>"; };
 		ED1700000000000000000003 /* IndicatorRuleSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRuleSection.swift; sourceTree = "<group>"; };
 		B1B100000000000000000001 /* PredicateBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilder.swift; sourceTree = "<group>"; };
+		45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderEditor+Dropping.swift"; sourceTree = "<group>"; };
+		26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderEditor.swift; sourceTree = "<group>"; };
+		7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateRowHandle.swift; sourceTree = "<group>"; };
+		287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilder+Moving.swift"; sourceTree = "<group>"; };
 		B1B100000000000000000003 /* PredicateBuilder+Templates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilder+Templates.swift"; sourceTree = "<group>"; };
 		B1B100000000000000000005 /* PredicateBuilderRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderRow.swift; sourceTree = "<group>"; };
 		B1B100000000000000000007 /* PredicateBuilderRow+Operators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderRow+Operators.swift"; sourceTree = "<group>"; };
@@ -5101,6 +5109,10 @@
 			isa = PBXGroup;
 			children = (
 				B1B100000000000000000001 /* PredicateBuilder.swift */,
+				45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */,
+				26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */,
+				7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */,
+				287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */,
 				B1B100000000000000000003 /* PredicateBuilder+Templates.swift */,
 				B1B100000000000000000005 /* PredicateBuilderRow.swift */,
 				B1B100000000000000000007 /* PredicateBuilderRow+Operators.swift */,
@@ -5792,6 +5804,10 @@
 				4D4D0000000000000000006F /* StreamFilter+Indicators.swift in Sources */,
 				F17E0000000000000000002C /* PredicateText.swift in Sources */,
 				B1B100000000000000000002 /* PredicateBuilder.swift in Sources */,
+				D0C575E2BD5329AF067BC01B /* PredicateBuilderEditor+Dropping.swift in Sources */,
+				503702C38313168133524A00 /* PredicateBuilderEditor.swift in Sources */,
+				E8020584E7122046237E2494 /* PredicateRowHandle.swift in Sources */,
+				D3595F3070EF79F1E3911AFC /* PredicateBuilder+Moving.swift in Sources */,
 				B1B100000000000000000004 /* PredicateBuilder+Templates.swift in Sources */,
 				B1B100000000000000000006 /* PredicateBuilderRow.swift in Sources */,
 				B1B100000000000000000008 /* PredicateBuilderRow+Operators.swift in Sources */,

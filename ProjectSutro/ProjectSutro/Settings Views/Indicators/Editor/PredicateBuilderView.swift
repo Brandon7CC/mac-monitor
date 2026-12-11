@@ -13,6 +13,7 @@ import SutroESFramework
 // MARK: - Builder
 /// A predicate field's builder: `NSPredicateEditor` with the builder's row templates, scrolling inside the field. It
 /// loads the mode's predicate each time the mode asks, and hands each edit to the mode, which says what text to write.
+/// A row dragged to another place is an edit too. Rows move only while the field is enabled.
 struct PredicateBuilderView: NSViewRepresentable {
     @Binding var text: String
     @ObservedObject var state: PredicateFieldState
@@ -42,6 +43,7 @@ struct PredicateBuilderView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.parent = self
+        (scrollView.documentView as? PredicateBuilderEditor)?.reorders = context.environment.isEnabled
         guard let editor = scrollView.documentView as? NSPredicateEditor,
               context.coordinator.generation != state.mode.generation else { return }
         context.coordinator.generation = state.mode.generation

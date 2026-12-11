@@ -92,3 +92,68 @@ extension XCTestCase {
         try XCTUnwrap(try? PredicateBridge.predicate(withFormat: PredicateText.comparingBooleans(text)), text)
     }
 }
+
+
+// MARK: - Rows in short
+/// A builder's rows written short, for the tests that move them: `All(a, Any(b, !c), None(d))`. A letter is a row
+/// comparing `process.signing_id` with it, and `!` before one is a `does not contain` row of it. All, Any and None
+/// are groups.
+extension XCTestCase {
+    private static let groupNames: [(name: String, type: NSCompoundPredicate.LogicalType)] = [
+        ("All", .and), ("Any", .or), ("None", .not),
+    ]
+
+    /// - Parameter shape: Rows written short.
+    /// - Returns: The predicate the editor reads back from those rows.
+    /// - Throws: An `XCTest` failure if the shape doesn't read.
+    func rows(_ shape: String) throws -> NSPredicate {
+        var text = Substring(shape.filter { !$0.isWhitespace })
+        let tree = try readRows(&text)
+        XCTAssertTrue(text.isEmpty, shape)
+        return tree.predicate
+    }
+
+    /// - Parameter predicate: A predicate the builder shows, or `nil`.
+    /// - Returns: Its rows written short, or `nil`.
+    func shape(of predicate: NSPredicate?) -> String {
+        predicate.map { shape(of: PredicateBuilder.RowTree($0)) } ?? "nil"
+    }
+
+    /// - Parameter text: Rows written short, which it reads past one row or group.
+    /// - Returns: The row or group.
+    /// - Throws: An `XCTest` failure at the end of the text.
+    private func readRows(_ text: inout Substring) throws -> PredicateBuilder.RowTree {
+        for (name, type) in Self.groupNames where text.hasPrefix(name + "(") {
+            text = text.dropFirst(name.count + 1)
+            var rows: [PredicateBuilder.RowTree] = []
+            while !text.hasPrefix(")") {
+                rows.append(try readRows(&text))
+                if text.hasPrefix(",") { text = text.dropFirst() }
+            }
+            text = text.dropFirst()
+            return .group(type, rows)
+        }
+        let negated = text.hasPrefix("!")
+        text = text.dropFirst(negated ? 1 : 0)
+        let letter = try XCTUnwrap(text.first, "A row is missing.")
+        text = text.dropFirst()
+        let comparison = #"process.signing_id \#(negated ? "CONTAINS" : "==") "\#(letter)""#
+        return .row(try indicatorPredicate(negated ? "NOT " + comparison : comparison))
+    }
+
+    /// - Parameter tree: A row or group.
+    /// - Returns: It written short.
+    func shape(of tree: PredicateBuilder.RowTree) -> String {
+        switch tree {
+        case .row(let row):
+            let compound = row as? NSCompoundPredicate
+            let comparison = row as? NSComparisonPredicate ?? compound?.subpredicates.first as? NSComparisonPredicate
+            guard let right = comparison?.rightExpression, right.expressionType == .constantValue,
+                  let letter = right.constantValue as? String else { return row.predicateFormat }
+            return (compound == nil ? "" : "!") + letter
+        case .group(let type, let rows):
+            let name = Self.groupNames.first { $0.type == type }?.name ?? "?"
+            return name + "(" + rows.map { shape(of: $0) }.joined(separator: ", ") + ")"
+        }
+    }
+}

@@ -9,10 +9,11 @@ import AppKit
 
 
 // MARK: - Row view
-/// One row of the predicate builder in one view: the key chooser, the operator menu, and the value. The value is a
-/// text field, a YES and NO menu, a set's tokens, a collection menu or nothing, by the operator. `[c]` and `[d]` are
-/// at the end of the operator menu, and its title shows them, as `contains [c]`. The view holds the row it shows
-/// (``PredicateBuilderRow``), changes it as its controls are used, and sends the editor's action after each change.
+/// One row of the predicate builder in one view: its handle, the key chooser, the operator menu, and the value. The
+/// value is a text field, a YES and NO menu, a set's tokens, a collection menu or nothing, by the operator. `[c]` and
+/// `[d]` are at the end of the operator menu, and its title shows them, as `contains [c]`. The view holds the row it
+/// shows (``PredicateBuilderRow``), changes it as its controls are used, and sends the editor's action after each
+/// change.
 final class PredicateBuilderRowView: NSView {
     /// The row it shows.
     private(set) var row = PredicateBuilderRow.blank
@@ -27,6 +28,8 @@ final class PredicateBuilderRowView: NSView {
     /// The key chooser's field.
     var keyField: KeyPathField { completer.field }
     let operatorMenu = NSPopUpButton()
+    /// The grip that drags the row.
+    let handle = PredicateRowHandle()
     /// The value's controls, each made the first time a row's value takes it, as an editor makes two views a row.
     private(set) lazy var textField: NSTextField = {
         let field = adopt(NSTextField(), label: "Value")
@@ -70,6 +73,7 @@ final class PredicateBuilderRowView: NSView {
         completer.picked = { [weak self] in self?.keyPicked($0) }
         /// The options are checked as the row has them, apart from the operator picked.
         (operatorMenu.cell as? NSPopUpButtonCell)?.altersStateOfSelectedItem = false
+        addSubview(handle)
         _ = adopt(keyField, label: "Key path")
         _ = adopt(operatorMenu, label: "Operator")
         show(row)
@@ -111,7 +115,7 @@ final class PredicateBuilderRowView: NSView {
         keyField.toolTip = row.key.isEmpty ? nil : row.key
         fillOperatorMenu()
         let shown = valueView
-        for view in subviews where view !== keyField && view !== operatorMenu { view.isHidden = view !== shown }
+        for view in subviews where ![keyField, operatorMenu, handle].contains(view) { view.isHidden = view !== shown }
         (shown as? NSTextField)?.textColor = .controlTextColor
         switch row.value {
         case .text(let text):

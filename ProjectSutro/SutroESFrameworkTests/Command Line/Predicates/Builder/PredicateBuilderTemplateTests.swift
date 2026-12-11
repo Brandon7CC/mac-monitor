@@ -44,10 +44,11 @@ final class PredicateBuilderTemplateTests: XCTestCase {
         }
     }
 
-    /// A None group's popup offers All, Any and None, as the stock compound template does.
+    /// A group's handle comes first, and its popup offers All, Any and None, as the stock compound template does.
     func testCompoundTemplate() throws {
         let template = try XCTUnwrap(PredicateBuilder.templates(collections: []).first as? CompoundRowTemplate)
-        let popup = try XCTUnwrap(template.templateViews.first as? NSPopUpButton)
+        XCTAssertTrue(template.templateViews.first is PredicateRowHandle)
+        let popup = try XCTUnwrap(template.templateViews.dropFirst().first as? NSPopUpButton)
         XCTAssertEqual(popup.itemArray.count, 3)
         let not = try indicatorPredicate(#"NOT process.signing_id == "a""#)
         XCTAssertEqual(template.match(for: not), 0.5)
