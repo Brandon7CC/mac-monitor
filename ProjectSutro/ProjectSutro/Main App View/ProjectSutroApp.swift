@@ -256,6 +256,7 @@ struct ProjectSutroApp: App {
             }
             
             ProcessTreeCommands(mode: $processLineageMode)
+            IndicatorCommands(selection: eventSelection)
             
             CommandMenu("Security Extension") {
                 Button("System Setting: Full Disk Access") {
@@ -341,7 +342,7 @@ struct ProjectSutroApp: App {
         /// An indicator's editor, from Settings > Indicators: a window for each indicator, which Edit brings forward.
         WindowGroup("Indicator", for: IndicatorEditing.self) { $editing in
             if let editing {
-                IndicatorEditorWindow(editing: editing)
+                IndicatorEditorWindow(editing: editing) { $editing.wrappedValue = editing.withoutEvents() }
                     .environmentObject(systemExtensionManager)
                     .environmentObject(predicateSearch)
             }

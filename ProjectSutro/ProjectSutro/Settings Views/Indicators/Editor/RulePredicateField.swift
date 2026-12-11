@@ -107,7 +107,7 @@ struct ChooseEventButton: View {
     var controlSize: ControlSize = .small
 
     var body: some View {
-        RepresentativeEventButton(target: target, choose: context.chooseEvent)
+        Button("Start from an Event…") { context.chooseEvent(target) }
             .buttonStyle(.bordered)
             .controlSize(controlSize)
             .disabled(!context.anyRecorded)

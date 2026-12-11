@@ -200,6 +200,22 @@ public extension IndicatorRuleDraft {
         return true
     }
 
+    /// Take a whole sequence, as Start from an Event writes one: its settings and steps, the last step in focus,
+    /// and the sequence picked. It counts as an edit, not a seed, so switching kind and back keeps it. The caller
+    /// checks the kind can be picked first (``canPick(_:runs:)``).
+    ///
+    /// - Parameter sequence: The sequence.
+    mutating func take(_ sequence: IndicatorSequence) {
+        let drafted = Self.draft(of: sequence)
+        /// Steps first, so a sequence made ordered counts the new steps.
+        steps = drafted.steps
+        self.sequence = drafted.settings
+        customScopes.remove(.sequence)
+        Window.allCases.filter { $0.kind == .sequence }.forEach { windowUnits[$0] = nil }
+        stepInFocus = steps.last?.id
+        select(.sequence) { _ in true }
+    }
+
     /// Remove a join from a step.
     ///
     /// - Parameters:

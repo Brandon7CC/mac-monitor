@@ -28,11 +28,19 @@ struct IndicatorEditor: View {
     @State private var confirmsClose = false
     /// The rule part, a rule of each kind, which writes the indicator's rule on every change (``rule``).
     @State private var draft: IndicatorRuleDraft
-    /// The predicate Start from an Event writes, while its events are showing.
-    @State private var choosing: IndicatorRuleDraft.PredicateTarget?
+    /// Start from an Event, while it's showing.
+    @State private var factSheet: FactSheet?
     /// The event Start from an Event picked last, and the predicate it wrote. The preview says whether it includes
     /// the event only while that predicate is in focus.
     @State private var source: (target: IndicatorRuleDraft.PredicateTarget, id: NSManagedObjectID)?
+    /// The header's note about where the look came from, and the look it's about. It shows while the look is unchanged.
+    @State private var lookNote: (text: String, look: String)?
+    /// The events the editor opened Start from an Event with, by their ids.
+    private let startEvents: [UUID]
+    /// Called once Start from an Event has opened with them.
+    private let openedEvents: () -> Void
+    /// Has Start from an Event opened with them?
+    @State private var startedFromEvents = false
     /// Did Start from an Event find no events?
     @State private var hasNoEvents = false
     /// Is the delete confirmation showing?
@@ -66,11 +74,14 @@ struct IndicatorEditor: View {
     ///   - save: Keeps the indicator.
     ///   - delete: Removes it, or `nil` when it's new or can't be.
     ///   - about: Where it comes from and what it runs on, or `nil` when it's new.
+    ///   - events: Events to open Start from an Event with as the editor opens, or none.
+    ///   - openedEvents: Called once Start from an Event has opened with them.
     init(indicator: Indicator, model: EventQueryModel?, collections: IndicatorCollections, canChange: Bool = true,
          runs: @escaping (Indicator.Rule.Kind) -> Bool, isShipped: @escaping (UUID) -> Bool = { _ in false },
          set: IndicatorSet? = nil, save: @escaping (Indicator) -> Void, delete: ((Indicator) -> Void)? = nil,
-         about: IndicatorAbout? = nil) {
+         about: IndicatorAbout? = nil, events: [UUID] = [], openedEvents: @escaping () -> Void = {}) {
         _indicator = State(initialValue: indicator)
+        (startEvents, self.openedEvents) = (events, openedEvents)
         _draft = State(initialValue: IndicatorRuleDraft(indicator.rule))
         opened = indicator
         self.model = model
@@ -93,7 +104,8 @@ struct IndicatorEditor: View {
         let focusedSource = source.flatMap { draft.focus == $0.target ? $0.id : nil }
         BottomBarStack {
             VStack(spacing: 0) {
-                IndicatorHeader(indicator: $indicator, canChange: canChange, isNew: about == nil)
+                IndicatorHeader(indicator: $indicator, canChange: canChange, isNew: about == nil,
+                                note: lookNote.flatMap { $0.look == Self.look(of: indicator) ? $0.text : nil })
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
                 Form {
@@ -135,13 +147,17 @@ struct IndicatorEditor: View {
             Text(blocker == nil ? "Your changes are lost if you don't save them."
                  : "It can't be saved as it is, so your changes are lost if you close it.")
         }
-        .sheet(isPresented: Binding { choosing != nil } set: { if !$0 { choosing = nil } }) {
-            if let target = choosing {
-                let written = !draft[predicate: target].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                RepresentativeEventSheet(replacesPredicate: written) { predicate, event in
-                    rule.wrappedValue[predicate: target] = predicate
-                    source = (target, event)
-                }
+        .sheet(item: $factSheet) { sheet in
+            EventFactSheet(start: sheet.events, target: sheet.target, draft: rule, runs: runs, model: model,
+                           collections: collections, overlap: overlap) { choice in chose(choice, for: sheet.target) }
+        }
+        .onAppear {
+            guard !startedFromEvents, !startEvents.isEmpty, canChange else { return }
+            startedFromEvents = true
+            /// A new window shows a sheet once it's on screen, so the sheet waits a turn.
+            DispatchQueue.main.async {
+                factSheet = FactSheet(target: .event, events: startEvents)
+                openedEvents()
             }
         }
         .alert("No events are recorded", isPresented: $hasNoEvents) {
@@ -209,6 +225,37 @@ struct IndicatorEditor: View {
     ///
     /// - Parameter target: The predicate the chosen event writes.
     private func chooseEvent(for target: IndicatorRuleDraft.PredicateTarget) {
-        if RepresentativeEvent.anyRecorded { choosing = target } else { hasNoEvents = true }
+        if RepresentativeEvent.anyRecorded { factSheet = FactSheet(target: target, events: []) } else {
+            hasNoEvents = true
+        }
+    }
+
+    /// Take what Start from an Event wrote: the event the preview says it includes, and for an indicator that still
+    /// looks new, the look of an indicator the event matched, which the header names.
+    ///
+    /// - Parameters:
+    ///   - choice: What was chosen.
+    ///   - target: The predicate one event's facts wrote.
+    private func chose(_ choice: EventFactChoice, for target: IndicatorRuleDraft.PredicateTarget) {
+        if case .sequence = choice { source = draft.focus.map { ($0, choice.source) } } else {
+            source = (target, choice.source)
+        }
+        guard indicator.hasNewLook, let look = choice.look else { return }
+        indicator.takeLook(from: look)
+        lookNote = (Indicator.lookNote(from: look, events: choice.events), Self.look(of: indicator))
+    }
+
+    /// - Parameter indicator: An indicator.
+    /// - Returns: Its symbol, color, tactic and technique as one value, which the look note is about.
+    private static func look(of indicator: Indicator) -> String {
+        [indicator.symbol, "\(indicator.color)", "\(String(describing: indicator.tactic))", indicator.technique ?? ""]
+            .joined(separator: "|")
+    }
+
+    /// Start from an Event as it opens: the predicate it writes and the events it selects.
+    private struct FactSheet: Identifiable {
+        let id = UUID()
+        let target: IndicatorRuleDraft.PredicateTarget
+        let events: [UUID]
     }
 }

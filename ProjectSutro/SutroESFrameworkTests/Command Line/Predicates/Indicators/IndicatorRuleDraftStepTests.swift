@@ -267,3 +267,27 @@ final class IndicatorRuleDraftStepTests: XCTestCase {
         XCTAssertEqual(draft.keyIDs(in: .threshold), [])
     }
 }
+
+
+// MARK: - Taking a sequence
+extension IndicatorRuleDraftStepTests {
+    /// Start from an Event's sequence is taken whole: the kind picked, the rule the sequence, its joins on step ids,
+    /// the last step in focus, and kept through switching kind and back.
+    func testATakenSequenceIsTheRule() throws {
+        let taken = IndicatorSequence(order: .ordered, within: 5, by: [], steps: [
+            Step(name: "close", predicate: "event.close != nil"),
+            Step(name: "exec", predicate: "event.exec != nil",
+                 join: [Join(field: "event.exec.target.executable.path", step: "close", stepField: "target_path")])
+        ])
+        var draft = IndicatorRuleDraft(.event(""))
+        draft.take(taken)
+        XCTAssertEqual(draft.kind, .sequence)
+        XCTAssertEqual(draft.rule, .sequence(taken))
+        XCTAssertEqual(draft.steps[1].joins.first?.step, draft.steps[0].id)
+        XCTAssertEqual(draft.focus, .step(draft.steps[1].id))
+        XCTAssertTrue(draft.select(.event) { _ in true })
+        XCTAssertEqual(draft.predicate, "event.exec != nil")
+        XCTAssertTrue(draft.select(.sequence) { _ in true })
+        XCTAssertEqual(draft.rule, .sequence(taken))
+    }
+}

@@ -16,6 +16,8 @@ import SutroESFramework
 struct IndicatorEditorWindow: View {
     /// What the window opened.
     let editing: IndicatorEditing
+    /// Keeps the window's value without its events once Start from an Event has opened with them.
+    let openedEvents: () -> Void
     @ObservedObject private var store = IndicatorStore.shared
     /// The main window's search, whose queries preview what the indicator finds.
     @EnvironmentObject private var search: EventSearchController
@@ -30,7 +32,8 @@ struct IndicatorEditorWindow: View {
                         delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
                         about: editing.isNew ? nil : IndicatorAbout(editing.indicator, baseline: store.engine.baseline,
                                                                     pack: store.engine.pack,
-                                                                    collections: store.collections))
+                                                                    collections: store.collections),
+                        events: editing.events, openedEvents: openedEvents)
             .onAppear {
                 ForcedDarkMode.follow()
                 /// A window restored as Mac Monitor opens may be the first to need the Mac's indicators.

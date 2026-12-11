@@ -19,6 +19,8 @@ public struct IndicatorEditing: Identifiable, Hashable, Codable {
     public let indicator: Indicator
     /// The indicator as the set had it when the editor opened, or `nil` for a new one.
     public let original: Indicator?
+    /// The recorded events Start from an Event opens with as the editor opens, by their ids. None opens nothing.
+    public let events: [UUID]
 
     /// The editor's identity: its indicator's.
     public var id: UUID { indicator.id }
@@ -26,16 +28,45 @@ public struct IndicatorEditing: Identifiable, Hashable, Codable {
     /// Is it a new indicator, which the editor adds and can't delete?
     public var isNew: Bool { original == nil }
 
-    /// - Parameter indicator: An indicator to add: from Add Indicator.
+    /// - Parameters:
+    ///   - indicator: An indicator to add: from Add Indicator, or New Indicator from Event.
+    ///   - events: The events to start it from, or none.
     /// - Returns: An editor for it, which adds it.
-    public static func new(_ indicator: Indicator) -> IndicatorEditing {
-        IndicatorEditing(indicator: indicator, original: nil)
+    public static func new(_ indicator: Indicator, events: [UUID] = []) -> IndicatorEditing {
+        IndicatorEditing(indicator: indicator, original: nil, events: events)
     }
 
     /// - Parameter indicator: An indicator the set has: from Edit, a row's click or Show in Settings.
     /// - Returns: An editor for it, which only ever updates it.
     public static func existing(_ indicator: Indicator) -> IndicatorEditing {
-        IndicatorEditing(indicator: indicator, original: indicator)
+        IndicatorEditing(indicator: indicator, original: indicator, events: [])
+    }
+
+    /// The same editor without its events, which its window keeps once Start from an Event has opened with them, so
+    /// a window restored as Mac Monitor opens doesn't open it again. It's equal to this one, so it's the same window.
+    ///
+    /// - Returns: The editor with no events.
+    public func withoutEvents() -> IndicatorEditing {
+        IndicatorEditing(indicator: indicator, original: original, events: [])
+    }
+
+    /// - Parameters:
+    ///   - indicator: The indicator to start the editor from.
+    ///   - original: The indicator as the set has it, or `nil` for a new one.
+    ///   - events: The events to start it from.
+    private init(indicator: Indicator, original: Indicator?, events: [UUID]) {
+        (self.indicator, self.original, self.events) = (indicator, original, events)
+    }
+
+    /// Decode what a window opened. One saved before it had events has none.
+    ///
+    /// - Parameter decoder: The decoder.
+    /// - Throws: When its indicator is missing or a key isn't what it should be.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        indicator = try container.decode(Indicator.self, forKey: .indicator)
+        original = try container.decodeIfPresent(Indicator.self, forKey: .original)
+        events = try container.decodeIfPresent([UUID].self, forKey: .events) ?? []
     }
 
     /// - Returns: Do both edit the same indicator?
