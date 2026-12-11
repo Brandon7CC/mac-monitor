@@ -102,7 +102,7 @@ struct IndicatorCollectionSheet: View {
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
         }
-        .confirmationDialog("Delete $\(draft.original?.name ?? draft.name)?", isPresented: $confirmsDelete) {
+        .confirmationDialog("Delete \(draft.original?.name ?? draft.name)?", isPresented: $confirmsDelete) {
             Button("Delete", role: .destructive, action: delete)
         } message: {
             Text("It's removed for every user of this Mac.")
@@ -114,8 +114,9 @@ struct IndicatorCollectionSheet: View {
         }
         .interactiveDismissDisabled(isSending)
         .onDisappear { presence.isShowing = false }
-        .frame(width: 560)
-        .frame(minHeight: 520, idealHeight: 760, maxHeight: 860)
+        /// It opens about as tall as a new collection's sections and keeps that height while entries are added,
+        /// rather than following its content. It scrolls past that, and may be widened for long paths.
+        .frame(minWidth: 520, idealWidth: 560, maxWidth: 760, minHeight: 320, idealHeight: 440, maxHeight: 860)
     }
 
     /// Send the collection as it's edited to the Security Extension, in place of the one the sheet opened.

@@ -57,7 +57,8 @@ struct IndicatorCollectionsSections: View {
 
     /// - Parameter row: A collection's row.
     /// - Returns: Its symbol for what it holds, its name, what it holds and how many entries, and how many
-    ///   indicators use it. Clicking anywhere on it opens its sheet. Its description is its help.
+    ///   indicators use it, then the edit button every row has. Clicking anywhere on it opens its sheet. Its
+    ///   description is its help.
     private func row(_ row: IndicatorCollectionRow) -> some View {
         let collection = row.collection
         return SettingsItemRow(title: collection.name, symbol: collection.holds.symbol,
@@ -65,16 +66,8 @@ struct IndicatorCollectionsSections: View {
         } details: {
             Text(row.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         } accessory: {
-            Button { open(collection) } label: {
-                HStack(spacing: 4) {
-                    Text(row.usage)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                }
-            }
-            .buttonStyle(.plain)
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel("Edit \(collection.name), \(row.usage)")
+            Text(row.usage).font(.callout).foregroundStyle(.secondary)
+            SettingsEditButton(name: collection.name) { open(collection) }
         }
         .font(.body.monospaced())
         .help(collection.description.isEmpty ? "Edit \(collection.name)" : collection.description)

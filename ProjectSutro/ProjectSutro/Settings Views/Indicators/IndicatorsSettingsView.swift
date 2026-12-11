@@ -18,20 +18,23 @@ import SutroESFramework
 /// (``IndicatorScope``), and a search finds them in all. Each indicator's row has its severity and its switch, and
 /// clicking it edits it in a window of its own (``IndicatorEditorWindow``). Export writes the indicators listed, or
 /// one, to a JSON file to share, and Import adds a file's (``IndicatorsFile``). Add Indicator is the pane's prominent
-/// button. The Collections row at the bottom of the list shows the Mac's collections instead (``IndicatorsPage``,
-/// ``IndicatorCollectionsSections``).
+/// button, with Import, Export and Restore Defaults in the More menu beside it. A row's menu deletes an indicator
+/// after asking, as its editor does. The Collections row at the bottom of the list shows the Mac's collections
+/// instead (``IndicatorsPage``, ``IndicatorCollectionsSections``).
 ///
 /// The indicators are the Mac's, which the Security Extension keeps and runs on every event, for every user: each
 /// change is asked of it. Where each shows, in Correlation, Groups and the tables, is this user's. While this Mac
 /// Monitor may not change them, because another owns the event stream, the Security Extension is older than 3.1, or a
 /// newer Mac Monitor saved them, they show read-only, with why. A user's Mac Monitor 3.0 indicators are offered once
 /// (``IndicatorImportBanner``). While a newer indicator pack is out, a line says so, with Install
-/// (``IndicatorPackBanner``).
+/// (``IndicatorPackBanner``). Both are the form's first sections, which scroll with it.
 struct IndicatorsSettingsView: View {
     @ObservedObject private var store = IndicatorStore.shared
     /// Opens an indicator's editor in its own window.
     @Environment(\.openWindow) private var openWindow
     @State private var confirmsRestore = false
+    /// The indicator a row's menu deletes, while it asks first.
+    @State private var deleting: Indicator?
     /// What's typed in the search field, matched against each indicator's name, description, predicate and tactic.
     @State private var query = ""
     /// The row picked in the list: a row of indicators, or Collections.
@@ -65,45 +68,28 @@ struct IndicatorsSettingsView: View {
                         .buttonStyle(.borderedProminent)
                         .disabled(collectionLock != nil)
                 } else {
-                    Text(summary).foregroundStyle(.secondary)
+                    Text(summary).foregroundStyle(.secondary).lineLimit(1).help(summary)
                     Spacer()
-                    Button("Restore Defaults…") { confirmsRestore = true }
-                        .disabled(store.isDefault || !canChange)
-                    Button("Import…") { importing = true }
-                        .disabled(!canChange)
-                        .help("Add indicators from a JSON file to this Mac's")
-                    Button("Export…") {
-                        exporting = IndicatorsFile(cards.flatMap(\.indicators), collections: store.collections)
-                    }
-                        .disabled(cards.isEmpty)
-                        .help("Save the indicators listed to a JSON file to share")
+                    moreMenu(exporting: cards.flatMap(\.indicators))
                     Button("Add Indicator…") { edit(.new(Self.newIndicator(in: scope.shown(search: query)))) }
                         .buttonStyle(.borderedProminent)
                         .disabled(!canChange)
                 }
             }
-            if let offer = store.importOffer {
-                IndicatorImportBanner(offer: offer, canChange: canChange, take: store.takeImportOffer,
-                                      decline: store.declineImportOffer)
-            }
-            if let available = store.engine.pack?.available {
-                IndicatorPackBanner(sequence: available, offer: store.engine.packOffer,
-                                    isLooking: store.engine.isLookingForPack) { offerPack(available) }
-            }
-            if let notice = notice {
-                Label(notice, systemImage: canChange ? "info.circle.fill" : "lock.fill")
-                    .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            SettingsCatalog(query: $query, prompt: page.prompt, empty: emptyText(cards), reveal: $revealed) {
+            SettingsCatalog(query: $query, prompt: page.prompt, selection: Binding {
+                page.listSelection(search: query)
+            } set: { picked in
+                guard let picked else { return }
+                page = picked
+                query = ""
+            }, empty: emptyText(cards), reveal: $revealed) {
                 let groups = page.groups(for: store.indicators, search: query)
-                ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
-                    if index > 0 { SettingsClassDivider() }
-                    ForEach(group, id: \.self, content: scopeRow)
+                ForEach(Array(groups.enumerated()), id: \.offset) { offset, group in
+                    SettingsClassGroup(isDivided: offset > 0) { ForEach(group, id: \.self, content: scopeRow) }
                 }
-                SettingsClassDivider()
-                collectionsRow
+                SettingsClassGroup { collectionsRow }
             } sections: {
+                banners
                 if page.scope == nil {
                     IndicatorCollectionsSections(store: store, search: query, canChange: collectionLock == nil) {
                         editingCollection = CollectionEditing(collection: $0)
@@ -150,6 +136,13 @@ struct IndicatorsSettingsView: View {
         } message: {
             Text("Indicators anyone added or changed are removed for every user of this Mac, and where each shows is "
                  + "put back for you.")
+        }
+        .confirmationDialog(deleting.map { IndicatorsPage.deleteQuestion(for: $0).title } ?? "",
+                            isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            presenting: deleting) { indicator in
+            Button("Delete", role: .destructive) { store.delete(indicator) }
+        } message: { indicator in
+            Text(IndicatorsPage.deleteQuestion(for: indicator).message)
         }
         /// A row that's gone, such as the tactic the last of its indicators moved from, shows them all. The
         /// Collections page stays.
@@ -248,12 +241,9 @@ struct IndicatorsSettingsView: View {
     /// - Returns: It, with how many of its indicators are on, picked by clicking, which stops the search.
     private func scopeRow(_ row: IndicatorScope) -> some View {
         SettingsClassRow(title: row.title, symbol: row.symbol, tint: row.tint, isBold: row == .all,
-                         count: row.count(of: store.indicators, search: page.indicatorSearch(query)), unit: "on",
-                         isSelected: page.highlights(row, search: query)) {
-            page = .indicators(row)
-            query = ""
-        }
-        .help(row.tactic.map { "\($0.name), ATT&CK tactic \($0.identifier)" } ?? row.title)
+                         count: row.count(of: store.indicators, search: page.indicatorSearch(query)), unit: "on")
+            .tag(IndicatorsPage.indicators(row))
+            .help(row.tactic.map { "\($0.name), ATT&CK tactic \($0.identifier)" } ?? row.title)
     }
 
     /// The Collections row, in a group of its own at the bottom of the list, with how many collections there are, or
@@ -265,11 +255,58 @@ struct IndicatorsSettingsView: View {
                                 count: IndicatorCollectionRow.count(of: store.set,
                                                                     unreadable: store.unreadableCollections,
                                                                     search: search),
-                                unit: "collections", isSelected: page.highlightsCollections) {
-            page = .collections
-            query = ""
+                                unit: "collections")
+            .tag(IndicatorsPage.collections)
+            .help("Named sets of values that indicators use as key_path IN $name")
+    }
+
+    /// The offers and the notice, each a section at the top of the form while it shows.
+    @ViewBuilder private var banners: some View {
+        if let offer = store.importOffer {
+            Section {
+                IndicatorImportBanner(offer: offer, canChange: store.canChangeIndicators, take: store.takeImportOffer,
+                                      decline: store.declineImportOffer)
+            }
         }
-        .help("Named sets of values that indicators use as key_path IN $name")
+        if let available = store.engine.pack?.available {
+            Section {
+                IndicatorPackBanner(sequence: available, offer: store.engine.packOffer,
+                                    isLooking: store.engine.isLookingForPack) { offerPack(available) }
+            }
+        }
+        if let notice {
+            Section {
+                Label(notice, systemImage: store.canChangeIndicators ? "info.circle.fill" : "lock.fill")
+                    .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+        }
+    }
+
+    /// Import, Export and Restore Defaults, which are seldom used, in one menu beside Add Indicator.
+    ///
+    /// - Parameter listed: The indicators listed, which Export saves.
+    /// - Returns: The menu, an ellipsis.
+    private func moreMenu(exporting listed: [Indicator]) -> some View {
+        let canChange = store.canChangeIndicators
+        return Menu {
+            Button("Import…") { importing = true }
+                .disabled(!canChange)
+                .help("Add indicators from a JSON file to this Mac's")
+            Button("Export…") { exporting = IndicatorsFile(listed, collections: store.collections) }
+                .disabled(listed.isEmpty)
+                .help("Save the indicators listed to a JSON file to share")
+            Divider()
+            Button("Restore Defaults…", role: .destructive) { confirmsRestore = true }
+                .disabled(store.isDefault || !canChange)
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("More")
+        .accessibilityLabel("More")
     }
 
     /// - Parameter card: A tactic's indicators, or those with none.
@@ -294,17 +331,23 @@ struct IndicatorsSettingsView: View {
             /// What Show in Settings scrolls to.
             .id(AnyHashable(indicator.id))
             .contextMenu {
-                Button("Edit…") { edit(.existing(indicator)) }
-                Button("Export…") { exporting = IndicatorsFile([indicator], collections: store.collections) }
-                Button("Duplicate") {
+                Button { edit(.existing(indicator)) } label: { Label("Edit…", systemImage: "pencil") }
+                Button {
+                    exporting = IndicatorsFile([indicator], collections: store.collections)
+                } label: {
+                    Label("Export…", systemImage: "square.and.arrow.up")
+                }
+                Button {
                     var copy = indicator
                     copy.id = UUID()
                     copy.name += " copy"
                     store.save(copy, from: nil)
+                } label: {
+                    Label("Duplicate", systemImage: "plus.square.on.square")
                 }
                 .disabled(!canChange)
                 Divider()
-                Button("Delete", role: .destructive) { store.delete(indicator) }
+                Button(role: .destructive) { deleting = indicator } label: { Label("Delete…", systemImage: "trash") }
                     .disabled(!canChange)
             }
     }

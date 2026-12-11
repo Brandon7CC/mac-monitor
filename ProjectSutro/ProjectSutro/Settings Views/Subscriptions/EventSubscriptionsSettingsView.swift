@@ -91,14 +91,20 @@ struct SubscriptionsPane: View {
     let unsubscribeAll: () -> Void
 
     @State private var query = ""
-    /// The class shown, or `nil` for All events.
-    @State private var picked: String?
+    /// The row picked in the list: All events, or a class.
+    @State private var picked = Pick.all
     @State private var confirmsUnsubscribeAll = false
+
+    /// A row of the list: All events, or a class by its title.
+    private enum Pick: Hashable {
+        case all
+        case group(String)
+    }
 
     var body: some View {
         let query = query.trimmingCharacters(in: .whitespaces).lowercased()
         let listed = EventCatalog.groups.compactMap { $0.matching(query) }
-        let shown = query.isEmpty && picked != nil ? listed.filter { $0.title == picked } : listed
+        let shown = query.isEmpty && picked != .all ? listed.filter { .group($0.title) == picked } : listed
         let total = EventCatalog.events.filter { subscribed.contains($0.name) }.count
         SettingsPage(pane: .subscriptions) {
             HStack(spacing: 10) {
@@ -118,18 +124,23 @@ struct SubscriptionsPane: View {
                       + "subscribes to its usual set again.", systemImage: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.multicolor)
             }
-            SettingsCatalog(query: $query, prompt: "Search events", empty: shown.isEmpty ? "No events match." : nil) {
-                SettingsClassRow(title: "All events", symbol: "list.bullet", tint: .gray, isBold: true,
-                                 count: query.isEmpty ? "\(total)/\(EventCatalog.events.count)"
-                                    : "\(listed.reduce(0) { $0 + $1.events.count })", unit: "subscribed",
-                                 isSelected: query.isEmpty && picked == nil) { pick(nil) }
-                SettingsClassDivider()
-                ForEach(listed) { group in
-                    let count = group.events.filter { subscribed.contains($0.name) }.count
-                    SettingsClassRow(title: group.title, symbol: group.symbol, tint: group.tint, isBold: false,
-                                     count: query.isEmpty ? "\(count)/\(group.events.count)" : "\(group.events.count)",
-                                     unit: "subscribed",
-                                     isSelected: query.isEmpty && picked == group.title) { pick(group.title) }
+            SettingsCatalog(query: $query, prompt: "Search events", selection: Binding {
+                query.isEmpty ? picked : nil
+            } set: { if let row = $0 { pick(row) } }, empty: shown.isEmpty ? "No events match." : nil) {
+                SettingsClassGroup(isDivided: false) {
+                    SettingsClassRow(title: "All events", symbol: "list.bullet", tint: .gray, isBold: true,
+                                     count: query.isEmpty ? "\(total)/\(EventCatalog.events.count)"
+                                        : "\(listed.reduce(0) { $0 + $1.events.count })", unit: "subscribed")
+                        .tag(Pick.all)
+                }
+                SettingsClassGroup {
+                    ForEach(listed) { group in
+                        let count = group.events.filter { subscribed.contains($0.name) }.count
+                        SettingsClassRow(title: group.title, symbol: group.symbol, tint: group.tint, isBold: false,
+                                         count: query.isEmpty ? "\(count)/\(group.events.count)"
+                                            : "\(group.events.count)", unit: "subscribed")
+                            .tag(Pick.group(group.title))
+                    }
                 }
             } sections: {
                 ForEach(shown) { group in
@@ -150,9 +161,9 @@ struct SubscriptionsPane: View {
 
     /// Show a class, or every one, and stop searching.
     ///
-    /// - Parameter title: The class's title, or `nil` for All events.
-    private func pick(_ title: String?) {
-        picked = title
+    /// - Parameter row: The row picked.
+    private func pick(_ row: Pick) {
+        picked = row
         query = ""
     }
 }

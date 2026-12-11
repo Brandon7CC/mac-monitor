@@ -11,7 +11,8 @@ import XCTest
 
 // MARK: - Settings > Indicators' pages
 /// Pins what Settings > Indicators' list does on each page: the search field searches the page shown, the rows of
-/// indicators count and highlight only on their own page, and the Collections page stays when the rows change.
+/// indicators count only on their own page, the list picks a row while nothing is searched for, and the Collections
+/// page stays when the rows change. Deleting an indicator asks first.
 final class IndicatorsPageTests: XCTestCase {
     /// A persistence indicator that's on and an execution one that's off.
     private let indicators = [
@@ -44,16 +45,27 @@ final class IndicatorsPageTests: XCTestCase {
         XCTAssertEqual(IndicatorsPage.collections.indicatorSearch("launch"), "")
     }
 
-    /// The row of indicators picked is highlighted on its page while nothing is searched for. On the Collections
-    /// page none is, and the Collections row is, searching or not.
-    func testHighlights() {
-        let execution = IndicatorScope.tactic(.execution)
-        XCTAssertTrue(IndicatorsPage.indicators(execution).highlights(execution, search: ""))
-        XCTAssertFalse(IndicatorsPage.indicators(execution).highlights(execution, search: "script"))
-        XCTAssertFalse(IndicatorsPage.indicators(execution).highlights(.all, search: ""))
-        XCTAssertFalse(IndicatorsPage.collections.highlights(.all, search: ""))
-        XCTAssertTrue(IndicatorsPage.collections.highlightsCollections)
-        XCTAssertFalse(IndicatorsPage.start.highlightsCollections)
+    /// The list picks the page's row while nothing is searched for, and none while a search runs on the indicators
+    /// page. The Collections row stays picked while its page searches collections.
+    func testListSelection() {
+        let execution = IndicatorsPage.indicators(.tactic(.execution))
+        XCTAssertEqual(execution.listSelection(search: ""), execution)
+        XCTAssertEqual(execution.listSelection(search: "  "), execution)
+        XCTAssertNil(execution.listSelection(search: "script"))
+        XCTAssertNil(IndicatorsPage.start.listSelection(search: "launch"))
+        XCTAssertEqual(IndicatorsPage.collections.listSelection(search: ""), .collections)
+        XCTAssertEqual(IndicatorsPage.collections.listSelection(search: "launch"), .collections)
+    }
+
+    /// Deleting asks by name. Mac Monitor's own indicator comes back with Restore Defaults, and one someone added
+    /// doesn't.
+    func testDeleteQuestion() throws {
+        let shipped = try XCTUnwrap(CompiledIndicators.shippedDefaults.values.first)
+        let own = IndicatorsPage.deleteQuestion(for: indicators[0])
+        XCTAssertEqual(own.title, "Delete Launch agent?")
+        XCTAssertEqual(own.message, "It can't be brought back.")
+        XCTAssertEqual(IndicatorsPage.deleteQuestion(for: shipped).title, "Delete \(shipped.name)?")
+        XCTAssertEqual(IndicatorsPage.deleteQuestion(for: shipped).message, "Restore Defaults brings it back.")
     }
 
     /// When the rows of indicators change, a row that's gone shows every indicator, a row that's still there stays,

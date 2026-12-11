@@ -11,41 +11,45 @@ import SwiftUI
 // MARK: - Catalog panes
 /// A pane that lists things by class, as Subscriptions lists events and Indicators lists indicators: the search field
 /// over a list of the classes in a rounded box, 250 points wide, beside a grouped `Form` of the classes' sections,
-/// which scrolls on its own. The list picks a class as System Settings > Notifications picks an app.
-struct SettingsCatalog<Classes: View, Sections: View>: View {
+/// which scrolls on its own. The list picks a class as System Settings > Notifications picks an app, with the
+/// system's selection and arrow keys.
+struct SettingsCatalog<Selection: Hashable, Classes: View, Sections: View>: View {
     @Binding var query: String
     /// The search field's placeholder.
     let prompt: String
+    /// The class picked in the list, by its row's tag, or `nil` for none, as while a search runs.
+    @Binding var selection: Selection?
     /// What the sections say when there are none, or `nil` while there are.
     let empty: String?
     /// An item to scroll the sections to, by its row's `id`, which is cleared once they have.
     var reveal: Binding<AnyHashable?> = .constant(nil)
-    /// The list's rows (``SettingsClassRow``), with ``SettingsClassDivider`` between groups.
+    /// The list's rows (``SettingsClassRow``), each tagged with its selection, in a ``SettingsClassGroup`` for each
+    /// group.
     @ViewBuilder let classes: Classes
-    /// The form's sections (``SettingsClassSection``, or any `Section`).
+    /// The form's sections (``SettingsClassSection``, or any `Section`). The empty text comes after them, so a
+    /// section that's always first, such as an offer, stays first.
     @ViewBuilder let sections: Sections
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 10) {
                 SettingsSearchField(text: $query, prompt: prompt)
-                ScrollView {
-                    VStack(spacing: 1) { classes }
-                        .padding(4)
-                }
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                List(selection: $selection) { classes }
+                    .listStyle(.inset)
+                    .modifier(NoFocusRing())
+                    .clipShape(RoundedRectangle(cornerRadius: Self.boxRadius))
+                    .overlay(RoundedRectangle(cornerRadius: Self.boxRadius).strokeBorder(.separator))
             }
             .frame(width: 250)
             ScrollViewReader { proxy in
                 Form {
+                    sections
                     if let empty {
                         Section {
                             Text(empty).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 24)
                         }
                     }
-                    sections
                 }
                 .formStyle(.grouped)
                 /// A grouped form keeps a margin around its sections, which the pane around it already has: its
@@ -59,10 +63,16 @@ struct SettingsCatalog<Classes: View, Sections: View>: View {
         }
     }
 
-    /// The margin a grouped form keeps around its sections, in points.
+    /// The margin a grouped form keeps around its sections, in points. It's 20 on macOS 27 too.
     private static var formMargin: CGFloat { 20 }
     /// The space ``SettingsPage`` keeps above the catalog, in points.
     private static var paneSpacing: CGFloat { 14 }
+
+    /// The list box's corner radius, in points: a grouped form section's beside it from macOS 26, and 10 before.
+    private static var boxRadius: CGFloat {
+        if #available(macOS 26, *) { return 12 }
+        return 10
+    }
 
     /// Scroll the sections to the item asked for, if any, once they're laid out for it, and forget it.
     ///
@@ -78,7 +88,7 @@ struct SettingsCatalog<Classes: View, Sections: View>: View {
 
 
 // MARK: - Classes
-/// A class in a catalog's list: its tile, its name, and its count, filled with the accent color while it's picked.
+/// A class in a catalog's list: its tile, its name, and its count. The list draws the selection.
 struct SettingsClassRow: View {
     let title: String
     let symbol: String
@@ -89,28 +99,17 @@ struct SettingsClassRow: View {
     let count: String
     /// What its count's first number counts, as VoiceOver says it, such as "subscribed" in "3 of 5 subscribed".
     let unit: String
-    let isSelected: Bool
-    let pick: () -> Void
 
     var body: some View {
-        Button(action: pick) {
-            HStack(spacing: 10) {
-                SettingsRowIcon(symbol, tint)
-                Text(title).fontWeight(isBold ? .semibold : .regular).lineLimit(1)
-                Spacer(minLength: 4)
-                Text(count).monospacedDigit().font(.callout)
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.85) : .secondary)
-            }
-            .foregroundStyle(isSelected ? Color.white : .primary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(isSelected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 7))
-            .contentShape(Rectangle())
+        HStack(spacing: 10) {
+            SettingsRowIcon(symbol, tint)
+            Text(title).fontWeight(isBold ? .semibold : .regular).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(count).monospacedDigit().font(.callout).foregroundStyle(.secondary)
         }
-        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(spokenCount)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// Its count as VoiceOver says it: `3/5` as "3 of 5 on", rather than as a fraction or a date.
@@ -121,10 +120,49 @@ struct SettingsClassRow: View {
 }
 
 
-/// The line between groups of a catalog's list, such as under its row for every class.
-struct SettingsClassDivider: View {
+/// A group of a catalog's list, such as its row for every class: a `Section` with a line before its rows, unless
+/// it's the first group.
+struct SettingsClassGroup<Rows: View>: View {
+    /// Does a line come before its rows? Every group after the first has one.
+    var isDivided = true
+    @ViewBuilder let rows: Rows
+
     var body: some View {
-        Divider().padding(.horizontal, 8).padding(.vertical, 3)
+        Section {
+            if isDivided { SettingsClassDivider() }
+            rows
+        }
+    }
+}
+
+
+/// The line between groups of a catalog's list: an untagged row, which can't be picked, and which VoiceOver skips.
+private struct SettingsClassDivider: View {
+    var body: some View {
+        if #available(macOS 14, *) {
+            line.selectionDisabled()
+        } else {
+            line
+        }
+    }
+
+    /// The line itself.
+    private var line: some View { Divider().accessibilityHidden(true) }
+}
+
+
+/// The catalog's list draws no focus ring from macOS 14, which its rounded box would clip. Its selection turns
+/// from gray to the accent color while it has focus, which says as much.
+private struct NoFocusRing: ViewModifier {
+    /// The list, without a focus ring where the system can leave it out.
+    /// - Parameter content: The view this modifies.
+    /// - Returns: The view, with its focus effect disabled on macOS 14 and later, else as it is.
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *) {
+            content.focusEffectDisabled()
+        } else {
+            content
+        }
     }
 }
 
@@ -249,5 +287,21 @@ private struct OpensOnClick: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+
+/// A row's edit button: a gray pencil, quiet beside the row's switch, the same on every kind of row.
+struct SettingsEditButton: View {
+    /// What it edits, for its help and VoiceOver, such as an indicator's name.
+    let name: String
+    let edit: () -> Void
+
+    var body: some View {
+        Button(action: edit) { Image(systemName: "square.and.pencil") }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .help("Edit \(name)")
+            .accessibilityLabel("Edit \(name)")
     }
 }

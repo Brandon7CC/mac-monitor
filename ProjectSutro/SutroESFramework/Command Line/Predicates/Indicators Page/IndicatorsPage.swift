@@ -55,19 +55,23 @@ public enum IndicatorsPage: Hashable {
         IndicatorScope.groups(for: indicators, search: indicatorSearch(search))
     }
 
-    /// Is a row of indicators highlighted? The row picked, while nothing is searched for on the indicators page.
+    /// The row the list draws as picked: the page's own, except while a search runs on the indicators page, which
+    /// shows every indicator it finds. The Collections row stays picked while its page searches collections.
     ///
-    /// - Parameters:
-    ///   - row: A row of indicators.
-    ///   - search: What's typed in the search field.
-    /// - Returns: Whether it's drawn as picked.
-    public func highlights(_ row: IndicatorScope, search: String) -> Bool {
-        scope?.highlights(row, search: search) ?? false
+    /// - Parameter search: What's typed in the search field.
+    /// - Returns: The page whose row is picked, or `nil` for none.
+    public func listSelection(search: String) -> IndicatorsPage? {
+        scope != nil && IndicatorScope.isSearch(search) ? nil : self
     }
 
-    /// Is the Collections row highlighted? Whenever its page shows, since its search stays on that page.
-    public var highlightsCollections: Bool {
-        self == .collections
+    /// What deleting an indicator asks first: its name, and whether Restore Defaults brings it back, as it does
+    /// Mac Monitor's own.
+    ///
+    /// - Parameter indicator: The indicator to delete.
+    /// - Returns: The question's title and message.
+    public static func deleteQuestion(for indicator: Indicator) -> (title: String, message: String) {
+        ("Delete \(indicator.name)?", Indicator.isShippedIdentity(indicator.id) ? "Restore Defaults brings it back."
+            : "It can't be brought back.")
     }
 
     /// The page to show once the list's rows change, such as when the last indicator of a tactic moves to another:
