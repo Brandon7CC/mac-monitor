@@ -9,11 +9,15 @@ import Foundation
 
 
 // MARK: - Key path choices
-/// What the builder's key list offers: every key path a record has (``RecordKeyPaths``), and every field an indicator
-/// reads of a process's ancestors (``LineageField``), each with what it holds. They're grouped in sections. When the
-/// predicate is about one event, as `event.exec != nil` is, that event's key paths come first, then the process's,
-/// the record's own, the ancestors', and every other event's last. While a key is typed, each section lists the key
-/// paths that start with it, then the ones that hold it elsewhere, ignoring case.
+/// What the builder's key list offers: every key path a record has (``RecordKeyPaths``) that the Security Extension
+/// compares, and every field an indicator reads of a process's ancestors (``LineageField``), each with what it holds.
+/// It leaves out what the Security Extension's compiler refuses for what its value is
+/// (``IndicatorField/refusesValue(at:)``): an object, an array of objects, and what's inside one, which Text compares
+/// with `SUBQUERY`. It keeps each event's payload, as `event.exec`, which names the event's type.
+///
+/// They're grouped in sections. When the predicate is about one event, as `event.exec != nil` is, that event's key
+/// paths come first, then the process's, the record's own, the ancestors', and every other event's last. While a key
+/// is typed, each section lists the key paths that start with it, then the ones that hold it elsewhere, ignoring case.
 public final class KeyPathChoices {
     /// A key path the list offers.
     struct Choice: Hashable {
@@ -31,7 +35,12 @@ public final class KeyPathChoices {
     }
 
     /// Every key path it offers, sorted.
-    static let all = Set(RecordKeyPaths.shared.paths + LineageField.all.map(\.path)).sorted()
+    static let all = Set(RecordKeyPaths.shared.paths.filter(isOffered) + LineageField.all.map(\.path)).sorted()
+    /// - Parameter path: A record's key path.
+    /// - Returns: Does the Security Extension compare it, or is it an event's payload?
+    private static func isOffered(_ path: String) -> Bool {
+        PredicateEventTypes.payloads[path] != nil || !IndicatorField.refusesValue(at: path)
+    }
     /// The fields read of a process's ancestors, under `lineage` and `launched_by`.
     private static let ancestorPaths = Set(LineageField.all.map(\.path))
     /// Each key path's choice.

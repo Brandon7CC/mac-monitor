@@ -172,6 +172,32 @@ final class IndicatorCompilerSubqueryTests: XCTestCase {
                                      + "event's indicators"))
     }
 
+    /// A key path inside an array of objects, compared on its own, is refused pointing to the `SUBQUERY` that
+    /// compares it, with its collection and key. An object inside one names a key below it. A `SUBQUERY` that does
+    /// so runs.
+    func testAPathInsideAListPointsToItsSubquery() {
+        let cases: [(path: String, collection: String, key: String, variable: String)] = [
+            ("event.exec.fds.type", "event.exec.fds", "type", "fd"),
+            ("event.exec.fds.fd", "event.exec.fds", "fd", "fd"),
+            ("event.exec.fds.pipe", "event.exec.fds", "pipe.pipe_id", "fd"),
+            ("event.exec.certificate_chain.summary", "event.exec.certificate_chain", "summary", "c"),
+        ]
+        for (path, collection, key, variable) in cases {
+            let problem = IndicatorCompiler.problem(with: Self.exec + "\(path) != nil")
+            XCTAssertEqual(problem, .insideList(path, collection: collection, key: key), path)
+            XCTAssertEqual(problem?.description, """
+                '\(path)' is inside a list of objects. In Text, match one of them with SUBQUERY(\(collection), \
+                $\(variable), $\(variable).\(key) == ...).@count > 0.
+                """)
+        }
+        let subquery = #"SUBQUERY(event.exec.fds, $fd, $fd.fd == 0 AND $fd.type == "PROX_FDTYPE_PIPE").@count > 0"#
+        XCTAssertNil(IndicatorCompiler.problem(with: Self.exec + subquery))
+        XCTAssertNil(ownIndicator("Mine", Self.exec + subquery).sensorProblem)
+        XCTAssertEqual(IndicatorCompiler.problem(with: Self.exec + "indicators.name != nil"),
+                       .unservedKind("indicators.name", "the Security Extension writes it once it has evaluated "
+                                     + "the event's indicators"))
+    }
+
     /// `MATCHES` inside a `SUBQUERY` is bounded, as it is outside one, wherever the `SUBQUERY` is: a comparison's
     /// side, a function's argument or a set's member. It matches as `NSPredicate`'s does, and a pattern that isn't a
     /// regular expression is refused as the predicate is read. The Security Extension doesn't evaluate `MATCHES`.

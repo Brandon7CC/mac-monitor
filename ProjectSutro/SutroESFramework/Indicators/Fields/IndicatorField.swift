@@ -165,15 +165,35 @@ public struct IndicatorField: Hashable, Sendable {
     /// - Parameter path: A record's key path.
     /// - Returns: The field.
     /// - Throws: ``SensorProblem/unservedField(_:)`` for a key path the record doesn't have,
-    ///   ``SensorProblem/unservedKind(_:_:)`` for one whose value can't be compared on its own, such as an object or
-    ///   a value inside an array of objects, ``SensorProblem/uncountable(_:)`` for the `.@count` of what isn't an
-    ///   array of the record, and ``SensorProblem/unsupported(_:)`` for any other aggregate.
+    ///   ``SensorProblem/insideList(_:collection:key:)`` for one inside an array of objects that a `SUBQUERY`
+    ///   compares, ``SensorProblem/unservedKind(_:_:)`` for any other whose value can't be compared on its own, such
+    ///   as an object, ``SensorProblem/uncountable(_:)`` for the `.@count` of what isn't an array of the record, and
+    ///   ``SensorProblem/unsupported(_:)`` for any other aggregate.
     public static func record(_ path: String) throws(SensorProblem) -> IndicatorField {
         if let field = IndicatorField(path: path) { return field }
         switch RecordSchema.lookup(path) {
         case .kind(let kind): return RecordFields.shared.field(path, kind: kind)
-        case .unsupported(let reason): throw SensorProblem.unservedKind(path, reason)
+        case .unsupported(let reason):
+            throw RecordSchema.listProblem(path) ?? SensorProblem.unservedKind(path, reason)
         case .absent: throw RecordSchema.aggregateProblem(path) ?? SensorProblem.unservedField(path)
+        }
+    }
+
+    /// Does ``record(_:)`` refuse a key path for what its value is, as it does an object, an array of objects, or
+    /// what's inside one? The builder's key list leaves these out (``KeyPathChoices``). It asks ``record(_:)``, which
+    /// numbers a key path it takes.
+    ///
+    /// - Parameter path: A record's key path.
+    /// - Returns: Whether its value can't be compared on its own. `false` for a key path the record doesn't have.
+    public static func refusesValue(at path: String) -> Bool {
+        do {
+            _ = try record(path)
+            return false
+        } catch {
+            switch error {
+            case .unservedKind, .insideList: return true
+            default: return false
+            }
         }
     }
 

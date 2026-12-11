@@ -147,8 +147,11 @@ public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
     /// It reads a key path an event's record doesn't have (``IndicatorField/record(_:)``).
     case unservedField(String)
     /// It reads a key path whose value can't be compared on its own, and why: an object, or a value inside an array
-    /// of objects.
+    /// of objects that no `SUBQUERY` compares.
     case unservedKind(String, String)
+    /// It reads a key path inside an array of objects on its own, which a `SUBQUERY` over the array compares: the
+    /// key path, the array's, and the key of its objects to compare, as `type` or `pipe.pipe_id`.
+    case insideList(String, collection: String, key: String)
     /// It counts with `.@count` what isn't an array of the event's record, as in `event.close.yara_scan.@count`.
     case uncountable(String)
     /// It compares a string with a number, or an array without `ANY` or `.@count`, or with another key path.
@@ -178,6 +181,9 @@ public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
         case .unsupported(let part): "The Security Extension doesn't evaluate \(part)."
         case .unservedField(let path): "'\(path)' isn't a key path of an event's record."
         case .unservedKind(let path, let reason): "'\(path)' can't be compared on its own: \(reason)."
+        case .insideList(let path, let collection, let key):
+            "'\(path)' is inside a list of objects. In Text, match one of them with SUBQUERY(\(collection), "
+                + "$\(Self.variable(of: collection)), $\(Self.variable(of: collection)).\(key) == ...).@count > 0."
         case .uncountable(let path):
             "'\(path)' can't be counted: .@count counts an array of an event's record, and "
                 + "\(path.split(separator: ".").dropLast().joined(separator: ".")) isn't one."
@@ -192,5 +198,13 @@ public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
             "A constant is \(bytes) bytes: the Security Extension compares "
                 + "\(IndicatorCompiler.maxConstantBytes) at most."
         }
+    }
+
+    /// - Parameter collection: An array of objects' key path, as in `event.exec.fds`.
+    /// - Returns: The name of a `SUBQUERY` variable for one of its objects: its last key without a final `s`, as
+    ///   `fd`, or else that key's first letter, as `c` for `certificate_chain`.
+    static func variable(of collection: String) -> String {
+        let last = collection.split(separator: ".").last.map(String.init) ?? "x"
+        return last.count > 1 && last.hasSuffix("s") ? String(last.dropLast()) : String(last.prefix(1))
     }
 }

@@ -13,7 +13,8 @@ import SutroESFramework
 // MARK: - Rule preview
 /// The last rows of the indicator editor's Rule card: what the predicate in focus finds among the events the main
 /// window shows. That's a rule on one event's, a threshold's, or the sequence's step selected in the card's list. A
-/// threshold's and a step's say they're the events each matches on its own, not the events the rule tags.
+/// threshold's and a step's say they're the events each matches on its own, not the events the rule tags. A predicate
+/// the Security Extension can't run counts nothing, and the preview says so.
 struct RulePreview: View {
     let draft: IndicatorRuleDraft
     /// The indicator as it's edited, which checks the predicate in focus.
@@ -31,9 +32,10 @@ struct RulePreview: View {
     var body: some View {
         if let target = draft.focus {
             let predicate = draft[predicate: target]
+            let check = check(predicate)
             /// What it matches is what its uses of collections expand to.
             IndicatorPreview(predicate: (try? collections.expanded(predicate)) ?? predicate,
-                             isUsable: isUsable(predicate), model: model, source: source,
+                             isUsable: check.isUsable, runs: check.runs, model: model, source: source,
                              overlap: draft.kind == .event ? overlap : nil)
             if let note {
                 Text(note).font(.caption).foregroundStyle(.secondary)
@@ -52,12 +54,17 @@ struct RulePreview: View {
         }
     }
 
+    /// Checks a predicate as a rule on one event's. The Security Extension's check refuses whatever Mac Monitor's
+    /// does, so Mac Monitor's runs only when the Security Extension's refuses it.
+    ///
     /// - Parameter predicate: A predicate of the rule.
-    /// - Returns: Can it be used as a rule on one event's? Another step's, or a threshold's count, may still be wrong.
-    private func isUsable(_ predicate: String) -> Bool {
+    /// - Returns: Can it be used, and can the Security Extension run it? Another step's, or a threshold's count, may
+    ///   still be wrong.
+    private func check(_ predicate: String) -> (isUsable: Bool, runs: Bool) {
         var probe = indicator
         probe.rule = .event(predicate)
-        return probe.problem(with: collections) == nil
+        guard probe.sensorProblem(with: collections) != nil else { return (true, true) }
+        return (probe.problem(with: collections) == nil, false)
     }
 }
 
@@ -82,6 +89,8 @@ struct IndicatorPreview: View {
     let predicate: String
     /// Can the predicate be used?
     let isUsable: Bool
+    /// Can the Security Extension run it? When it can't, the preview says so in place of a count.
+    var runs = true
     let model: EventQueryModel?
     /// The event Start from an Event picked, or `nil` for none.
     let source: NSManagedObjectID?
@@ -101,6 +110,8 @@ struct IndicatorPreview: View {
                 status("Add a condition to see what it finds among the events the main window has.")
             } else if !isUsable {
                 status("Fix the rule to see what it finds.")
+            } else if !runs {
+                status("The Security Extension can't run this rule.")
             } else if let failure {
                 Label(failure, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
             } else if let preview {
@@ -112,10 +123,11 @@ struct IndicatorPreview: View {
                 }
             }
         }
-        .task(id: "\(isUsable)\(predicate)\(String(describing: source))\(String(describing: overlap?.excluding))") {
+        .task(id: "\(isUsable)\(runs)\(predicate)\(String(describing: source))"
+                + "\(String(describing: overlap?.excluding))") {
             preview = nil
             failure = nil
-            guard isUsable, let model, !predicate.isEmpty else { return }
+            guard isUsable, runs, let model, !predicate.isEmpty else { return }
             try? await Task.sleep(nanoseconds: Self.pause)
             guard !Task.isCancelled else { return }
             do {

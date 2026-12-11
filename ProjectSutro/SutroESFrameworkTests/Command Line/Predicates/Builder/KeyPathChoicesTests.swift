@@ -83,6 +83,25 @@ final class KeyPathChoicesTests: XCTestCase {
         XCTAssertEqual(kinds["lineage.parent.command_line"], "text")
     }
 
+    /// The list leaves out what the Security Extension can't compare on its own: an object, an array of objects,
+    /// and what's inside one. It keeps the values, lists of strings, and each event's payload, which names its type.
+    /// A rule holding one it leaves out still shows it.
+    func testItOffersOnlyWhatTheSecurityExtensionCompares() throws {
+        for path in ["event.exec.fds", "event.exec.fds.fd", "event.exec.fds.type", "event.exec.fds.pipe",
+                     "event.exec.fds.pipe.pipe_id", "event.exec.target", "event.exec.target.executable", "process",
+                     "event.exec.certificate_chain", "event.exec.certificate_chain.summary", "indicators"] {
+            XCTAssertFalse(KeyPathChoices.all.contains(path), path)
+        }
+        for path in ["event.exec", "event.exec.target.executable.path", "event.exec.args", "event.exec.last_fd",
+                     "process.signing_id", "process.ppid", "es_event_type", "lineage.parent.command_line",
+                     "event.gatekeeper_user_override.file_type"] {
+            XCTAssertTrue(KeyPathChoices.all.contains(path), path)
+        }
+        XCTAssertFalse(KeyPathChoices.all.contains { $0.hasPrefix("event.exec.fds") })
+        let row = try PredicateBuilderRow(NSPredicate(format: "event.exec.fds.pipe != nil"))
+        XCTAssertEqual(row.key, "event.exec.fds.pipe")
+    }
+
     /// In a row's key field, Down Arrow shows the list with the row's key selected, Down moves to the next key path,
     /// and Return picks it, which the field and the row then have. Escape closes the list.
     func testTheListsKeys() throws {

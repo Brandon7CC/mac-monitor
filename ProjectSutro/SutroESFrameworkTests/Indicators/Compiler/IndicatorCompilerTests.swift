@@ -143,6 +143,19 @@ final class IndicatorCompilerTests: XCTestCase {
         XCTAssertEqual(indicator.sensorProblem, SensorProblem.untyped.description)
         XCTAssertNil(indicator.problem)
     }
+
+    /// What Mac Monitor's own check of a rule refuses, the Security Extension's refuses too. The editor's preview
+    /// checks a predicate once when the Security Extension takes it.
+    func testTheSecurityExtensionRefusesWhatMacMonitorRefuses() {
+        for predicate in ["", "   ", "target_path ==", Self.exec + " AND target_path IN $no_such_collection",
+                          Self.exec + " AND target_path ==[n] context",
+                          Self.exec + " AND process.no_such_key == 1"] {
+            var indicator = Indicator.defaults[0]
+            indicator.rule = .event(predicate)
+            XCTAssertNotNil(indicator.problem, predicate)
+            XCTAssertNotNil(indicator.sensorProblem, predicate)
+        }
+    }
 }
 
 

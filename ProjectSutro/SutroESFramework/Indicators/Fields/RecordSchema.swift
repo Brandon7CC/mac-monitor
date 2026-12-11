@@ -76,17 +76,33 @@ enum RecordSchema {
     /// The key paths the record has and the Security Extension's event doesn't, or has otherwise: what Mac Monitor
     /// writes as it stores or exports an event (`RecordFieldParityTests`).
     static let storedOnly = ["seq_num", "global_seq_num", "telemetry_version", "event.gatekeeper_user_override.file",
-                             "event.gatekeeper_user_override.sha256"]
+                             "event.gatekeeper_user_override.file_path", "event.gatekeeper_user_override.sha256"]
     /// The indicators a record lists, which the Security Extension writes once it has evaluated the event, the
     /// undetermined ones too.
-    static let evaluatedOnly = ["indicators"]
+    static let evaluatedOnly = ["indicators", "indicators_undetermined"]
 
     /// - Parameters:
     ///   - path: A key path.
     ///   - prefixes: Key paths.
-    /// - Returns: Is it one of them, under one, or one with `_` and more after it, as `indicators_undetermined` is?
+    /// - Returns: Is it one of them, or under one?
     private static func path(_ path: String, isUnder prefixes: [String]) -> Bool {
-        prefixes.contains { path == $0 || path.hasPrefix($0 + ".") || path.hasPrefix($0 + "_") }
+        prefixes.contains { path == $0 || path.hasPrefix($0 + ".") }
+    }
+
+    /// The `SUBQUERY` that compares a key path inside an array of objects, for one compared on its own: its
+    /// collection, and its key, or for an object, the first key below it that a `SUBQUERY` compares.
+    ///
+    /// - Parameter path: A key path ``lookup(_:)`` refuses, as in `event.exec.fds.type`.
+    /// - Returns: ``SensorProblem/insideList(_:collection:key:)``, or `nil` when it isn't inside an array of
+    ///   objects, or nothing at or below it is compared there.
+    static func listProblem(_ path: String) -> SensorProblem? {
+        guard let collection = collections.first(where: { path.hasPrefix($0 + ".") }) else { return nil }
+        let isCompared = { (key: String) in
+            if case .kind = elementLookup(key) { true } else { false }
+        }
+        guard let key = isCompared(path) ? path : elements.keys.filter({ $0.hasPrefix(path + ".") && isCompared($0) })
+            .min() else { return nil }
+        return .insideList(path, collection: collection, key: String(key.dropFirst(collection.count + 1)))
     }
 
     /// Why a key path that ends with an aggregate, and that the record doesn't have, isn't one a rule compares: an
