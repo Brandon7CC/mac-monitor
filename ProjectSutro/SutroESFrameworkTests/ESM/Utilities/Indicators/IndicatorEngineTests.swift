@@ -49,7 +49,7 @@ final class IndicatorEngineTests: XCTestCase {
         engine.add([mine])
         XCTAssertEqual(send(IndicatorRequest(.list), through: engine)?.indicators.last, mine)
         XCTAssertEqual(engine.indicators.last, mine)
-        XCTAssertEqual(IndicatorEngine.cachedIndicators(in: defaults).last, mine)
+        XCTAssertEqual(IndicatorEngine.cachedSet(in: defaults).indicators.last, mine)
         XCTAssertEqual(IndicatorEngine(defaults: defaults).indicators, engine.indicators)
     }
 
@@ -232,7 +232,7 @@ final class IndicatorEngineTests: XCTestCase {
     func testAnUnreadableCacheIsTheShippedSet() {
         let defaults = makeDefaults()
         defaults.set(Data("not indicators".utf8), forKey: IndicatorEngine.cacheKey)
-        XCTAssertEqual(IndicatorEngine.cachedIndicators(in: defaults), Indicator.defaults)
+        XCTAssertEqual(IndicatorEngine.cachedSet(in: defaults).indicators, Indicator.defaults)
         XCTAssertEqual(IndicatorEngine(defaults: defaults).indicators, Indicator.defaults)
     }
 }

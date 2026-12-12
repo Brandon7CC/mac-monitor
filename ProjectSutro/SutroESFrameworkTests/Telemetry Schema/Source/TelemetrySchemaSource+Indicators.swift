@@ -51,12 +51,13 @@ extension TelemetrySchemaSource {
                         + "added, and when Mac Monitor's indicators are its build's own rather than a pack's. Since "
                         + "telemetry 1.2.0."),
             enrichment("matched", .nullable(.array(.object(matchedField))),
-                       "What made it match: the comparisons of its rule the event passed, at most 16. For a "
-                        + "sequence, those of its steps this event matched, as it completed it. Only comparisons "
-                        + "that say what the event has are listed, not a != a value outside ANY, or anything under "
-                        + "NOT. ANY lists the first string of the array that matched, with != too since telemetry "
-                        + "1.3.0. null when none of its comparisons is one of those, and when evaluated_by is export. "
-                        + "Since telemetry 1.2.0."),
+                       "What made it match: the comparisons of its rule the event passed, at most 16. For a sequence, "
+                        + "those of its steps this event matched, as it completed it. For a threshold, those of its "
+                        + "predicate this event passed, as its match reached the count, since telemetry 1.4.0. Only "
+                        + "comparisons that say what the event has are listed, not a != a value outside ANY, or "
+                        + "anything under NOT. ANY lists the first string of the array that matched, with != too since "
+                        + "telemetry 1.3.0. null when none of its comparisons is one of those, and when evaluated_by "
+                        + "is export. Since telemetry 1.2.0."),
         ])
     }
 

@@ -35,11 +35,21 @@ final class CompletingTextView: NSTextView {
     private var isListShowing: Bool { loadedPanel?.isVisible == true }
     /// What the predicate is for, which decides the key paths it underlines (``PredicateSyntax``) and completes.
     var audience = PredicateAudience.search
+    /// The collections whose `$name` it colors and completes after `IN`: the Mac's for an indicator's predicate, and
+    /// none for a search's. A change recolors the text.
+    var collections = IndicatorCollections() {
+        didSet {
+            guard collections != oldValue, let textStorage else { return }
+            PredicateSyntax.highlight(textStorage, for: audience, collections: collections)
+        }
+    }
 
-    /// The rest of the chosen completion, drawn in grey after the cursor, when the cursor ends the word.
+    /// The rest of the chosen completion, drawn in grey after the cursor, when the cursor ends the word. One that
+    /// writes `ANY` or a `SUBQUERY` shape around its word shows the rest of the word.
     private var ghost: String? {
         guard let completion, isListShowing, completion.items.indices.contains(selected) else { return nil }
-        let typed = (string as NSString).substring(with: completion.range), word = completion.items[selected].word
+        let typed = (string as NSString).substring(with: completion.range), item = completion.items[selected]
+        let word = item.text.hasPrefix(typed) ? item.text : item.word
         let caret = selectedRange().location, text = string as NSString
         let next = caret < text.length ? text.substring(with: NSRange(location: caret, length: 1)) : " "
         guard word.hasPrefix(typed), word.count > typed.count, " \t\n),".contains(next) else { return nil }
@@ -65,7 +75,7 @@ final class CompletingTextView: NSTextView {
     func setText(_ text: String) {
         isSettingText = true
         string = text
-        if let textStorage { PredicateSyntax.highlight(textStorage, for: audience) }
+        if let textStorage { PredicateSyntax.highlight(textStorage, for: audience, collections: collections) }
         isSettingText = false
         guard completion != nil else { return }
         DispatchQueue.main.async { [weak self] in self?.hideCompletion() }
@@ -109,7 +119,8 @@ final class CompletingTextView: NSTextView {
     }
 
     /// The list's keys while it shows: Up Arrow, Down Arrow, Tab, Return and Escape. Tab with the list away brings it
-    /// back.
+    /// back. In an indicator's predicate, Tab and Shift-Tab with nothing to complete move to the next and previous
+    /// field, as in the editor's other fields. A search's predicate types a tab.
     override func doCommand(by selector: Selector) {
         if isListShowing, let completion, !completion.items.isEmpty {
             switch selector {
@@ -129,9 +140,16 @@ final class CompletingTextView: NSTextView {
             }
         } else if selector == #selector(insertTab(_:)) || selector == #selector(cancelOperation(_:)),
                   selectedRange().length == 0,
-                  PredicateText.completions(in: string, at: selectedRange().location, for: audience) != nil {
+                  PredicateText.completions(in: string, at: selectedRange().location, for: audience,
+                                            collections: collections) != nil {
             dismissed = false
             return refreshCompletion(evenEmpty: true)
+        } else if audience == .indicator, selector == #selector(insertTab(_:)) {
+            window?.selectNextKeyView(nil)
+            return
+        } else if audience == .indicator, selector == #selector(insertBacktab(_:)) {
+            window?.selectPreviousKeyView(nil)
+            return
         }
         super.doCommand(by: selector)
     }
@@ -152,7 +170,8 @@ final class CompletingTextView: NSTextView {
     private func refreshCompletion(evenEmpty: Bool = false) {
         let caret = selectedRange()
         guard caret.length == 0, !dismissed, window != nil,
-              let found = PredicateText.completions(in: string, at: caret.location, for: audience),
+              let found = PredicateText.completions(in: string, at: caret.location, for: audience,
+                                                    collections: collections),
               evenEmpty || found.range.length > 0 else { return hideCompletion() }
         if completion?.range.location != found.range.location || completion?.items.first != found.items.first {
             selected = 0
@@ -180,15 +199,17 @@ final class CompletingTextView: NSTextView {
         needsDisplay = true
     }
 
-    /// Replace the word with a completion, undoably.
+    /// Replace the word with what a completion writes, undoably, and put the cursor where it says: inside a
+    /// `SUBQUERY` shape, after its variable's dot, so its keys complete next.
     ///
     /// - Parameter index: The completion's place in the list.
     private func accept(_ index: Int) {
         guard let completion, completion.items.indices.contains(index) else { return }
-        let word = completion.items[index].word
+        let item = completion.items[index]
         hideCompletion()
-        if shouldChangeText(in: completion.range, replacementString: word) {
-            replaceCharacters(in: completion.range, with: word)
+        if shouldChangeText(in: completion.range, replacementString: item.text) {
+            replaceCharacters(in: completion.range, with: item.text)
+            setSelectedRange(NSRange(location: completion.range.location + item.caret, length: 0))
             didChangeText()
         }
     }
@@ -356,68 +377,5 @@ private struct CompletionList: View {
         let parent = typed.lastIndex(of: ".").map { typed.index(after: $0) } ?? typed.startIndex
         let shown = word[parent...], fragment = typed[parent...]
         return (String(shown.prefix(fragment.count)), String(shown.dropFirst(fragment.count)))
-    }
-}
-
-
-// MARK: - Badges
-/// What a completion or a library row is, as Xcode badges its completions: K a key, R related events, W a keyword,
-/// V a value, S a saved predicate, and a clock a recent one.
-struct CompletionBadge: View {
-    enum Kind {
-        case key, related, keyword, value, saved, recent
-    }
-
-    let kind: Kind
-
-    /// - Parameter kind: A completion's kind.
-    init(kind: PredicateText.Completion.Item.Kind) {
-        switch kind {
-        case .key: self.kind = .key
-        case .related: self.kind = .related
-        case .keyword: self.kind = .keyword
-        case .value: self.kind = .value
-        }
-    }
-
-    /// - Parameter kind: A library row's kind.
-    init(_ kind: Kind) {
-        self.kind = kind
-    }
-
-    var body: some View {
-        Group {
-            if kind == .recent {
-                Image(systemName: "clock").font(.system(size: 9, weight: .bold))
-            } else {
-                Text(letter).font(.system(size: 10, weight: .bold))
-            }
-        }
-        .foregroundStyle(.white)
-        .frame(width: 16, height: 16)
-        .background(color, in: RoundedRectangle(cornerRadius: 4))
-        .accessibilityHidden(true)
-    }
-
-    private var letter: String {
-        switch kind {
-        case .key: return "K"
-        case .related: return "R"
-        case .keyword: return "W"
-        case .value: return "V"
-        case .saved: return "S"
-        case .recent: return ""
-        }
-    }
-
-    private var color: Color {
-        switch kind {
-        case .key: return Color(nsColor: PredicateSyntax.keyColor)
-        case .related: return Color(nsColor: PredicateSyntax.variableColor)
-        case .keyword: return Color(nsColor: PredicateSyntax.keywordColor)
-        case .value: return Color(nsColor: PredicateSyntax.stringColor)
-        case .saved: return .orange
-        case .recent: return .gray
-        }
     }
 }

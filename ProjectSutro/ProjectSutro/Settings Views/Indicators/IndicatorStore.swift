@@ -23,15 +23,11 @@ final class IndicatorStore: ObservableObject {
 
     /// The Mac's indicators, with this user's view switches.
     @Published private(set) var indicators: [Indicator] {
-        didSet {
-            revision += 1
-            eventMatcher = nil
-            recordIndicators = nil
-            offeredCache = nil
-            localProblems = nil
-            silencedTwins = Self.silencedTwins(of: indicators)
-            marks.removeAllObjects()
-        }
+        didSet { invalidate() }
+    }
+    /// The collections the indicators' predicates name, as the Security Extension last sent them.
+    @Published private(set) var collections: IndicatorCollections {
+        didSet { invalidate() }
     }
     /// Changes with every edit, for views to make their summaries again.
     @Published private(set) var revision = 0
@@ -39,6 +35,9 @@ final class IndicatorStore: ObservableObject {
     @Published private(set) var importOffer: IndicatorImportOffer?
     /// The indicator Event Facts' Indicators popover asked to show, until Settings > Indicators scrolls to it.
     @Published var revealRequest: UUID?
+    /// The New Indicator sheet File > New Indicator or Add Indicator asked for, with its tab, while it's pending or
+    /// showing. Settings opens on Indicators until the sheet closes.
+    @Published var chooserRequest: IndicatorChooser.Tab?
 
     /// The Mac's indicator set.
     let engine: IndicatorEngine
@@ -49,10 +48,10 @@ final class IndicatorStore: ObservableObject {
     private let defaults: UserDefaults
     /// The engine's changes, and Mac Monitor becoming active.
     private var observers: [AnyCancellable] = []
-    /// Finds each event's indicators, made once until the indicators change.
+    /// Finds each event's indicators, made once until the indicators or their collections change.
     private var eventMatcher: EventIndicatorMatcher?
-    /// Each event's marks, by its object ID, found once until the indicators change. The tables' visible rows and a
-    /// scroll's worth either side fit many times over.
+    /// Each event's marks, by its object ID, found once until the indicators or their collections change. The
+    /// tables' visible rows and a scroll's worth either side fit many times over.
     private let marks: NSCache<NSManagedObjectID, EventMarks> = {
         let marks = NSCache<NSManagedObjectID, EventMarks>()
         marks.countLimit = 20_000
@@ -61,10 +60,28 @@ final class IndicatorStore: ObservableObject {
     /// The built-in marks that are an indicator's twin, which follow it: drawn when it matches, while it's on and
     /// marks the tables with its symbol.
     private static let twins = Set(Indicator.builtInMarks.map(\.id)).intersection(Indicator.defaults.map(\.id))
-    /// Mac Monitor's other built-in marks, always on. A twin's match is its indicator's.
-    private let builtInMarks = IndicatorMatcher(Indicator.builtInMarks.filter { !IndicatorStore.twins.contains($0.id) })
+    /// Mac Monitor's other built-in marks, always on, which name no collection. A twin's match is its indicator's.
+    private let builtInMarks = IndicatorMatcher(IndicatorSet(
+        Indicator.builtInMarks.filter { !IndicatorStore.twins.contains($0.id) }, collections: IndicatorCollections()))
     /// The twins not drawn, as the indicators are now.
     private var silencedTwins: Set<UUID> = []
+
+    /// The indicators and the collections they name, as the matchers, the Filters sheet and an export read them.
+    var set: IndicatorSet { IndicatorSet(indicators, collections: collections) }
+
+    /// Forget what was made from the indicators and their collections, since either changed: the matchers, the
+    /// records' indicators, the offered list, the local problems, the counts of each collection's users, the twins
+    /// not drawn and each event's marks.
+    private func invalidate() {
+        revision += 1
+        eventMatcher = nil
+        recordIndicators = nil
+        offeredCache = nil
+        localProblems = nil
+        useCounts = nil
+        silencedTwins = Self.silencedTwins(of: indicators)
+        marks.removeAllObjects()
+    }
 
     /// - Parameter indicators: The indicators.
     /// - Returns: The twins whose indicator is off, deleted, or doesn't draw its symbol.
@@ -83,6 +100,7 @@ final class IndicatorStore: ObservableObject {
         self.engine = engine
         overlay = IndicatorOverlay(defaults: defaults)
         indicators = overlay.applied(to: engine.indicators)
+        collections = engine.collections
         silencedTwins = Self.silencedTwins(of: indicators)
         follow(engine)
     }
@@ -97,16 +115,18 @@ final class IndicatorStore: ObservableObject {
         engine.connect(manager.indicatorTransport)
     }
 
-    /// Republish the engine's changes, make the indicators again when its set or connection does, and ask for the set
-    /// again when the Security Extension is ready, and when Mac Monitor becomes active once it was asked. A
-    /// `@Published` value is sent before it's set, so the indicators are made again on the next turn of the main queue.
+    /// Republish the engine's changes, make the indicators again when its set, its collections or its connection
+    /// does, and ask for the set again when the Security Extension is ready, and when Mac Monitor becomes active once
+    /// it was asked. A `@Published` value is sent before it's set, so the indicators are made again on the next turn
+    /// of the main queue.
     ///
     /// - Parameter engine: The engine.
     private func follow(_ engine: IndicatorEngine) {
-        let changes = engine.$indicators.map { _ in () }.merge(with: engine.$connection.map { _ in () })
+        let changes = engine.$indicators.map { _ in () }
+            .merge(with: engine.$collections.map { _ in () }, engine.$connection.map { _ in () })
         observers = [
             engine.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() },
-            changes.dropFirst(2).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.rebuild() },
+            changes.dropFirst(3).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.rebuild() },
             NotificationCenter.default.publisher(for: IndicatorEngine.sensorReady).sink { _ in engine.refresh() },
             NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification).sink { _ in
                 if engine.connection != .waiting { engine.refresh() }
@@ -114,28 +134,39 @@ final class IndicatorStore: ObservableObject {
         ]
     }
 
-    /// Make the indicators again from the engine's set and the view switches, and the 3.0 offer once the set is the
-    /// Security Extension's.
+    /// Make the indicators again from the engine's set and the view switches, take its collections, and make the 3.0
+    /// offer once the set is the Security Extension's.
     private func rebuild() {
         let next = overlay.applied(to: engine.indicators)
         if next != indicators { indicators = next }
+        if !engine.collections.isIdentical(to: collections) { collections = engine.collections }
         guard engine.connection == .connected else { return }
         let offer = IndicatorImportOffer.pending(in: defaults, mac: engine.indicators)
         if offer != importOffer { importOffer = offer }
     }
 
     /// The indicators the Filters sheet offers (``IndicatorSelection/offered(_:)``). Their predicates are parsed once
-    /// until the indicators change.
+    /// until the indicators or their collections change.
     var offered: [Indicator] {
         if let offeredCache { return offeredCache }
-        let offered = IndicatorSelection.offered(indicators)
+        let offered = IndicatorSelection.offered(set)
         offeredCache = offered
         return offered
     }
     private var offeredCache: [Indicator]?
 
-    /// The indicators records list, parsed once until they change.
+    /// The indicators records list, parsed once until they or their collections change.
     private var recordIndicators: RecordIndicators?
+
+    /// How many indicators use each collection, by its name, as each one's "Used by" says (``IndicatorSet/useCounts``),
+    /// counted once until the indicators or the collections change.
+    var collectionUseCounts: [String: Int] {
+        if let useCounts { return useCounts }
+        let counts = set.useCounts
+        useCounts = counts
+        return counts
+    }
+    private var useCounts: [String: Int]?
 
     /// An event's record, pretty-printed as Export telemetry writes it, with its indicators under `indicators`: the
     /// Security Extension's verdicts, or those it matches now: what the JSON tab shows and ⌘C copies.
@@ -143,19 +174,20 @@ final class IndicatorStore: ObservableObject {
     /// - Parameter message: An event on the main queue's context.
     /// - Returns: The record.
     func json(of message: ESMessage) -> String {
-        let listed = recordIndicators ?? RecordIndicators(indicators)
+        let listed = recordIndicators ?? RecordIndicators(set)
         recordIndicators = listed
         return RecordIndicators.encoding(with: listed) {
             ProcessHelpers.eventToJSON(value: message, pretty: true)
         }
     }
 
-    /// The matcher for every indicator that's on, parsed once until they change. Correlation, Groups, the tables'
-    /// dots and Event Facts' Indicators popover all show every one: an indicator's own Correlation and Groups switches
-    /// are kept, but not read. It reads each event's stored verdicts first.
+    /// The matcher for every indicator that's on, parsed once until they or their collections change. Correlation,
+    /// Groups, the tables' dots and Event Facts' Indicators popover all show every one, as the set has it: an
+    /// indicator's own Correlation and Groups switches are kept, but not read. It reads each event's stored verdicts
+    /// first.
     var matcher: EventIndicatorMatcher {
         if let eventMatcher { return eventMatcher }
-        let matcher = EventIndicatorMatcher(indicators)
+        let matcher = EventIndicatorMatcher(set)
         eventMatcher = matcher
         return matcher
     }
@@ -187,7 +219,9 @@ final class IndicatorStore: ObservableObject {
     func sensorProblem(of indicator: Indicator) -> String? {
         if engine.connection == .connected { return engine.problems[indicator.id] }
         if localProblems == nil {
-            let problems = indicators.compactMap { indicator in indicator.sensorProblem.map { (indicator.id, $0) } }
+            let problems = indicators.compactMap { indicator in
+                indicator.sensorProblem(with: collections).map { (indicator.id, $0) }
+            }
             localProblems = Dictionary(problems) { first, _ in first }
         }
         return localProblems?[indicator.id]
@@ -225,11 +259,24 @@ extension IndicatorStore {
         if !ids.isEmpty { engine.setEnabled(ids, on) }
     }
 
+    /// - Parameter id: An indicator's identity.
+    /// - Returns: Does Mac Monitor ship it?
+    func isShipped(_ id: UUID) -> Bool {
+        engine.baseline.contains { $0.id == id }
+    }
+
     /// Ask Settings > Indicators to show an indicator, once it shows (``ShowInSettingsButton`` opens Settings).
     ///
     /// - Parameter id: The indicator's identity.
     func requestReveal(_ id: UUID) {
         revealRequest = id
+    }
+
+    /// Ask Settings > Indicators to show the New Indicator sheet, once it shows. The File menu opens Settings first.
+    ///
+    /// - Parameter tab: The tab to show, or `nil` for the one shown last.
+    func requestChooser(_ tab: IndicatorChooser.Tab?) {
+        chooserRequest = tab ?? IndicatorChooser.rememberedTab
     }
 
     /// - Parameter indicator: An indicator to remove from the Mac's set.

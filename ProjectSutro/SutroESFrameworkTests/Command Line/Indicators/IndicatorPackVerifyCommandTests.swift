@@ -71,6 +71,40 @@ final class IndicatorPackVerifyCommandTests: XCTestCase {
         XCTAssertEqual(lines[3], "1 indicator, 1 of them a sequence. 1 core identity and 0 retired.")
     }
 
+    /// What a pack holds names its thresholds after its sequences, and neither when it has none.
+    func testWhatAPackHoldsNamesItsKinds() throws {
+        let entry = { (json: String) in
+            try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        }
+        let sequence = try entry(IndicatorSequenceTests.packEntry)
+        let threshold = try entry(IndicatorThresholdTests.packEntry)
+        var another = threshold
+        another["id"] = UUID().uuidString
+        var event = threshold
+        event["id"] = UUID().uuidString
+        event["kind"] = nil
+        event["threshold"] = nil
+        event["predicate"] = "event.open != nil"
+        let cases: [([[String: Any]], String)] = [
+            ([threshold], "1 indicator, 1 of them a threshold."),
+            ([sequence, threshold, another], "3 indicators, 1 of them a sequence and 2 thresholds."),
+            ([event, threshold, another], "3 indicators, 2 of them thresholds."),
+            ([event], "1 indicator."),
+        ]
+        for (entries, holds) in cases {
+            let payload = try JSONSerialization.data(withJSONObject: [
+                "format": IndicatorExchange.format, "version": 2,
+                "pack": ["sequence": 1, "published": "2026-12-09T09:35:16Z", "commit": "f8911d2",
+                         "min_engine": "3.4.0", "core": [], "retired": []],
+                "indicators": entries,
+            ])
+            let signer = IndicatorPackSigner(teamID: "4HMJQ7V3SX", commonName: "Test", certificateSHA256: "ab12",
+                                             expires: XCTestCase.packDate("2027-02-01T12:00:00Z"))
+            let text = IndicatorPackVerifyCommand.text(signer: signer, pack: try IndicatorPack.decode(payload))
+            XCTAssertTrue(text.contains("\n\(holds) 0 core identities and 0 retired.\n"), text)
+        }
+    }
+
     /// `indicators pack verify FILE` parses, needs one file and no options, and needs neither root nor the Security
     /// Extension.
     func testCommandLine() throws {

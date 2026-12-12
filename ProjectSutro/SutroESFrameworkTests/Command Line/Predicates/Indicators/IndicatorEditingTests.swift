@@ -128,7 +128,7 @@ final class IndicatorEditingTests: XCTestCase {
         let refused: [(String, String)] = [
             ("nope", "The file isn't JSON."),
             (#"{"format": "mutes", "indicators": []}"#, "The file isn't Mac Monitor indicators."),
-            (#"{"format": "com.swiftlydetecting.indicators", "version": 3, "indicators": []}"#,
+            (#"{"format": "com.swiftlydetecting.indicators", "version": 4, "indicators": []}"#,
              "The file is from a newer Mac Monitor. Update to import it."),
             (#"{"format": "com.swiftlydetecting.indicators", "version": 1, "indicators": [7]}"#,
              "An indicator in the file isn't a JSON object."),

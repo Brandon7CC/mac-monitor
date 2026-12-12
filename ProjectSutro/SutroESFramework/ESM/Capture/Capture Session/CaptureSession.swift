@@ -76,6 +76,8 @@ public final class CaptureSession {
     let flowLane: FlowLane?
     /// Kept running until the session stops (``LineageMonitor/acquire(seeded:)``), or `nil` when it tracks none.
     private let lineage: LineageMonitor?
+    /// The process tree the session follows, which ``lineage`` tells while it runs, or `nil` for none.
+    let tree: ProcessTree?
     /// Scans the file lane's written files and the scripts the process lane's execs run, or `nil` when the session
     /// doesn't scan.
     let scanner: FileScanner?
@@ -130,7 +132,7 @@ public final class CaptureSession {
     ///     run, while the session subscribes to closes or execs. `nil` scans nothing.
     ///   - lineage: Kept running while the session captures, so its execs and forks are stamped with their
     ///     ancestors' keys and its indicators can read an event's ancestors (``LineageMonitor``). `nil` tracks
-    ///     none, as does a monitor Endpoint Security refuses a client.
+    ///     none, as does a monitor Endpoint Security refuses a client. A session with a tree needs one.
     ///   - flows: Reads network flows while the session subscribes to them (``FlowLane``). `nil` records none.
     ///   - emit: Receives each event in its class's order. It must not block or call back into the session.
     /// - Throws: ``CaptureStartError``, once every client already created is deleted.
@@ -143,9 +145,10 @@ public final class CaptureSession {
         let sensorID = makeSensorID()
         let table = FieldFilter.table(configuration.fieldFilters)
         let chains = configuration.indicators.map { SessionChains(for: $0, budget: configuration.chainBudget) }
-        /// Before any client of the session's, so the table is being told of forks before a lane hands over an
-        /// event.
-        let ancestry = lineage.flatMap { $0.acquire() == nil ? $0.lineage : nil }
+        /// Before any client of the session's, so the table and the tree are told of forks before a lane hands
+        /// over an event.
+        let tree = configuration.tree
+        let ancestry = try Self.holdLineage(lineage, for: tree, label: label)
         /// Until the processes that were already running are in the table, an event of one of them finds its
         /// ancestors by their keys alone, and a rule on them misses.
         if ancestry != nil, lineage?.waitUntilSeeded(timeout: Self.seedTimeout) == false {
@@ -157,18 +160,19 @@ public final class CaptureSession {
             CaptureLane($0, label: label, sensorID: sensorID, serializer: serializer, fieldFilters: table,
                         indicators: configuration.indicators, chains: chains, launchServices: launchServices,
                         scanner: scanner, scansWrittenFiles: configuration.scansWrittenFiles,
-                        holdLine: configuration.holdLine, lineage: ancestry, snapshots: snapshots, emit: emit)
+                        holdLine: configuration.holdLine, lineage: ancestry, snapshots: snapshots, tree: tree,
+                        emit: emit)
         }
         flowLane = flows.map {
             FlowLane(client: $0, sensorID: sensorID, indicators: configuration.indicators, chains: chains,
                      mutes: FlowMutes(configuration.mutes), mutesSelf: configuration.mutesSelf,
                      recordsURLPaths: configuration.recordsURLPaths, lineage: ancestry, snapshots: snapshots,
-                     emit: emit)
+                     tree: tree, emit: emit)
         }
         do {
             try Self.createClients(for: lanes, with: factory, label: label)
         } catch {
-            lineage?.release()
+            Self.releaseLineage(lineage, for: tree)
             throw error
         }
         appleMuteSet = Set((lanes.first?.client?.mutedPaths() ?? []).map { ProcessHelpers.eventToJSON(value: $0) })
@@ -178,10 +182,11 @@ public final class CaptureSession {
         do {
             try Self.subscribe(lanes, to: events, label: label)
         } catch {
-            lineage?.release()
+            Self.releaseLineage(lineage, for: tree)
             throw error
         }
         self.lineage = lineage
+        self.tree = tree
         self.scanner = scanner
         scansWrittenFiles = scanner != nil && configuration.scansWrittenFiles
 
@@ -291,7 +296,7 @@ public final class CaptureSession {
         flowLane?.close()
         Self.tearDown(lanes, by: deadline)
         stopFlows(by: deadline)
-        lineage?.release()
+        Self.releaseLineage(lineage, for: tree)
         updateScanning()
         Self.logger.log("\(self.label, privacy: .public): stopped capturing and deleted its Endpoint Security clients.")
         logStatistics()

@@ -36,7 +36,7 @@ struct SecurityExtensionSettingsView: View {
                                   detail: "Asks macOS to activate this copy's Security Extension again.")
                 }
                 LabeledContent {
-                    Button("Uninstall…", role: .destructive) { confirmsUninstall = true }
+                    Button("Uninstall…", role: .destructive) { confirmsUninstall = true }.destructiveLabel()
                 } label: {
                     SettingsLabel(title: "Uninstall",
                                   detail: "Stops all monitoring. macOS asks for an administrator's password.")

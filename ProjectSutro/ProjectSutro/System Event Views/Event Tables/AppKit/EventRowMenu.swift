@@ -25,13 +25,19 @@ struct EventRowMenu {
     let manager: EndpointSecurityManager
     /// Opens the "Event Facts" window for an event.
     let openWindow: OpenWindowAction
+    /// The tables' selected events. New Indicator from Event starts from them when the right-clicked event is one of
+    /// two to eight, else from the right-clicked event alone.
+    var selection: Set<UUID> = []
     
     /// The event's menu as AppKit menu items, each item running its ``EventMenuAction``.
     ///
     /// - Returns: The menu's items: the process execution menu for `EXEC` events, the general one for everything else,
     ///   and none for an event without a type.
     func items() -> [NSMenuItem] {
-        guard let facts = EventMenuFacts(message: message, isRecorded: !manager.coreDataContainer.isShowingTrace)
+        let ids = selection.contains(message.id) && IndicatorSequence.Limits.steps.contains(selection.count)
+            ? Array(selection) : [message.id]
+        guard let facts = EventMenuFacts(message: message, isRecorded: !manager.coreDataContainer.isShowingTrace,
+                                         selection: ids, canAddIndicator: IndicatorStore.shared.canChangeIndicators)
         else { return [] }
         let filters = filters, manager = manager, openWindow = openWindow
         return EventMenuEntry.entries(facts, prefs: prefs).map { entry -> NSMenuItem in

@@ -25,6 +25,9 @@ import EndpointSecurity
 /// is no loss. For a class with a filtered type (``fieldFilteredTypes``), losses come from the other types' `seq_num`
 /// gaps alone. Drops of the filtered type itself, and tail drops of a type that never comes again, show only in the
 /// closing line, from the Security Extension's exact count.
+///
+/// **Process trees:** the messages outside a stream's tree took their sequence numbers too, so in a tree stream no gap
+/// is a loss (``countsGaps``). Its losses come only from the Security Extension's count, in the closing line.
 public final class StreamDropMeter {
     /// Each client's sequence numbers so far.
     private var trackers: [EventClass: ClientSequenceTracker] = [:]
@@ -43,11 +46,16 @@ public final class StreamDropMeter {
         }
     }
     
+    /// Count gaps as losses? `false` for a stream that follows a process tree: the meter then observes nothing, and
+    /// ``dropped`` stays 0.
+    public var countsGaps = true
+    
     /// Account for one event's sequence numbers. A network flow has none, and no Endpoint Security client, so it's
-    /// left out.
+    /// left out, as is every event when the meter doesn't count gaps.
     ///
     /// - Parameter header: The event's header.
     public func observe(_ header: EventHeader) {
+        guard countsGaps else { return }
         /// A type outside the range Endpoint Security uses only counts toward the global sequence.
         let isTyped = (0..<Self.eventTypeLimit).contains(header.eventType)
         let type = es_event_type_t(rawValue: UInt32(truncatingIfNeeded: header.eventType))

@@ -19,6 +19,10 @@ import EndpointSecurity
 public struct StreamPlan: Equatable {
     /// The most event names a request may carry, duplicates included.
     public static let maximumEvents: Int = 256
+    /// The most roots a request's tree may name (`--tree`), duplicates included.
+    public static let maximumTreeRoots: Int = 16
+    /// The most programs a request's tree may name (`--tree-process`), duplicates included.
+    public static let maximumTreePrograms: Int = 16
     
     /// The events to subscribe to, each once, in the order they were named.
     public let events: [es_event_type_t]
@@ -31,6 +35,9 @@ public struct StreamPlan: Equatable {
     public var scansWrittenFiles = false
     /// Keep the paths of the stream's flows' URLs?
     public var recordsURLPaths = true
+    /// The process trees to follow, or `nil` to stream every process. The roots aren't known to be running yet:
+    /// ``StreamSession`` resolves them.
+    public var tree: StreamTree? = nil
 }
 
 
@@ -42,8 +49,9 @@ extension StreamPlan {
     ///
     /// - Parameter options: The options.
     /// - Throws: ``XPCRequestError/invalid(_:)`` for more than ``maximumEvents`` event or filter names, a name that
-    ///   isn't a NOTIFY event Mac Monitor models on this Mac, or two filters on one event.
-    ///   ``XPCRequestError/unsupported(_:)`` for a field filter this build doesn't know.
+    ///   isn't a NOTIFY event Mac Monitor models on this Mac, two filters on one event, or a tree of the wrong shape
+    ///   (``tree(checking:)``). ``XPCRequestError/unsupported(_:)`` for a field filter or a tree's parentage this
+    ///   build doesn't know.
     public init(_ options: StreamOptions) throws(XPCRequestError) {
         guard options.events.count <= Self.maximumEvents else {
             throw .invalid("""
@@ -56,7 +64,42 @@ extension StreamPlan {
         var filters: Set<FieldFilter>?
         if let names = options.fieldFilters { filters = try Self.fieldFilters(named: names, over: events) }
         self.init(events: events, appliesSavedMutes: options.appliesSavedMutes, fieldFilters: filters,
-                  scansWrittenFiles: options.scansWrittenFiles, recordsURLPaths: options.recordsURLPaths)
+                  scansWrittenFiles: options.scansWrittenFiles, recordsURLPaths: options.recordsURLPaths,
+                  tree: try options.tree.map(Self.tree(checking:)))
+    }
+
+    /// Check a request's tree for its shape. Whether its roots are running is the session's to say.
+    ///
+    /// - Parameter tree: The tree the request names.
+    /// - Returns: The tree.
+    /// - Throws: ``XPCRequestError/invalid(_:)`` for more than ``maximumTreeRoots`` roots or ``maximumTreePrograms``
+    ///   programs, a root pid of 1 or below, an empty program, or a tree with neither roots nor programs.
+    ///   ``XPCRequestError/unsupported(_:)`` for a parentage this build doesn't know: a newer `macmonitor`.
+    static func tree(checking tree: StreamTree) throws(XPCRequestError) -> StreamTree {
+        guard tree.pids.count <= maximumTreeRoots else {
+            throw .invalid("""
+                The request names \(tree.pids.count) tree roots. A stream can name at most \(maximumTreeRoots).
+                """)
+        }
+        guard tree.programs.count <= maximumTreePrograms else {
+            throw .invalid("""
+                The request names \(tree.programs.count) tree programs. A stream can name at most \
+                \(maximumTreePrograms).
+                """)
+        }
+        if let pid = tree.pids.first(where: { $0 <= 1 }) {
+            throw .invalid("A tree can't start from pid \(pid). Its roots are pids above 1.")
+        }
+        if tree.programs.contains(where: \.isEmpty) { throw .invalid("The request names an empty tree program.") }
+        guard !tree.pids.isEmpty || !tree.programs.isEmpty else {
+            throw .invalid("The request's tree names no process and no program.")
+        }
+        guard tree.followed != nil else {
+            throw .unsupported("""
+                \(tree.parentage) isn't a parentage this Security Extension knows. Open Mac Monitor to finish updating.
+                """)
+        }
+        return tree
     }
     
     /// The events a request names.

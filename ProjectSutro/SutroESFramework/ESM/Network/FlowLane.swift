@@ -25,6 +25,9 @@ import os
 /// and ``waitUntilIdle(until:)`` has taken the gate, the lane emits nothing more. One still being built at the
 /// deadline is dropped.
 ///
+/// **Process tree:** a lane of a session that follows a ``ProcessTree`` asks it of each record's process first, by
+/// its pid, before the gate and the control lock. A record outside the tree is counted and never built.
+///
 /// **Registration:** only the session's queue registers and unregisters the lane, and reads what registration keeps.
 /// It never does so on the client's queues, or with the lane's locks held.
 final class FlowLane: FlowConsumer {
@@ -82,6 +85,8 @@ final class FlowLane: FlowConsumer {
     private struct Counters {
         /// Records handed to the lane.
         var records: UInt64 = 0
+        /// Records of processes outside the session's process tree.
+        var outsideTree: UInt64 = 0
         var serializationFailures: UInt64 = 0
         /// The indicator counts the lane last took from its ``LaneIndicators``.
         var indicators = IndicatorCounts()
@@ -101,6 +106,8 @@ final class FlowLane: FlowConsumer {
     /// The snapshots owed for the flows' processes, when lineage is tracked. Only used under ``gate``.
     private let snapshots: LaneSnapshots?
     private let mutesSelf: Bool
+    /// The process tree whose flows alone the lane builds, or `nil` for every flow.
+    private let tree: ProcessTree?
     /// This Mac's macOS version, System Integrity Protection status and boot session, read once.
     private let macOS: String, sipStatus: SIPStatus?, bootSession: String?
     private let emit: (CapturedEvent) -> Void
@@ -131,12 +138,13 @@ final class FlowLane: FlowConsumer {
     ///   - macOS: The macOS version to stamp on events.
     ///   - sipStatus: System Integrity Protection's status to stamp on events.
     ///   - bootSession: The boot session's identifier to stamp on events.
+    ///   - tree: The process tree whose flows alone the lane builds. `nil` builds every flow.
     ///   - emit: Receives each event in order, under the lane's locks. It must not block.
     init(client: NetworkStatisticsClient, sensorID: String, indicators: CompiledIndicators?, chains: SessionChains?,
          mutes: FlowMutes, mutesSelf: Bool, recordsURLPaths: Bool, lineage: ProcessLineage?,
          snapshots: SnapshotLedger?, macOS: String = Message.currentMacOSVersion(),
          sipStatus: SIPStatus? = SIPStatus.current, bootSession: String? = BootSession.current,
-         emit: @escaping (CapturedEvent) -> Void) {
+         tree: ProcessTree? = nil, emit: @escaping (CapturedEvent) -> Void) {
         self.client = client
         control = OSAllocatedUnfairLock(initialState: Control(sensorID: sensorID, indicators: indicators,
                                                               chains: chains, mutes: mutes,
@@ -144,16 +152,23 @@ final class FlowLane: FlowConsumer {
         self.lineage = lineage
         self.snapshots = lineage == nil ? nil : snapshots.map(LaneSnapshots.init)
         self.mutesSelf = mutesSelf
+        self.tree = tree
         (self.macOS, self.sipStatus, self.bootSession) = (macOS, sipStatus, bootSession)
         self.emit = emit
     }
 
-    /// The client's handler. It counts the record, then builds the event of an admitted one and emits it after the
-    /// snapshots it owes.
+    /// The client's handler. It counts the record, then builds the event of an admitted one in the session's process
+    /// tree and emits it after the snapshots it owes.
     ///
     /// - Parameter record: A flow that opened or closed.
     func handle(_ record: FlowRecord) {
-        counters.withLockUnchecked { $0.records &+= 1 }
+        /// With no lock held: judging a new process can read its parents from the system.
+        let outside = tree.map { !$0.admits(flowPID: record.process.pid) } ?? false
+        counters.withLockUnchecked { counters in
+            counters.records &+= 1
+            if outside { counters.outsideTree &+= 1 }
+        }
+        guard !outside else { return }
         gate.withLockUnchecked {
             guard let admission = control.withLockUnchecked({ $0.admit(record, mutesSelf: mutesSelf) }) else { return }
             var event = Message(flow: record, keepingURLPath: admission.recordsURLPaths, sensorID: admission.sensorID,
@@ -280,6 +295,11 @@ final class FlowLane: FlowConsumer {
     /// Records skipped while the lane was open but not recording, over its lifetime.
     var skippedMessages: UInt64 {
         control.withLock { $0.skipped }
+    }
+
+    /// Records of processes outside the session's process tree, over the lane's lifetime.
+    var outsideTreeRecords: UInt64 {
+        counters.withLockUnchecked { $0.outsideTree }
     }
 
     // MARK: Closing

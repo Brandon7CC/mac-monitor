@@ -34,6 +34,19 @@ final class LaunchServicesReader: LaunchServicesReading {
                                     parentPath: parent?[Key.executable] as? String)
     }
     
+    /// The pid a pid-type `LSASNRef` names. Launch Services writes one as `0x1-0x17365`: high part 1, and the pid,
+    /// 95077, in the low part. Tested on macOS 13.6, 26.6.2 and 27.2.
+    ///
+    /// - Parameter asn: The `LSASNRef`.
+    /// - Returns: The pid, or `nil` for another type of ASN, or without the call.
+    static func pid(ofASN asn: AnyObject) -> pid_t? {
+        guard let extract = SPI.extractParts else { return nil }
+        var high: UInt32 = 0, low: UInt32 = 0
+        extract(asn, &high, &low)
+        let pid = pid_t(bitPattern: low)
+        return high == SPI.pidASN && pid > 0 ? pid : nil
+    }
+    
     /// Read some keys of a record from Launch Services' default session.
     ///
     /// - Parameters:
@@ -54,7 +67,7 @@ final class LaunchServicesReader: LaunchServicesReading {
     }
     
     /// The record's keys: LaunchServices' exported constants, or the values they have on macOS 27.
-    private enum Key {
+    enum Key {
         /// The process that checked in.
         static let auditToken = SPI.string("_kLSAuditTokenKey") ?? "LSAuditToken"
         /// Did LaunchServices launch it?
@@ -63,14 +76,19 @@ final class LaunchServicesReader: LaunchServicesReading {
         static let parentASN = SPI.string("_kLSParentASNKey") ?? "LSParentASN"
         /// An app's executable.
         static let executable = SPI.string("_kLSExecutablePathKey") ?? "CFBundleExecutablePath"
+        /// The process's pid.
+        static let pid = SPI.string("_kLSPIDKey") ?? "pid"
     }
     
     /// LaunchServices' private calls and constants, each looked up once.
-    private enum SPI {
+    enum SPI {
         /// `_LSASNCreateWithPid`.
         typealias ASNWithPID = @convention(c) (CFAllocator?, pid_t) -> Unmanaged<AnyObject>?
         /// `_LSCopyApplicationInformation`.
         typealias CopyInformation = @convention(c) (Int32, AnyObject?, CFArray?) -> Unmanaged<CFDictionary>?
+        /// `_LSASNExtractHighAndLowParts`.
+        typealias ExtractParts = @convention(c) (AnyObject?, UnsafeMutablePointer<UInt32>?,
+                                                 UnsafeMutablePointer<UInt32>?) -> Void
         
         /// `kLSDefaultSessionID`, Launch Services' default session
         static let callerSession: Int32 = -2
@@ -82,6 +100,11 @@ final class LaunchServicesReader: LaunchServicesReading {
         /// `_LSCopyApplicationInformation`, or `nil` when it isn't exported.
         static let copyInformation = handle.flatMap { dlsym($0, "_LSCopyApplicationInformation") }
             .map { unsafeBitCast($0, to: CopyInformation.self) }
+        /// `_LSASNExtractHighAndLowParts`, or `nil` when it isn't exported.
+        static let extractParts = handle.flatMap { dlsym($0, "_LSASNExtractHighAndLowParts") }
+            .map { unsafeBitCast($0, to: ExtractParts.self) }
+        /// The high part of an ASN that names a process by its pid.
+        static let pidASN: UInt32 = 1
         
         /// An app's `LSASNRef`, made from its pid without asking LaunchServices.
         ///

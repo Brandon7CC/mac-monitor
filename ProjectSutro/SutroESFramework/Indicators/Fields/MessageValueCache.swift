@@ -62,6 +62,9 @@ public struct MessageValueCache {
     /// The sequence steps this event matched, in the set's order (``CompiledIndicators/stepRule(sequence:step:)``).
     /// Its room is kept from event to event.
     var stepMatches = ContiguousArray<Int32>()
+    /// The object of a collection a `SUBQUERY` is comparing, or -1 outside one: which of a collection's key's values
+    /// (``IndicatorValue/elements(_:)``) a comparison reads.
+    var element = -1
 
     /// An empty cache, with room for every direct field. A record field's room is made when it's first read.
     public init() {
@@ -142,6 +145,19 @@ public struct MessageValueCache {
         }
         keep(value, for: field)
         return value
+    }
+
+    /// A field's value as a comparison reads it: for a key of a collection's objects, its value on the object a
+    /// `SUBQUERY` is comparing (``element``), else its value on the event.
+    ///
+    /// - Parameters:
+    ///   - field: The field.
+    ///   - message: The event.
+    /// - Returns: The value.
+    mutating func current(_ field: IndicatorField, in message: borrowing Message) -> IndicatorValue {
+        let value = value(of: field, in: message)
+        guard case .elements(let column) = value else { return value }
+        return column.indices.contains(element) ? column[element] : .null
     }
 
     /// An ancestor's field: the ancestors of the event's process are read from the lineage table once for the

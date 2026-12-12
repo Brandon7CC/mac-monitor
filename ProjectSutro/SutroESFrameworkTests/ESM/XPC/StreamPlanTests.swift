@@ -115,4 +115,41 @@ final class StreamPlanTests: XCTestCase {
         let error = thrown(XPCRequestError.self) { try StreamPlan(StreamOptions(fieldFilters: tooMany)) }
         XCTAssertEqual(error?.status(as: StreamReply.Status.self), .invalid)
     }
+
+    /// A tree's roots are pids above 1, and a stream names at most ``StreamPlan/maximumTreeRoots`` roots and
+    /// ``StreamPlan/maximumTreePrograms`` programs. A program isn't empty. A tree with neither follows nothing. A
+    /// parentage this build doesn't know comes from a newer `macmonitor`: unsupported.
+    func testATreeOfPID0Or1Or17RootsOrAnEmptyProgramOrAnUnknownParentageIsRefused() throws {
+        XCTAssertNil(try StreamPlan(StreamOptions()).tree)
+        let tree = StreamTree(pids: [4121, 77], programs: ["zsh"], parentage: .fork)
+        XCTAssertEqual(try StreamPlan(StreamOptions(tree: tree)).tree, tree)
+        let most = StreamTree(pids: (2...17).map { Int32($0) }, programs: Array(repeating: "zsh", count: 16),
+                              parentage: .launchedByParent)
+        XCTAssertNoThrow(try StreamPlan(StreamOptions(tree: most)))
+        XCTAssertNoThrow(try StreamPlan(StreamOptions(tree: StreamTree(programs: ["/bin/zsh"],
+                                                                       parentage: .launchedByParent))))
+
+        let invalid: [(StreamTree, String)] = [
+            (StreamTree(pids: [0], parentage: .fork), "A tree can't start from pid 0. Its roots are pids above 1."),
+            (StreamTree(pids: [7, 1], parentage: .fork), "A tree can't start from pid 1. Its roots are pids above 1."),
+            (StreamTree(pids: [-4], parentage: .fork), "A tree can't start from pid -4. Its roots are pids above 1."),
+            (StreamTree(pids: (2...18).map { Int32($0) }, parentage: .fork),
+             "The request names 17 tree roots. A stream can name at most 16."),
+            (StreamTree(programs: Array(repeating: "zsh", count: 17), parentage: .fork),
+             "The request names 17 tree programs. A stream can name at most 16."),
+            (StreamTree(programs: ["zsh", ""], parentage: .fork), "The request names an empty tree program."),
+            (StreamTree(parentage: .fork), "The request's tree names no process and no program."),
+        ]
+        for (tree, problem) in invalid {
+            let error = thrown(XPCRequestError.self) { try StreamPlan(StreamOptions(tree: tree)) }
+            XCTAssertEqual(error?.status(as: StreamReply.Status.self), .invalid, problem)
+            XCTAssertEqual(error?.description, problem)
+        }
+        var sideways = StreamTree(pids: [4121], parentage: .fork)
+        sideways.parentage = "sideways"
+        let unknown = thrown(XPCRequestError.self) { try StreamPlan(StreamOptions(tree: sideways)) }
+        XCTAssertEqual(unknown?.status(as: StreamReply.Status.self), .unsupported)
+        XCTAssertEqual(unknown?.description, "sideways isn't a parentage this Security Extension knows. Open Mac "
+                       + "Monitor to finish updating.")
+    }
 }

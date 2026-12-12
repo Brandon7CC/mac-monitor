@@ -19,7 +19,8 @@ extension SavedIndicatorSet {
     /// - A loading marker left by a crash: move the file aside, and start from the shipped indicators, saved.
     /// - Missing: start from the shipped indicators and save them (first run).
     /// - Unreadable, past a limit, or not an indicator file: move it aside, start from the shipped indicators, save
-    ///   them, and say so.
+    ///   them, and say so. Past what the Security Extension runs in all, it's kept instead, with the indicators past
+    ///   the limit withheld (``CompiledIndicators/withinLimits(_:defaults:pack:collections:reusing:)``).
     /// - Newer: keep the file, apply the shipped indicators, and refuse every change.
     /// - Untrusted directory: apply the shipped indicators and refuse every change, rather than write through it.
     func loadIfNeeded() {
@@ -62,7 +63,9 @@ extension SavedIndicatorSet {
     ///
     /// - Returns: The shipped indicators, compiled: the set to fall back to, whose rules a saved set reuses.
     func selfTest() -> CompiledIndicators {
-        let shippedSet = CompiledIndicators(defaults, defaults: shipped, pack: baseline.sequence)
+        /// The shipped indicators name no collection: a pack's are expanded when it's built.
+        let shippedSet = CompiledIndicators(defaults, defaults: shipped, pack: baseline.sequence,
+                                            collections: IndicatorCollections())
         defaultProblems = shippedSet.problems
         for problem in shippedSet.problems {
             logger.fault("""
@@ -90,7 +93,10 @@ extension SavedIndicatorSet {
         return true
     }
 
-    /// Read, check and compile a saved file, with the loading marker kept until it's done.
+    /// Read, check and compile a saved file, with the loading marker kept until it's done. An indicator whose uses of
+    /// collections can't be expanded is a problem of the compiled set, kept and not run, never a reason to recover.
+    /// Nor is a set that compiles past what the Security Extension runs in all: the indicators past the limit are
+    /// withheld, latest first, and the notice says so.
     ///
     /// - Parameters:
     ///   - data: The file's bytes.
@@ -98,13 +104,13 @@ extension SavedIndicatorSet {
     private func loadSaved(_ data: Data, shippedSet: CompiledIndicators) {
         let marked = (try? loadingMarker.write(Data())) != nil
         defer { if marked { loadingMarker.remove() } }
-        let file: IndicatorFile, loaded: CompiledIndicators
+        let file: IndicatorFile, loaded: CompiledIndicators, limit: IndicatorFileError?
         do {
             file = try IndicatorFile.decode(data, defaults: defaults, retired: baseline.retired)
             try IndicatorFile.validate(file.saved.indicators)
-            loaded = CompiledIndicators(file.saved.indicators, defaults: shipped, pack: baseline.sequence,
-                                        reusing: shippedSet)
-            try IndicatorFile.validate(loaded)
+            (loaded, limit) = CompiledIndicators.withinLimits(file.saved.indicators, defaults: shipped,
+                                                              pack: baseline.sequence,
+                                                              collections: file.saved.collections, reusing: shippedSet)
         } catch IndicatorFileError.unsupportedVersion(let version) {
             saved = SavedIndicators(defaults, defaults: defaults)
             compiled = shippedSet
@@ -120,16 +126,34 @@ extension SavedIndicatorSet {
         }
         saved = file.saved
         compiled = loaded
-        let undecodable = file.saved.undecodableCount
-        if undecodable > 0 {
-            notice = """
+        let undecodable = file.saved.undecodableCount, unreadable = file.saved.unreadableCollectionCount
+        let withheld = loaded.withheld.count
+        let unread = [
+            limit.map { limit in """
+                \(String.counted(withheld, "indicator")) \(withheld == 1 ? "is" : "are") past what the Security \
+                Extension runs. \(limit) \(withheld == 1 ? "It's" : "They're") kept, and not run until others are \
+                removed.
+                """ },
+            undecodable > 0 ? """
                 \(String.counted(undecodable, "saved indicator")) can't be read by this Mac Monitor, such as a newer \
                 one's. They're kept, and not run.
-                """
+                """ : nil,
+            unreadable > 0 ? """
+                \(String.counted(unreadable, "saved collection")) can't be read by this Mac Monitor, such as a newer \
+                one's. They're kept, and indicators that use them don't run.
+                """ : nil,
+        ].compactMap { $0 }
+        if !unread.isEmpty { notice = unread.joined(separator: " ") }
+        if let limit {
+            logger.error("""
+                Withheld \(withheld, privacy: .public) saved indicators past a limit: \
+                \(limit.description, privacy: .public)
+                """)
         }
         logger.log("""
             Loaded the indicators (\(file.saved.indicators.count) indicators, \(loaded.count) run, \
-            \(loaded.problems.count) can't run, \(undecodable) unreadable).
+            \(loaded.problems.count) can't run, \(undecodable) unreadable, \
+            \(file.saved.collections.count) collections, \(unreadable) unreadable).
             """)
     }
 
@@ -172,21 +196,28 @@ extension SavedIndicatorSet {
     }
 
     /// Log a change once at the default level and each indicator it touched at info level: the set persists and
-    /// every capture runs it, so this is its audit trail.
+    /// every capture runs it, so this is its audit trail. A change to the collections is logged the same way, once
+    /// and then each collection it touched.
     ///
     /// - Parameters:
     ///   - operation: What was asked.
     ///   - caller: Who asked.
-    ///   - old: The set before.
-    ///   - new: The set after.
+    ///   - oldSet: The set before.
+    ///   - newSet: The set after.
     ///   - fields: The fields an update named, which each indicator it changed lists after its state.
-    func logChange(_ operation: IndicatorRequest.Operation, by caller: String, from old: [Indicator],
-                   to new: [Indicator], fields: [Indicator.EditableField] = []) {
+    func logChange(_ operation: IndicatorRequest.Operation, by caller: String, from oldSet: SavedIndicators,
+                   to newSet: SavedIndicators, fields: [Indicator.EditableField] = []) {
+        let (old, new) = (oldSet.indicators, newSet.indicators)
         let before = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let after = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let added = new.filter { before[$0.id] == nil }
         let removed = old.filter { after[$0.id] == nil }
         let changed = new.filter { indicator in before[indicator.id].map { $0 != indicator } ?? false }
+        let collections = newSet.collectionChanges(from: oldSet)
+        let touched = collections.added + collections.changed + collections.removed
+        if !touched.isEmpty { logCollections(collections, operation, by: caller, from: oldSet, to: newSet) }
+        /// A change to collections alone says nothing of the indicators.
+        guard touched.isEmpty || !(added + removed + changed).isEmpty else { return }
         logger.log("""
             \(caller, privacy: .public) changed the indicators (\(operation.rawValue, privacy: .public)): \
             \(added.count) added, \(removed.count) removed, \(changed.count) changed. \(new.count) indicators now.
@@ -200,6 +231,38 @@ extension SavedIndicatorSet {
                     (\(indicator.id.uuidString, privacy: .public), \(indicator.severity.rawValue, privacy: .public), \
                     \(indicator.isEnabled ? "on" : "off", privacy: .public))\(listed, privacy: .public): \
                     \(indicator.rule.text, privacy: .public)
+                    """)
+            }
+        }
+    }
+
+    /// Log the collections a change touched, once at the default level and each at info level: what it holds and
+    /// how many entries, as the set before has a removed one and the set after the rest.
+    ///
+    /// - Parameters:
+    ///   - changes: The names it added, changed and removed (``SavedIndicators/collectionChanges(from:)``).
+    ///   - operation: What was asked.
+    ///   - caller: Who asked.
+    ///   - oldSet: The set before.
+    ///   - newSet: The set after.
+    private func logCollections(_ changes: (added: [String], changed: [String], removed: [String]),
+                                _ operation: IndicatorRequest.Operation, by caller: String,
+                                from oldSet: SavedIndicators, to newSet: SavedIndicators) {
+        logger.log("""
+            \(caller, privacy: .public) changed the collections (\(operation.rawValue, privacy: .public)): \
+            \(changes.added.count) added, \(changes.removed.count) removed, \(changes.changed.count) changed. \
+            \(newSet.collections.count) collections now.
+            """)
+        for (names, verb, set) in [(changes.added, "added", newSet), (changes.changed, "changed", newSet),
+                                   (changes.removed, "removed", oldSet)] {
+            for name in names {
+                let what = set.collections[name].map { collection in
+                    "\(collection.holds.rawValue), \(collection.entries.count) "
+                        + (collection.entries.count == 1 ? "entry" : "entries")
+                } ?? "unreadable"
+                logger.info("""
+                    \(caller, privacy: .public) \(verb, privacy: .public) the collection $\(name, privacy: .public) \
+                    (\(what, privacy: .public))
                     """)
             }
         }

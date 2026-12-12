@@ -178,8 +178,10 @@ extension SavedIndicatorSet {
         }
         let next = try baseline.replacement(from: payload)
         let nextShipped = Indicator.byID(next.indicators)
-        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here.
-        let alone = CompiledIndicators(next.indicators, defaults: nextShipped, pack: next.sequence, reusing: compiled)
+        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here. A
+        /// pack's collections are expanded when it's built, so they name none of this Mac's.
+        let alone = CompiledIndicators(next.indicators, defaults: nextShipped, pack: next.sequence,
+                                       collections: IndicatorCollections(), reusing: compiled)
         if let problem = alone.problems.first(where: { nextShipped[$0.id]?.isSupported == true }) {
             throw .cannotRun(name: nextShipped[problem.id]?.name ?? problem.id.uuidString, reason: problem.reason)
         }
@@ -192,7 +194,7 @@ extension SavedIndicatorSet {
         do throws(IndicatorFileError) {
             try IndicatorFile.validate(resolved.indicators)
             nextCompiled = CompiledIndicators(resolved.indicators, defaults: nextShipped, pack: next.sequence,
-                                              reusing: compiled)
+                                              collections: resolved.collections, reusing: compiled)
             try IndicatorFile.validate(nextCompiled)
         } catch {
             throw .pastLimit(error.description)
@@ -237,7 +239,7 @@ extension SavedIndicatorSet {
             (commit \(plan.baseline.commit ?? "", privacy: .public), \(plan.baseline.indicators.count) indicators) \
             over pack \(self.baseline.sequence) (\(self.baseline.source.rawValue, privacy: .public)).
             """)
-        logChange(.installPack, by: caller, from: saved.indicators, to: plan.saved.indicators)
+        logChange(.installPack, by: caller, from: saved, to: plan.saved)
         baseline = plan.baseline
         settleUpdates()
         replace(with: plan.saved, compiled: plan.compiled)

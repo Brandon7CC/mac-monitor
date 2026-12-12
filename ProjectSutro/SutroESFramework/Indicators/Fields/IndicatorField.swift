@@ -15,9 +15,10 @@ import Foundation
 ///
 /// Two kinds:
 /// - **Direct** (``allCases``): the event's type, the 31 key paths Mac Monitor's shipped indicators compare, the rest
-///   of the signing identity (the exec target's team ID and platform binary, and the process's team ID), and the
-///   sizes of an exec's arguments and environment. Each is read with one `switch` to its leaf (``MessageValues``),
-///   the cheapest read there is.
+///   of the signing identity (the exec target's team ID and platform binary, and the process's team ID), the sizes
+///   of an exec's arguments and environment, and the pid and pid version of the process's and the exec target's
+///   audit tokens, which sequences and thresholds are keyed and joined by for each match. Each is read with one
+///   `switch` to its leaf (``MessageValues``), the cheapest read there is.
 /// - **Record**: any other key path of the telemetry schema whose value is a string, a number, a Boolean or an array of
 ///   strings, read from the event's own encoding (``RecordPathTrie``), and any other array's size, as its key path
 ///   and `.@count`, a number. Its number is given the first time a rule names it (``RecordFields``), so a field a
@@ -74,6 +75,9 @@ public struct IndicatorField: Hashable, Sendable {
     public static let closeTargetName = Self(rawValue: 34)
     // MARK: Added in 3.3
     public static let execArgsCount = Self(rawValue: 35), execEnvCount = Self(rawValue: 36)
+    // MARK: Added in 3.4
+    public static let processAuditTokenPID = Self(rawValue: 37), processAuditTokenPIDVersion = Self(rawValue: 38)
+    public static let execTargetAuditTokenPID = Self(rawValue: 39), execTargetAuditTokenPIDVersion = Self(rawValue: 40)
 
     /// Each direct field's key path and kind, by its raw value: the record's, then the ancestors' (``LineageField``).
     private static let direct = recordDirect + LineageField.all.map { (path: $0.path, kind: $0.kind) }
@@ -98,6 +102,8 @@ public struct IndicatorField: Hashable, Sendable {
         ("process.file_quarantine_type", .string), ("event.create.is_quarantined", .number),
         ("event.close.target.name", .string),
         ("event.exec.args.@count", .number), ("event.exec.env.@count", .number),
+        ("process.audit_token.pid", .number), ("process.audit_token.pidversion", .number),
+        ("event.exec.target.audit_token.pid", .number), ("event.exec.target.audit_token.pidversion", .number),
     ]
 
     /// Each direct field's name, by its raw value: as its static property has it, then the ancestors'.
@@ -113,6 +119,8 @@ public struct IndicatorField: Hashable, Sendable {
         "deleteextattrExtattr", "iokitOpenDriverBundleID", "uipcConnectFileStatUID", "xpcConnectServiceName",
         "xpcConnectServiceDomainTypeString", "execTargetEUID", "execTargetRUID", "iokitOpenUserClientClass",
         "processFileQuarantineType", "createIsQuarantined", "closeTargetName", "execArgsCount", "execEnvCount",
+        "processAuditTokenPID", "processAuditTokenPIDVersion", "execTargetAuditTokenPID",
+        "execTargetAuditTokenPIDVersion",
     ]
 
     /// The direct fields, in order.
@@ -157,15 +165,61 @@ public struct IndicatorField: Hashable, Sendable {
     /// - Parameter path: A record's key path.
     /// - Returns: The field.
     /// - Throws: ``SensorProblem/unservedField(_:)`` for a key path the record doesn't have,
-    ///   ``SensorProblem/unservedKind(_:_:)`` for one whose value can't be compared on its own, such as an object or
-    ///   a value inside an array of objects, ``SensorProblem/uncountable(_:)`` for the `.@count` of what isn't an
-    ///   array of the record, and ``SensorProblem/unsupported(_:)`` for any other aggregate.
+    ///   ``SensorProblem/insideList(_:collection:key:)`` for one inside an array of objects that `ANY` or a
+    ///   `SUBQUERY` compares, ``SensorProblem/unservedKind(_:_:)`` for any other whose value can't be compared on
+    ///   its own, such as an object, ``SensorProblem/uncountable(_:)`` for the `.@count` of what isn't an array of
+    ///   the record, and ``SensorProblem/unsupported(_:)`` for any other aggregate.
     public static func record(_ path: String) throws(SensorProblem) -> IndicatorField {
         if let field = IndicatorField(path: path) { return field }
         switch RecordSchema.lookup(path) {
         case .kind(let kind): return RecordFields.shared.field(path, kind: kind)
-        case .unsupported(let reason): throw SensorProblem.unservedKind(path, reason)
+        case .unsupported(let reason):
+            throw RecordSchema.listProblem(path) ?? SensorProblem.unservedKind(path, reason)
         case .absent: throw RecordSchema.aggregateProblem(path) ?? SensorProblem.unservedField(path)
+        }
+    }
+
+    /// Does ``record(_:)`` refuse a key path for what its value is, as it does an object, an array of objects, or
+    /// what's inside one? The builder's key list leaves these out (``KeyPathChoices``). It asks ``record(_:)``, which
+    /// numbers a key path it takes.
+    ///
+    /// - Parameter path: A record's key path.
+    /// - Returns: Whether its value can't be compared on its own. `false` for a key path the record doesn't have.
+    public static func refusesValue(at path: String) -> Bool {
+        do {
+            _ = try record(path)
+            return false
+        } catch {
+            switch error {
+            case .unservedKind, .insideList: return true
+            default: return false
+            }
+        }
+    }
+
+    /// Is a key path one key of an array of objects' objects that `ANY` compares, as in
+    /// `ANY event.exec.fds.type == "PROX_FDTYPE_PIPE"` (``NSComparisonPredicate/anyAsSubquery(of:)``)? An object or an
+    /// array inside one isn't. The builder's key list offers these, and its rows write `ANY` before them.
+    ///
+    /// - Parameter path: A record's key path.
+    /// - Returns: Whether `ANY` of it compiles.
+    public static func comparesWithAny(at path: String) -> Bool {
+        RecordSchema.collection(containing: path) != nil && (try? element(path)) != nil
+    }
+
+    /// The field a `SUBQUERY`'s `$fd.fd` names: a key of an array of objects' objects, by its key path from the
+    /// record, as in `event.exec.fds.fd`. Its value on an event is ``IndicatorValue/elements(_:)``, one for each
+    /// object.
+    ///
+    /// - Parameter path: The array's key path, a dot and the key's.
+    /// - Returns: The field.
+    /// - Throws: ``SensorProblem/unservedField(_:)`` for a key the objects don't have, and
+    ///   ``SensorProblem/unservedKind(_:_:)`` for one whose value can't be compared on its own, such as an object.
+    public static func element(_ path: String) throws(SensorProblem) -> IndicatorField {
+        switch RecordSchema.elementLookup(path) {
+        case .kind(let kind): return RecordFields.shared.field(path, kind: kind)
+        case .unsupported(let reason): throw SensorProblem.unservedKind(path, reason)
+        case .absent: throw SensorProblem.unservedField(path)
         }
     }
 }
@@ -194,6 +248,9 @@ public enum IndicatorValue: Sendable {
     case number(Double, isInteger: Bool)
     /// An array of strings.
     case strings([String])
+    /// A key's value in each object of an array of objects, in order: `null` where an object doesn't have it. A
+    /// `SUBQUERY` compares one at a time.
+    case elements(ContiguousArray<IndicatorValue>)
 
     /// - Parameter string: A string, or `nil`.
     public init(_ string: String?) {
@@ -256,6 +313,8 @@ extension IndicatorValue: Equatable {
             left == right && leftInteger == rightInteger
         case let (.strings(left), .strings(right)):
             left.count == right.count && zip(left, right).allSatisfy { $0.utf8.elementsEqual($1.utf8) }
+        case let (.elements(left), .elements(right)):
+            left == right
         default:
             false
         }
@@ -272,6 +331,7 @@ extension IndicatorValue: CustomStringConvertible {
         case .number(let number, true) where number.magnitude < 1e18: String(Int64(number))
         case .number(let number, _): String(number)
         case .strings(let strings): "{" + strings.map { Self.literal($0[...]) }.joined(separator: ", ") + "}"
+        case .elements(let values): "{" + values.map(\.description).joined(separator: ", ") + "}"
         }
     }
 

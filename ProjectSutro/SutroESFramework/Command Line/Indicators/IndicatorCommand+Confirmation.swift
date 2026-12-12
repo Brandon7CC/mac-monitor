@@ -12,8 +12,9 @@ import Foundation
 /// `macmonitor indicators import` grows or replaces the set the Security Extension runs for Mac Monitor and every
 /// stream, for every user, and `edit --file` changes an indicator in it as a file says, so before either does, it
 /// lists the set, says what the change would do to it, Mac Monitor's own indicators it would remove, turn off or
-/// replace among them, and asks. A change to nothing isn't asked about, unless the Security Extension has a notice
-/// about the set, which is said first. `--yes` skips the question. Without a terminal to ask at, it's required.
+/// replace among them, and the collections an import adds or replaces, and asks. A change to nothing isn't asked
+/// about, unless the Security Extension has a notice about the set, which is said first. `--yes` skips the question.
+/// Without a terminal to ask at, it's required.
 extension IndicatorCommand {
     /// A change asked about first.
     struct PendingChange {
@@ -23,31 +24,41 @@ extension IndicatorCommand {
         var changing = "the indicators"
         /// The question, such as "Replace this Mac's indicators with the 3 from “mine.json”?"
         let question: String
+        /// The collections it adds and replaces, by name, from the Mac's and the names of those it keeps as saved:
+        /// none unless it's an import that carries some.
+        var collections: (IndicatorCollections, [String]) -> (added: [String], replaced: [String]) = { _, _ in
+            ([], [])
+        }
         /// What the set becomes, from what it is now.
         let result: ([Indicator]) -> [Indicator]
 
         /// `indicators import`: the set becomes a file's indicators, or (without `--replace`) gains them, each
-        /// replacing the indicator with its identity.
+        /// replacing the indicator with its identity. The collections it carries are added, each replacing the
+        /// Mac's of its name.
         ///
         /// - Parameters:
-        ///   - imported: The file's indicators.
+        ///   - contents: The file's indicators and collections.
         ///   - source: Where they came from, such as “mine.json” or "standard input".
-        ///   - replacing: Make the set exactly them, rather than add them to it.
+        ///   - replacing: Make the set exactly its indicators, rather than add them to it.
         /// - Returns: The change.
-        static func importing(_ imported: [Indicator], from source: String, replacing: Bool) -> PendingChange {
+        static func importing(_ contents: IndicatorExchange.Contents, from source: String,
+                              replacing: Bool) -> PendingChange {
+            let imported = contents.indicators
             let count = String.counted(imported.count, "indicator")
-            guard !replacing else {
-                return PendingChange(command: "indicators import",
-                                     question: "Replace this Mac's indicators with the \(count) from \(source)?") {
-                    _ in imported
-                }
+            let question = replacing ? "Replace this Mac's indicators with the \(count) from \(source)?"
+                : imported.isEmpty ? """
+                    Add the \(String.counted(contents.collections.count, "collection")) from \(source) to this Mac's \
+                    collections? Each replaces the collection with its name.
+                    """
+                : "Add the \(count) from \(source) to this Mac's indicators? Each replaces the indicator with its ID."
+            return PendingChange(command: "indicators import", question: question,
+                                 collections: contents.collectionChanges(to:unreadable:)) { current in
+                replacing ? imported : IndicatorExchange.merge(imported, into: current).indicators
             }
-            return PendingChange(command: "indicators import", question: """
-                Add the \(count) from \(source) to this Mac's indicators? Each replaces the indicator with its ID.
-                """) { IndicatorExchange.merge(imported, into: $0).indicators }
         }
 
-        /// `indicators edit --file`: one indicator takes the fields the file changes.
+        /// `indicators edit --file`: one indicator takes the fields the file changes. A change to its rule is named as
+        /// the answer names it (``IndicatorCommand/ruleChange(from:to:)``), so a change of kind is said.
         ///
         /// - Parameters:
         ///   - target: The indicator, as the set has it.
@@ -57,7 +68,9 @@ extension IndicatorCommand {
         /// - Returns: The change.
         static func editing(_ target: Indicator, to edited: Indicator, fields: [Indicator.EditableField],
                             from source: String) -> PendingChange {
-            let names = fields.map(\.rawValue)
+            let names = fields.map { field in
+                field == .predicate ? IndicatorCommand.ruleChange(from: target, to: edited) : field.rawValue
+            }
             let listed = names.count > 1 ? names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
                 : names.joined()
             return PendingChange(command: "indicators edit", changing: "the indicator", question: """
@@ -83,25 +96,44 @@ extension IndicatorCommand {
     ///
     /// - Parameters:
     ///   - change: The change.
-    ///   - send: Makes the change.
+    ///   - send: Makes the change, given the set the question was worked out from.
     ///   - completion: Called once, on any thread, if the change isn't made: the set couldn't be listed, the answer
     ///     was no (exit 1), or there was no one to ask (exit 64).
-    func ask(about change: PendingChange, then send: @escaping () -> Void,
+    func ask(about change: PendingChange, then send: @escaping (IndicatorReply) -> Void,
              otherwise completion: @escaping (Result<Void, CommandLineFailure>) -> Void) {
         listing(completion) { [self] reply in
             let effect = IndicatorSetChange(from: reply.indicators, to: change.result(reply.indicators),
                                             shipped: Set(reply.shipped.keys))
+            let collections = change.collections(IndicatorSet(reply).collections, reply.unreadableCollections ?? [])
+            let collectionLine = Self.collectionLine(added: collections.added, replaced: collections.replaced)
             /// A notice means the set applied isn't the one saved, so the change matters whatever the numbers say.
-            if effect.isEmpty && reply.notice == nil { return send() }
-            let question = [change.question, effect.isEmpty ? nil : effect.description, Self.reach].compactMap { $0 }
+            if effect.isEmpty && collectionLine == nil && reply.notice == nil { return send(reply) }
+            let question = [change.question, effect.isEmpty ? nil : effect.description, collectionLine, Self.reach]
+                .compactMap { $0 }
             Self.askingQueue.async { [self] in
                 switch confirm(question.joined(separator: "\n")) {
-                case true?: send()
+                case true?: send(reply)
                 case false?: completion(.failure(.declined))
                 case nil: completion(.failure(.unconfirmed(change.command, changing: change.changing)))
                 }
             }
         }
+    }
+
+    /// What an import does to the Mac's collections, for its question, or `nil` when it adds and replaces none.
+    ///
+    /// - Parameters:
+    ///   - added: The names of the collections it adds, without `$`.
+    ///   - replaced: The names of the Mac's it replaces, which have other entries, without `$`.
+    /// - Returns: Such as "It adds the collection $a and replaces $p. Replacing it changes what every indicator that
+    ///   uses it finds.", escaped for a terminal.
+    static func collectionLine(added: [String], replaced: [String]) -> String? {
+        guard let sentence = IndicatorExchange.collectionSentence(added: added, replaced: replaced,
+                                                                  verbs: ("adds", "replaces")) else { return nil }
+        let one = replaced.count == 1
+        let replacing = replaced.isEmpty ? "" : " Replacing \(one ? "it" : "them") changes what every indicator that "
+            + "uses \(one ? "it" : "them") finds."
+        return TerminalSafeText.text(sentence + replacing)
     }
 }
 

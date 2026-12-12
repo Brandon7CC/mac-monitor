@@ -21,15 +21,21 @@ final class SignalTrap {
     let stoppingSignal = OSAllocatedUnfairLock<Int32?>(initialState: nil)
     /// Keeps the sources alive.
     private var sources: [DispatchSourceSignal] = []
+    /// Called with the second signal, before the exit it causes.
+    private var beforeForcedExit: (Int32) -> Void = { _ in }
     /// How long ``finish(_:status:)`` waits for the signal it sent to end the process, in microseconds.
     private static let signalWait: useconds_t = 2_000_000
     
     /// Ignore the signals' default actions, and stop on the first one instead.
     ///
-    /// - Parameter stop: Called on the main queue with the first signal, after it's recorded.
+    /// - Parameters:
+    ///   - stop: Called on the main queue with the first signal, after it's recorded.
+    ///   - beforeForcedExit: Called with the second signal, just before `macmonitor` exits by it.
     /// - Returns: The trap.
-    static func start(stop: @escaping (Int32) -> Void = { _ in }) -> SignalTrap {
+    static func start(stop: @escaping (Int32) -> Void = { _ in },
+                      beforeForcedExit: @escaping (Int32) -> Void = { _ in }) -> SignalTrap {
         let trap = SignalTrap()
+        trap.beforeForcedExit = beforeForcedExit
         current = trap
         trap.sources = [SIGINT, SIGTERM, SIGHUP].map { number in
             signal(number, SIG_IGN)
@@ -51,7 +57,10 @@ final class SignalTrap {
             defer { stopping = stopping ?? number }
             return stopping == nil
         }
-        guard first else { _exit(128 + number) }
+        guard first else {
+            beforeForcedExit(number)
+            _exit(128 + number)
+        }
         stop(number)
     }
     

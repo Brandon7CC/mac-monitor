@@ -14,14 +14,18 @@ import SutroESFramework
 /// An indicator's predicate in the Indicators popover: a Predicate disclosure, closed to start, that shows it laid out
 /// a condition a line (``PredicateLayout``), colored and selectable, and beside it Copy, which puts it on the
 /// pasteboard exactly as stored, on one line, and tells VoiceOver it did. A sequence's is a Sequence disclosure with
-/// each step's predicate under its name, and Copy puts the whole sequence on the pasteboard, a step a line.
+/// each step's predicate under its name, and Copy puts the whole sequence on the pasteboard, a step a line. A
+/// threshold's is a Threshold disclosure with its count, window and keys above its predicate, and Copy puts both on
+/// the pasteboard, a line each (``Indicator/Rule/text``).
 ///
-/// The lines the event passed are marked (``PredicateLayout/passedLines(by:eventType:isWholeRule:)``), when its hit
-/// says why it matched.
+/// The lines the event passed are marked
+/// (``PredicateLayout/passedLines(by:eventType:isWholeRule:collections:)``), when its hit says why it matched.
 struct IndicatorPredicateSection: View {
     let indicator: Indicator
     /// Why the event matched the indicator, when its hit says.
     var match: IndicatorMatch?
+    /// The Mac's collections, whose `$name` the predicate shows as written, colored as a collection.
+    @ObservedObject private var store = IndicatorStore.shared
     @State private var isOpen = false
     /// How many times Copy was clicked, so only the last click's "Copied" goes back to "Copy".
     @State private var copies = 0
@@ -38,16 +42,20 @@ struct IndicatorPredicateSection: View {
             HStack(spacing: 8) {
                 disclosure
                 Spacer(minLength: 0)
-                copyButton(layouts.count == 1 ? layouts[0].layout.oneLine : indicator.rule.text)
+                copyButton(indicator.rule.kind == .event ? layouts[0].layout.oneLine : indicator.rule.text)
             }
             if isOpen {
                 VStack(alignment: .leading, spacing: 6) {
+                    if let threshold = indicator.threshold {
+                        Text(threshold.summary).font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.secondary).textSelection(.enabled)
+                    }
                     ForEach(layouts.indices, id: \.self) { index in
                         if let step = layouts[index].step {
                             Text(step).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                         }
                         LaidOutPredicateView(layout: layouts[index].layout, name: indicator.name,
-                                             passed: passed(layouts[index].layout))
+                                             passed: passed(layouts[index].layout), collections: store.collections)
                     }
                 }
                     .padding(.vertical, 8)
@@ -64,10 +72,12 @@ struct IndicatorPredicateSection: View {
 
     /// - Parameter layout: A laid-out predicate of the indicator's.
     /// - Returns: The lines the event passed, or none when its hit doesn't say why it matched. A sequence's step may
-    ///   be one another event passed, so only what the hit lists marks its lines.
+    ///   be one another event passed, so only what the hit lists marks its lines. A threshold tags an event that
+    ///   matched its whole predicate.
     private func passed(_ layout: PredicateLayout) -> IndexSet {
         match.map {
-            layout.passedLines(by: $0.fields, eventType: $0.eventType, isWholeRule: indicator.sequence == nil)
+            layout.passedLines(by: $0.fields, eventType: $0.eventType, isWholeRule: indicator.rule.kind != .sequence,
+                               collections: store.collections)
         } ?? []
     }
 
@@ -91,10 +101,10 @@ struct IndicatorPredicateSection: View {
         .accessibilityHint(isOpen ? "Hides the \(noun)" : "Shows the \(noun)")
     }
 
-    /// The disclosure's title: Predicate, or Sequence for a sequence.
-    private var title: String { indicator.sequence == nil ? "Predicate" : "Sequence" }
+    /// The disclosure's title: Predicate, or Sequence or Threshold for those kinds of rule.
+    private var title: String { indicator.rule.kind == .event ? "Predicate" : indicator.rule.kind.title }
 
-    /// What the disclosure shows, in a sentence: the predicate, or the sequence.
+    /// What the disclosure shows, in a sentence: the predicate, the sequence or the threshold.
     private var noun: String { title.lowercased() }
 
     /// - Parameter text: The rule, as Copy puts it on the pasteboard.
@@ -121,9 +131,17 @@ struct IndicatorPredicateSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(indicator.sequence == nil ? "Copies the predicate exactly as stored, on one line"
-              : "Copies the sequence, a step a line")
+        .help(copyHelp)
         .accessibilityLabel("Copy the \(indicator.name) \(noun)")
+    }
+
+    /// What Copy puts on the pasteboard, for its help.
+    private var copyHelp: String {
+        switch indicator.rule.kind {
+        case .event: "Copies the predicate exactly as stored, on one line"
+        case .sequence: "Copies the sequence, a step a line"
+        case .threshold: "Copies the threshold's count, window and keys, then its predicate on the next line"
+        }
     }
 
     /// Put text on the pasteboard and have VoiceOver say so.
@@ -152,6 +170,8 @@ struct LaidOutPredicateView: NSViewRepresentable {
     let name: String
     /// The lines the event passed, by their place in the layout.
     var passed: IndexSet = []
+    /// The collections whose `$name` is colored as one.
+    var collections = IndicatorCollections()
 
     /// The text's size, in points.
     static let fontSize: CGFloat = 11
@@ -163,9 +183,10 @@ struct LaidOutPredicateView: NSViewRepresentable {
     private static let mark = NSColor.appearance(light: .systemYellow.withAlphaComponent(0.34),
                                                  dark: .systemYellow.withAlphaComponent(0.26))
 
-    /// Remembers the lines marked, so they're marked again only when they change.
+    /// Remembers the lines marked and the collections colored, so they're shown again only when they change.
     final class Coordinator {
         var passed: IndexSet = []
+        var collections = IndicatorCollections()
     }
 
     /// - Returns: The view's coordinator.
@@ -185,7 +206,7 @@ struct LaidOutPredicateView: NSViewRepresentable {
         textView.textContainer?.lineFragmentPadding = Self.linePadding
         textView.textContainer?.widthTracksTextView = true
         show(in: textView)
-        context.coordinator.passed = passed
+        (context.coordinator.passed, context.coordinator.collections) = (passed, collections)
         return textView
     }
 
@@ -195,9 +216,10 @@ struct LaidOutPredicateView: NSViewRepresentable {
     ///   - textView: The text view ``makeNSView(context:)`` made.
     ///   - context: The representable's context.
     func updateNSView(_ textView: NSTextView, context: Context) {
-        guard textView.string != layout.text || context.coordinator.passed != passed else { return }
+        guard textView.string != layout.text || context.coordinator.passed != passed
+                || context.coordinator.collections != collections else { return }
         show(in: textView)
-        context.coordinator.passed = passed
+        (context.coordinator.passed, context.coordinator.collections) = (passed, collections)
     }
 
     /// - Parameters:
@@ -238,7 +260,7 @@ struct LaidOutPredicateView: NSViewRepresentable {
         textView.string = layout.text
         textView.setAccessibilityLabel("\(name) predicate")
         guard let storage = textView.textStorage else { return }
-        PredicateSyntax.highlight(storage, size: Self.fontSize, for: .indicator)
+        PredicateSyntax.highlight(storage, size: Self.fontSize, for: .indicator, collections: collections)
         let font = PredicateSyntax.monospaced(size: Self.fontSize)
         let space = (" " as NSString).size(withAttributes: [.font: font]).width
         var location = 0

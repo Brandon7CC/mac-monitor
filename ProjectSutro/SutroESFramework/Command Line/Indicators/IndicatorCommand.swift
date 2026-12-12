@@ -14,10 +14,11 @@ import os
 /// what to write about the Security Extension's answer.
 ///
 /// The Security Extension never reads a file: `import` reads it here, as the user running `macmonitor` (root, unless
-/// Settings allows changes without `sudo`), at most ``IndicatorLimits/maxFileBytes``, and sends the indicators.
-/// `export` writes the set, or the indicators it names, to standard output, so the shell creates the file, as the
-/// user. `remove`, `enable`, `disable` and `edit` list the set first to find each indicator by its ID or name, then
-/// send identities. `edit` sends only the fields it changes (see `IndicatorCommand+Edit.swift`).
+/// Settings allows changes without `sudo`), at most ``IndicatorLimits/maxFileBytes``, and sends the indicators with
+/// the collections the file carries (see `IndicatorCommand+Import.swift`). `export` writes the set, or the indicators
+/// it names, with the collections they use, to standard output, so the shell creates the file, as the user.
+/// `remove`, `enable`, `disable` and `edit` list the set first to find each indicator by its ID or name, then send
+/// identities. `edit` sends only the fields it changes (see `IndicatorCommand+Edit.swift`).
 ///
 /// `import` and `edit --file` change the set Mac Monitor and every stream run from a file, so they say what they
 /// would change and ask first, unless given `--yes` (see `IndicatorCommand+Confirmation.swift`). Every name, reason
@@ -33,8 +34,8 @@ public final class IndicatorCommand {
     let confirm: (String) -> Bool?
     /// Reads a file to import or edit from, or standard input for `-`.
     private let readFile: (String) throws -> Data
-    /// Writes indicators as an indicator file, for `export` and `list --format json`.
-    private let encode: ([Indicator]) throws -> Data
+    /// Writes indicators, and the collections they use, as an indicator file, for `export` and `list --format json`.
+    private let encode: ([Indicator], [IndicatorCollection]) throws -> Data
     /// How long to wait for each answer. A Security Extension older than 3.1 cuts the connection off at the request.
     /// The timeout covers one that never answers.
     let timeout: DispatchTimeInterval
@@ -52,14 +53,16 @@ public final class IndicatorCommand {
     ///   - confirm: Asks the user a yes-or-no question, such as ``TerminalPrompt/ask(_:)``. By default there's no
     ///     one to ask, so `import` needs `--yes`.
     ///   - readFile: Reads a file to import, or standard input for `-`.
-    ///   - encode: Writes indicators as an indicator file: ``IndicatorExchange/data(of:)`` unless given.
+    ///   - encode: Writes indicators and the collections they use as an indicator file:
+    ///     ``IndicatorExchange/data(of:collections:)`` unless given.
     ///   - timeout: How long to wait for each answer: 10 seconds unless given.
     ///   - listTimeout: How long to wait for the set listed before acting on it: `timeout` unless given.
     ///   - packTimeout: How long to wait for an answer about a pack: 3 minutes unless given.
     public init(client: StreamClient, output: StreamOutput, diagnose: @escaping (String) -> Void,
                 confirm: @escaping (String) -> Bool? = { _ in nil },
                 readFile: @escaping (String) throws -> Data = IndicatorCommand.readImport,
-                encode: @escaping ([Indicator]) throws -> Data = IndicatorExchange.data(of:),
+                encode: @escaping ([Indicator], [IndicatorCollection]) throws -> Data
+                    = IndicatorExchange.data(of:collections:),
                 timeout: DispatchTimeInterval = .seconds(10), listTimeout: DispatchTimeInterval? = nil,
                 packTimeout: DispatchTimeInterval = .seconds(180)) {
         self.client = client
@@ -84,18 +87,20 @@ public final class IndicatorCommand {
         case .list(.text):
             send(IndicatorRequest(.list), completion) { IndicatorTable.text($0.indicators, problems: $0.problems) }
         case .list(.json):
-            send(IndicatorRequest(.list), completion) { [self] reply in try file(of: reply.indicators) }
+            send(IndicatorRequest(.list), completion) { [self] reply in try file(of: reply.indicators, from: reply) }
         case .show(let references):
             listing(completion) { [self] reply in
                 let targets = try IndicatorLookup(indicators: reply.indicators).unique(references)
-                completion(output.writeResult(Data(IndicatorTable.details(targets, problems: reply.problems,
-                                                                          defaults: reply.shipped).utf8)))
+                completion(output.writeResult(Data(IndicatorTable.details(
+                    targets, problems: reply.problems, defaults: reply.shipped,
+                    collections: IndicatorSet(reply).collections).utf8)))
             }
         case .export(let references) where references.isEmpty:
             run(.list(format: .json), completion: completion)
         case .export(let references):
-            acting(on: references, completion) { [self] targets in
-                completion(output.writeResult(Data(try file(of: targets).utf8)))
+            listing(completion) { [self] reply in
+                let targets = try IndicatorLookup(indicators: reply.indicators).unique(references)
+                completion(output.writeResult(Data(try file(of: targets, from: reply).utf8)))
             }
         case .add(let name, let predicate, let severity):
             add(Indicator(name: name, description: "", symbol: "exclamationmark.magnifyingglass", color: .orange,
@@ -123,7 +128,8 @@ public final class IndicatorCommand {
         }
     }
 
-    /// `add`: refuse a name the set already has, so a name always finds one indicator, then add it.
+    /// `add`: refuse a name the set already has, so a name always finds one indicator, and a collection the Mac
+    /// doesn't have (``checkCollections(of:by:refusal:)``), then add it.
     ///
     /// - Parameters:
     ///   - indicator: The indicator.
@@ -135,6 +141,8 @@ public final class IndicatorCommand {
                     An indicator is already named \(IndicatorTable.describe(taken)). Choose another name.
                     """)
             }
+            try Self.checkCollections(of: indicator, by: current,
+                                      refusal: "The Security Extension can't run the predicate.")
             send(IndicatorRequest(.add, indicators: [indicator]), completion) { reply in
                 "Added \(IndicatorTable.describe(indicator)). \(Self.count(reply)) now.\n"
             }
@@ -161,48 +169,38 @@ public final class IndicatorCommand {
         }
     }
 
-    /// `import`: read the file, then ask first unless `--yes`, then send it.
+    /// Refuse indicators whose kind of rule the Security Extension that answered can't run.
     ///
     /// - Parameters:
-    ///   - path: The file, or `-` for standard input.
-    ///   - replace: Make the set exactly the file's indicators, rather than add them to it.
-    ///   - confirmed: Go ahead without asking.
-    ///   - completion: Called once, on any thread.
-    private func importFile(_ path: String, replacing replace: Bool, confirmed: Bool,
-                            _ completion: @escaping (Result<Void, CommandLineFailure>) -> Void) {
-        let imported: [Indicator]
-        do {
-            imported = try importList(from: path)
-        } catch {
-            return completion(.failure(Self.failure(error)))
+    ///   - indicators: The indicators to send.
+    ///   - reply: Its answer.
+    /// - Throws: ``CommandLineFailure/olderSecurityExtension(since:)`` (69) for the first such kind.
+    static func checkRuns(_ indicators: [Indicator], by reply: IndicatorReply) throws {
+        if let kind = indicators.lazy.map(\.rule.kind).first(where: { !reply.runs($0) }) {
+            throw CommandLineFailure.olderSecurityExtension(since: kind.since)
         }
-        let source = path == "-" ? "standard input" : TerminalSafeText.quoted(path)
-        let request = IndicatorRequest(replace ? .replace : .add, indicators: imported)
-        let send = { [self] in
-            self.send(request, completion) { reply in
-                let count = Self.count(reply)
-                guard reply.changed else { return "This Mac's indicators already had the file's: \(count) now.\n" }
-                return replace ? "Replaced this Mac's indicators with the file's: \(count) now.\n"
-                    : "Added the file's indicators to this Mac's: \(count) now.\n"
-            }
-        }
-        guard !confirmed else { return send() }
-        ask(about: .importing(imported, from: source, replacing: replace), then: send, otherwise: completion)
     }
 
-    /// A file's indicators, for an import.
+    /// Refuse an indicator whose predicates name collections that the Security Extension that answered can't expand:
+    /// it's older than 3.4 and keeps none, the Mac has no collection of a name, or a use doesn't fit its collection,
+    /// such as one of paths on a field that isn't a path. Its predicates' use of collections was checked as it was
+    /// typed (``CommandLineParser/checkRuns(_:)``), but only the list says what the Mac's collections are.
     ///
-    /// - Parameter path: The file, or `-` for standard input.
-    /// - Returns: The indicators, in the file's order.
-    /// - Throws: ``CommandLineFailure``: 66 for a file that can't be read, 65 for one that's too large or isn't
-    ///   indicators.
-    func importList(from path: String) throws -> [Indicator] {
-        let (name, data) = try input(from: path, for: "imported")
-        do {
-            return try IndicatorExchange.indicators(from: data)
+    /// - Parameters:
+    ///   - indicator: The indicator to send.
+    ///   - reply: The set's answer.
+    ///   - refusal: What a refusal starts with, such as "The edit can't be made."
+    /// - Throws: ``CommandLineFailure/olderSecurityExtension(since:)`` (69) for one older than 3.4, and a
+    ///   ``CommandLineFailure`` (65) saying why a use can't be expanded.
+    static func checkCollections(of indicator: Indicator, by reply: IndicatorReply, refusal: String) throws {
+        guard !indicator.rule.collectionNames.isEmpty else { return }
+        guard reply.runsCollections else {
+            throw CommandLineFailure.olderSecurityExtension(since: IndicatorCollections.since)
+        }
+        do throws(IndicatorCollections.UseProblem) {
+            _ = try indicator.rule.expanded(with: IndicatorSet(reply).collections)
         } catch {
-            let reason = (error as? IndicatorExchange.ImportError)?.message ?? "\(error)"
-            throw CommandLineFailure(.dataError, "\(name) couldn't be imported. \(TerminalSafeText.text(reason))")
+            throw CommandLineFailure(.dataError, "\(refusal) \(TerminalSafeText.text(error.description))")
         }
     }
 
@@ -229,15 +227,20 @@ public final class IndicatorCommand {
         return (name, data)
     }
 
-    /// Indicators as the indicator file `export` and `list --format json` write.
+    /// Indicators as the indicator file `export` and `list --format json` write, with the collections they use from
+    /// the Mac's (``IndicatorCollections/used(by:)``). Indicators that use none are written byte for byte as before
+    /// collections, with no `collections` key.
     ///
-    /// - Parameter indicators: The indicators, in the set's order.
+    /// - Parameters:
+    ///   - indicators: The indicators, in the set's order.
+    ///   - reply: The set's answer, which has the Mac's collections.
     /// - Returns: The file, and a newline.
     /// - Throws: ``CommandLineFailure`` (70) when they can't be encoded, so nothing is written and the command fails
     ///   rather than leave an empty file.
-    func file(of indicators: [Indicator]) throws -> String {
+    func file(of indicators: [Indicator], from reply: IndicatorReply) throws -> String {
+        let collections = IndicatorSet(reply).collections.used(by: indicators)
         do {
-            return String(decoding: try encode(indicators), as: UTF8.self) + "\n"
+            return String(decoding: try encode(indicators, collections), as: UTF8.self) + "\n"
         } catch {
             throw CommandLineFailure(.software, """
                 The indicators couldn't be written as JSON: \(TerminalSafeText.text(error.localizedDescription))

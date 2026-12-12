@@ -65,10 +65,15 @@ extension RelatedEvents {
             func and(_ predicates: [NSPredicate]) -> NSPredicate? {
                 predicates.count > 1 ? NSCompoundPredicate(andPredicateWithSubpredicates: predicates) : predicates.first
             }
+            /// `ANY` of a key inside the related event's array of objects is evaluated as its `SUBQUERY`, as it is on
+            /// the searched event.
+            let evaluated = { [variable] (conditions: NSPredicate) in
+                try matches.rewrite(conditions.loweringAnyInsideLists(of: variable), for: audience)
+            }
             let picked = and(picking)
-            picks = try picked.map { try matches.rewrite($0, for: audience) }
+            picks = try picked.map(evaluated)
             storePredicate = picked.flatMap { [variable] in StoreNarrowing.predicate(for: $0, variable: variable) }
-            joins = try and(joining).map { try matches.rewrite($0, for: audience) }
+            joins = try and(joining).map(evaluated)
             lookup = joining.lazy.compactMap { [variable] in Self.lookup(in: $0, variable) }.first
         }
 

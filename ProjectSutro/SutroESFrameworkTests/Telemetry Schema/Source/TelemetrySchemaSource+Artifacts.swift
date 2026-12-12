@@ -17,7 +17,76 @@ extension TelemetrySchemaSource {
          "action": action, "launched_by_parent": launchedByParent, "launch_item": launchItem, "od_member": odMember,
          "thread_state": threadState, "signed_file_info": signedFileInfo, "launch_item_bundle": launchItemBundle,
          "indicator": indicator, "indicator_undetermined": indicatorUndetermined, "yara_scan": yaraScan,
-         TelemetrySchema.snapshotDefinition: processSnapshotRecord, "process_snapshot": processSnapshot]
+         TelemetrySchema.snapshotDefinition: processSnapshotRecord, "process_snapshot": processSnapshot,
+         StreamEndSummary.definition: streamSummaryRecord, StreamEndSummary.key: streamSummary]
+    }
+
+    /// The line `macmonitor stream --summary FILE` writes as a stream ends.
+    static var streamSummaryRecord: SchemaObject {
+        SchemaObject("The line `macmonitor stream --summary FILE` writes to FILE as the stream ends. It is not an "
+                     + "event's record, and a line with a `stream_summary` key follows this definition, not the "
+                     + "schema's root. Since telemetry 1.4.0.", [
+            enrichment(StreamEndSummary.key, .ref(StreamEndSummary.key), "How the stream ended."),
+            enrichment(TelemetrySchema.versionKey, .constant(TelemetrySchema.version),
+                       "The version of Mac Monitor's telemetry schema the line follows."),
+        ])
+    }
+
+    /// How a stream ended, what it wrote, and what it lost.
+    static var streamSummary: SchemaObject {
+        let fieldFiltered = FieldFilter.allCases.map { filter in
+            enrichment(eventTypeToString(from: filter.event), .integer, "Events of this type the field filter left "
+                        + "out.", absent: Absence("the stream asked for no such filter"))
+        }
+        return SchemaObject("How a `macmonitor stream` ended, whether its drain completed, and what it wrote and "
+                            + "lost.", [
+            enrichment("ended_by", .values(StreamEndSummary.Ending.allCases.map(\.rawValue)),
+                       "What ended the stream: its --count, its --for, a signal such as Ctrl-C's, the reader "
+                        + "closing standard output, or a failure."),
+            enrichment("signal", .integer, "The signal that ended the stream, such as 2 for SIGINT.",
+                       absent: Absence("no signal ended it")),
+            enrichment("drain_completed", .boolean, "Whether every event captured before the stop was written: true "
+                        + "once the Security Extension answered the stop. False when the watchdog or a second "
+                        + "signal ended macmonitor first, the reader went away, or the stream failed."),
+            enrichment("exit_status", .integer, "The status macmonitor exits with: 128 plus the signal for a "
+                        + "signal, else 0, or the failure's status from sysexits.h."),
+            enrichment("failure", .string, "Why the stream failed.", absent: Absence("it didn't fail")),
+            enrichment("macmonitor_version", .string, "macmonitor's version, such as 3.4.0 (412)."),
+            enrichment("security_extension_version", .string, "The Security Extension's version.",
+                       absent: Absence("the Security Extension never answered the stream's request")),
+            enrichment("started_at", .string, "When the stream started, in UTC to the millisecond.",
+                       absent: Absence("the stream never started")),
+            enrichment("ended_at", .string, "When the stream ended, in UTC to the millisecond."),
+            enrichment("events", .object(SchemaObject(nil, [
+                enrichment("written", .integer, "Events written to standard output."),
+                enrichment("filtered", .integer, "Events the stream's filters left out. Never counted as lost."),
+                enrichment("unreadable", .integer, "Events macmonitor couldn't read."),
+                enrichment("unchecked", .integer, "Events a --predicate couldn't be evaluated on, which aren't "
+                            + "written."),
+            ])), "What macmonitor did with the events it received."),
+            enrichment("lost", .object(SchemaObject(nil, [
+                enrichment("total", .integer, "Every event lost: the larger of the gaps in global_seq_num macmonitor "
+                            + "saw and the Security Extension's counts. Only the gaps when the drain didn't complete."),
+                enrichment("by_endpoint_security", .integer, "Messages Endpoint Security dropped.",
+                           absent: Absence("the Security Extension never answered the stop")),
+                enrichment("while_behind", .integer, "Events dropped with the stream's buffer full.",
+                           absent: Absence("the Security Extension never answered the stop")),
+                enrichment("while_paused", .integer, "Messages skipped while capture paused for macmonitor to "
+                            + "catch up.", absent: Absence("the Security Extension never answered the stop")),
+                enrichment("pauses", .integer, "How many times capture paused for macmonitor to catch up.",
+                           absent: Absence("the Security Extension never answered the stop")),
+            ])), "The events the stream lost."),
+            enrichment("field_filtered", .object(SchemaObject(nil, fieldFiltered)),
+                       "Events the stream's field filters left out, by ES_EVENT_TYPE_* name. Never lost.",
+                       absent: Absence("the Security Extension never answered the stop, or is older than 3.1.0")),
+            enrichment("network", .object(SchemaObject(nil, [
+                enrichment("sockets_lost", .integer, "Sockets the kernel couldn't tell the stream's network lane "
+                            + "of."),
+                enrichment("flows_over_budget", .integer, "Flows past the network lane's rate budget."),
+            ])), "Network flows the stream couldn't record.",
+                       absent: Absence("the stream recorded no flows, or the Security Extension never answered the "
+                                       + "stop")),
+        ])
     }
 
     /// A process snapshot's line: the one kind of line that isn't an event's record.

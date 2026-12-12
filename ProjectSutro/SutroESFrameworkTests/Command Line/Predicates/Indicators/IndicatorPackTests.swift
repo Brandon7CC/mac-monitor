@@ -119,7 +119,7 @@ final class IndicatorPackTests: XCTestCase {
     }
 
     /// A pack's payload imports as a file of indicators, its header ignored. An export is version 1, which Mac Monitor
-    /// 3.1 reads, unless it has a sequence or an indicator that names a minimum Mac Monitor.
+    /// 3.1 reads, unless it has a sequence, a threshold, or an indicator that names a minimum Mac Monitor.
     func testExchangeVersions() throws {
         let imported = try IndicatorExchange.indicators(from: try payload([entry()]))
         XCTAssertEqual(imported.map(\.id.uuidString), [Self.core])
@@ -130,6 +130,12 @@ final class IndicatorPackTests: XCTestCase {
         var unversioned = sequence
         unversioned.minEngine = nil
         XCTAssertEqual(IndicatorExchange.version(of: [unversioned]), 2)
+        let threshold = Indicator(name: "Opens", description: "", symbol: "star", color: .red,
+                                  rule: .threshold(IndicatorThreshold(predicate: "event.open != nil", matches: 10,
+                                                                      within: 60)))
+        XCTAssertEqual(IndicatorExchange.version(of: [own, threshold]), 2)
+        let thresholdFile = try JSONSerialization.jsonObject(with: IndicatorExchange.data(of: [threshold]))
+        XCTAssertEqual((thresholdFile as? [String: Any])?["version"] as? Int, 2)
         let written = try JSONSerialization.jsonObject(with: IndicatorExchange.data(of: [own])) as? [String: Any]
         XCTAssertEqual(written?["version"] as? Int, 1)
     }

@@ -68,7 +68,7 @@ final class CommandLineSuggestionTests: XCTestCase {
 
     /// Every option suggestions and completion offer parses, with a value of the kind it says it takes.
     func testEveryListedOptionParses() throws {
-        let texts = ["--for": "30s", "--count": "10", "--pid": "1", "--predicate": "event_type == 9"]
+        let texts = ["--for": "30s", "--count": "10", "--pid": "1", "--predicate": "event_type == 9", "--tree": "123"]
         /// An option and a value of its kind.
         func arguments(_ option: CommandLineOption) -> [String] {
             switch option.value {
@@ -79,8 +79,11 @@ final class CommandLineSuggestionTests: XCTestCase {
             case .text: return [option.name, texts[option.name] ?? "x"]
             }
         }
+        /// --fork-tree needs a tree to follow.
+        let needs: [String: [String]] = ["--fork-tree": ["--tree", "123"]]
         for option in CommandLineOption.stream {
-            XCTAssertNoThrow(try CommandLineParser.parse(["stream"] + arguments(option)), option.name)
+            XCTAssertNoThrow(try CommandLineParser.parse(["stream"] + arguments(option) + (needs[option.name] ?? [])),
+                             option.name)
         }
         for option in CommandLineOption.validate {
             XCTAssertNoThrow(try CommandLineParser.parse(["validate"] + arguments(option) + ["t.jsonl"]), option.name)

@@ -10,21 +10,40 @@ import Foundation
 
 // MARK: - The set a request asks for
 extension SavedIndicatorSet {
-    /// The set a request asks for. Every indicator it brings is checked first (``IndicatorFile/validateIncoming(_:)``).
+    /// The set a request asks for: its indicators and its collections. A change to collections is worked out in
+    /// `SavedIndicatorSet+Collections.swift`, a `replace` that brings collections included, and every other change
+    /// keeps the collections as they are.
     ///
     /// - Parameter request: The request.
-    /// - Returns: The next set, in order.
+    /// - Returns: The next set.
+    /// - Throws: As ``nextIndicators(for:)``, ``setting(_:in:)`` and ``removing(_:from:)`` do.
+    func nextSet(for request: IndicatorRequest) throws -> SavedIndicators {
+        var next = saved
+        switch request.operation {
+        case .setCollections: try setting(request, in: &next)
+        case .replace where !request.collections.isEmpty: try setting(request, in: &next)
+        case .removeCollection: try removing(request, from: &next)
+        default: next.indicators = try nextIndicators(for: request)
+        }
+        return next
+    }
+
+    /// The indicators a request asks for. Every indicator it brings is checked first, with the set's collections
+    /// (``IndicatorFile/validateIncoming(_:collections:)``).
+    ///
+    /// - Parameter request: The request.
+    /// - Returns: The next set's indicators, in order.
     /// - Throws: ``IndicatorFileError``, or ``IndicatorRequestProblem`` for an identity the set doesn't have.
     func nextIndicators(for request: IndicatorRequest) throws -> [Indicator] {
         let indicators = saved.indicators
         switch request.operation {
-        case .list, .checkPack, .installPack, .setPackMode:
+        case .list, .checkPack, .installPack, .setPackMode, .setCollections, .removeCollection:
             return indicators
         case .add:
-            try IndicatorFile.validateIncoming(request.indicators)
+            try IndicatorFile.validateIncoming(request.indicators, collections: saved.collections)
             return IndicatorExchange.merge(request.indicators, into: indicators).indicators
         case .replace:
-            try IndicatorFile.validateIncoming(request.indicators)
+            try IndicatorFile.validateIncoming(request.indicators, collections: saved.collections)
             return request.indicators
         case .reset:
             return defaults
@@ -70,7 +89,7 @@ extension SavedIndicatorSet {
             indicator.take(request.fields, from: edit)
             return indicator
         }
-        try IndicatorFile.validateIncoming(next.filter { incoming[$0.id] != nil })
+        try IndicatorFile.validateIncoming(next.filter { incoming[$0.id] != nil }, collections: saved.collections)
         return next
     }
 

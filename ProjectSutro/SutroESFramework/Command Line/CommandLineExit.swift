@@ -34,6 +34,8 @@ public enum CommandLineExit: Int32, Sendable {
     case unavailable = 69
     /// A bug (`EX_SOFTWARE`).
     case software = 70
+    /// A stream's `--summary` file can't be created or opened for writing (`EX_CANTCREAT`).
+    case cantCreate = 73
     /// Standard output, the saved mute set, or the indicators, can't be written (`EX_IOERR`).
     case ioError = 74
     /// Too many streams, or Endpoint Security clients: try again later (`EX_TEMPFAIL`).
@@ -210,6 +212,18 @@ public struct CommandLineFailure: Error, Equatable, CustomStringConvertible {
         The Security Extension is older than macmonitor. Open Mac Monitor to finish updating its Security Extension.
         """)
     
+    /// The Security Extension is too old to run what a command would send, a kind of rule
+    /// (``IndicatorReply/runs(_:)``) or a collection (``IndicatorReply/runsCollections``), so it isn't sent: it would
+    /// refuse it as if `macmonitor` were the old one.
+    ///
+    /// - Parameter release: The first release that runs it, such as ``Indicator/Rule/Kind/since``.
+    /// - Returns: The failure: exit 69.
+    public static func olderSecurityExtension(since release: ReleaseVersion) -> CommandLineFailure {
+        CommandLineFailure(.unavailable, """
+            The Security Extension is older than \(release.major).\(release.minor). Open Mac Monitor to update it.
+            """)
+    }
+
     /// The Security Extension didn't answer an indicator request: one older than 3.1 has no indicators, and cuts the
     /// connection off at the request.
     public static let indicatorsUnanswered = CommandLineFailure(.unavailable, """

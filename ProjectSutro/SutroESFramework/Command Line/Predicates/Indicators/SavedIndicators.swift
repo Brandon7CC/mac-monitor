@@ -29,15 +29,25 @@ import Foundation
 /// Each entry is decoded on its own, so one that doesn't decode loses only itself. It might have a color
 /// a newer build added, or be a newer build's kind of rule (a `kind` that isn't an ``Indicator/Rule/Kind``). It's
 /// kept as it was saved and written back after the rest.
+///
+/// The Mac's collections (``IndicatorCollections``) are entries too, of kind `collection`
+/// (`SavedIndicators+Collections.swift`), so the file stays version 1 and Mac Monitor 3.1 to 3.3 keep them as entries
+/// they can't read. Each is decoded on its own, and one that doesn't decode or pass its checks is kept as it was saved
+/// and written back, as an indicator's entry is.
 public struct SavedIndicators {
     /// The indicators, in order: the saved ones, then shipped indicators that are new since the last save.
     public var indicators: [Indicator]
+    /// The collections the indicators' predicates can name as `$name`.
+    public var collections = IndicatorCollections()
     /// The shipped indicators they're saved against.
     private let defaults: [Indicator]
     /// The shipped indicators someone deleted, by identity.
     private var deleted: Set<UUID> = []
     /// The entries that didn't decode, as `JSONSerialization` read them.
-    private var undecodable: [Any] = []
+    private(set) var undecodable: [Any] = []
+    /// The collections that didn't decode or pass their checks, each entry as `JSONSerialization` read it, with the
+    /// name it says when it says one.
+    var unreadableCollections: [(name: String?, entry: Any)] = []
     /// The keys of each shipped indicator's saved reference that someone chose a value for, by identity: among
     /// ``choiceKeys``. They're written back whatever the shipped value is.
     private var chosen: [UUID: Set<String>] = [:]
@@ -53,9 +63,12 @@ public struct SavedIndicators {
     /// - Parameters:
     ///   - indicators: The indicators, with no undecodable entries.
     ///   - defaults: The shipped indicators.
-    public init(_ indicators: [Indicator], defaults: [Indicator] = Indicator.defaults) {
+    ///   - collections: The collections, none unless given.
+    public init(_ indicators: [Indicator], defaults: [Indicator] = Indicator.defaults,
+                collections: IndicatorCollections = IndicatorCollections()) {
         self.indicators = indicators
         self.defaults = defaults
+        self.collections = collections
     }
 
     /// Decode saved indicators one entry at a time, and apply them to the shipped ones.
@@ -80,10 +93,24 @@ public struct SavedIndicators {
     /// - Returns: `nil` when it isn't an object with `entries`.
     public init?(object: Any?, defaults: [Indicator] = Indicator.defaults,
                  retired: Set<UUID> = Indicator.retiredDefaults) {
-        guard let saved = object as? [String: Any], let entries = saved["entries"] as? [Any] else { return nil }
+        self.init(object: object, defaults: defaults, retired: retired, readsCollections: true)
+    }
+
+    /// Decode saved indicators already read as JSON, as ``init(object:defaults:retired:)`` does, or as Mac Monitor
+    /// 3.1 to 3.3 did, which read a collection's entry as an indicator of a kind it doesn't know.
+    ///
+    /// - Parameters:
+    ///   - object: The saved JSON, as `JSONSerialization` read it.
+    ///   - defaults: The shipped indicators.
+    ///   - retired: The identities never used again, a reference to which is dropped.
+    ///   - readsCollections: Take the collections' entries out first, as this build does?
+    /// - Returns: `nil` when it isn't an object with `entries`.
+    init?(object: Any?, defaults: [Indicator], retired: Set<UUID>, readsCollections: Bool) {
+        guard let saved = object as? [String: Any], var entries = saved["entries"] as? [Any] else { return nil }
         deleted = Set((saved["deleted"] as? [String] ?? []).compactMap(UUID.init(uuidString:)))
         self.defaults = defaults
         indicators = []
+        if readsCollections { entries = takeCollections(from: entries) }
         let shipped = Dictionary(uniqueKeysWithValues: defaults.map { ($0.id, $0) })
         for entry in entries {
             if let reference = entry as? [String: Any], let id = reference["default"] {
@@ -150,17 +177,18 @@ public struct SavedIndicators {
         !unshipped.isEmpty || chosen.values.contains { !$0.isEmpty }
     }
 
-    /// The indicators, then the entries that didn't decode, as the JSON object ``init(data:defaults:)`` reads.
+    /// The indicators, the collections, then the entries that didn't decode, as the JSON object
+    /// ``init(data:defaults:retired:)`` reads.
     ///
     /// - Returns: The data to save, or `nil` if it can't be encoded.
     public func encoded() -> Data? {
         encodedObject().flatMap { try? JSONSerialization.data(withJSONObject: $0) }
     }
 
-    /// The indicators, then the entries that didn't decode, as the JSON object ``init(object:defaults:)`` reads, for a
-    /// file that holds it, such as ``IndicatorFile``.
+    /// The indicators, the collections, then the entries that didn't decode, as the JSON object
+    /// ``init(object:defaults:retired:)`` reads, for a file that holds it, such as ``IndicatorFile``.
     ///
-    /// - Returns: The object, or `nil` if an indicator can't be encoded.
+    /// - Returns: The object, or `nil` if an indicator or a collection can't be encoded.
     public func encodedObject() -> [String: Any]? {
         let shipped = Dictionary(uniqueKeysWithValues: defaults.map { ($0.id, $0) })
         var entries: [Any] = []
@@ -195,7 +223,9 @@ public struct SavedIndicators {
         let deleted = deleted.union(defaults.map(\.id)).subtracting(present)
         /// A kept reference whose identity an indicator here has now would name it twice.
         let references = unshipped.filter { !present.contains($0.id) }.map(\.entry)
-        return ["entries": entries + references + undecodable, "deleted": deleted.map(\.uuidString).sorted()]
+        guard let collected = collectionEntries() else { return nil }
+        return ["entries": entries + references + collected + undecodable,
+                "deleted": deleted.map(\.uuidString).sorted()]
     }
 }
 

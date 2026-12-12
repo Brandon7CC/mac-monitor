@@ -6,6 +6,7 @@
 //
 
 #import "PredicateBridge.h"
+#import <AppKit/AppKit.h>
 
 NSErrorDomain const PredicateBridgeErrorDomain = @"com.swiftlydetecting.agent.predicate";
 
@@ -69,6 +70,16 @@ static NSError *PredicateBridgeError(NSException *exception) {
     } @catch (NSException *exception) {
         if (error) *error = PredicateBridgeError(exception);
         return nil;
+    }
+}
+
++ (BOOL)showPredicate:(NSPredicate *)predicate inEditor:(NSPredicateEditor *)editor error:(NSError **)error {
+    @try {
+        editor.objectValue = predicate;
+        return YES;
+    } @catch (NSException *exception) {
+        if (error) *error = PredicateBridgeError(exception);
+        return NO;
     }
 }
 

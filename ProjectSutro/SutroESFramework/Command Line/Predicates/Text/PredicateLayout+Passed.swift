@@ -22,17 +22,20 @@ public extension PredicateLayout {
     /// something out is never passed: one that starts with `NOT`, one in a group under `NOT`, and a `!=` a value
     /// outside `ANY`. `ANY ... !=` lists the string it found, so it's checked on that. An array's `.@count` is
     /// checked on the size the hit lists at that key path. A value the hit cut short
-    /// (``IndicatorMatchedField/Value/isCut``) can't always be checked, so a line that reads one is passed.
+    /// (``IndicatorMatchedField/Value/isCut``) can't always be checked, so a line that reads one is passed. A line
+    /// that uses a collection is evaluated with its use expanded (``IndicatorCollections/expanded(_:)``), as the rule
+    /// ran, and one that uses a collection the Mac doesn't have isn't passed.
     ///
     /// - Parameters:
     ///   - matched: What the hit lists.
     ///   - eventType: The event's type, such as `ES_EVENT_TYPE_NOTIFY_EXEC`, or `nil` when it isn't known.
     ///   - isWholeRule: Is the layout the whole rule the event matched? A sequence's step isn't, as another event
     ///     may have passed it, so each of its lines is evaluated on what the hit lists.
+    ///   - collections: The Mac's collections, which the layout's `$name`s are.
     /// - Returns: The passed lines' places in ``lines``.
-    func passedLines(by matched: [IndicatorMatchedField], eventType: String? = nil,
-                     isWholeRule: Bool = true) -> IndexSet {
-        let facts = PassedFacts(matched, eventType: eventType)
+    func passedLines(by matched: [IndicatorMatchedField], eventType: String? = nil, isWholeRule: Bool = true,
+                     collections: IndicatorCollections) -> IndexSet {
+        let facts = PassedFacts(matched, eventType: eventType, collections: collections)
         let conditions = lines.map { LineCondition($0.text) }
         let groups = LineGroups(conditions)
         var passed = IndexSet()
@@ -242,11 +245,15 @@ private struct PassedFacts {
     private let arrays = NSMutableDictionary()
     /// Each array's size the hit lists, by its key path and `.@count`.
     private var counts: [String: Any] = [:]
+    /// The Mac's collections, which a condition's uses are expanded with.
+    private let collections: IndicatorCollections
 
     /// - Parameters:
     ///   - matched: What the hit lists.
     ///   - eventType: The event's type, or `nil`.
-    init(_ matched: [IndicatorMatchedField], eventType: String?) {
+    ///   - collections: The Mac's collections.
+    init(_ matched: [IndicatorMatchedField], eventType: String?, collections: IndicatorCollections) {
+        self.collections = collections
         for field in matched { values[field.field, default: []].append(field.value) }
         if let eventType {
             let payload = "event." + EventNames.shortName(eventType)
@@ -273,12 +280,14 @@ private struct PassedFacts {
     }
 
     /// - Parameter condition: A line's condition.
-    /// - Returns: Did the event pass it? Only one that reads a listed key path or the event's type can be.
+    /// - Returns: Did the event pass it? Only one that reads a listed key path or the event's type can be. One that
+    ///   uses a collection is evaluated with its use expanded.
     func pass(_ condition: LineCondition) -> Bool {
         guard let text = condition.text, !condition.rulesOut else { return false }
         let listed = condition.keyPaths.filter { values[$0] != nil }
         guard !listed.isEmpty || condition.keyPaths.contains(where: typePaths.contains),
-              let predicate = try? PredicateBridge.predicate(withFormat: PredicateText.comparingBooleans(text))
+              let expanded = try? collections.expanded(text),
+              let predicate = try? PredicateBridge.predicate(withFormat: PredicateText.comparingBooleans(expanded))
         else { return false }
         let object = ListedRecord(condition.isAny ? arrays : record, counts: counts)
         if (try? PredicateBridge.evaluate(predicate, with: object, variables: nil)) == true { return true }

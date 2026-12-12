@@ -90,7 +90,7 @@ final class IndicatorExchangeTests: XCTestCase {
         XCTAssertEqual(message("not json"), "The file isn't JSON.")
         XCTAssertEqual(message(#"{"format": "other", "version": 1, "indicators": []}"#),
                        "The file isn't Mac Monitor indicators.")
-        XCTAssertEqual(message(#"{"format": "com.swiftlydetecting.indicators", "version": 3, "indicators": []}"#),
+        XCTAssertEqual(message(#"{"format": "com.swiftlydetecting.indicators", "version": 4, "indicators": []}"#),
                        "The file is from a newer Mac Monitor. Update to import it.")
         XCTAssertEqual(message(#"{"format": "com.swiftlydetecting.indicators", "version": 1, "indicators": []}"#),
                        "The file has no indicators.")

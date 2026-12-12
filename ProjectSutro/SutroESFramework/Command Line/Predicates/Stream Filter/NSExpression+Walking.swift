@@ -29,6 +29,11 @@ extension NSExpression {
         test(self) || subexpressions.contains { $0.contains(where: test) }
     }
 
+    /// Is it `SUBQUERY(...).@count`, a function of a `SUBQUERY`?
+    var operandIsSubquery: Bool {
+        expressionType == .function && operand.expressionType == .subquery
+    }
+
     /// - Parameter variable: A `SUBQUERY`'s variable's name.
     /// - Returns: `path` for `$variable.path`, else `nil`.
     func keyPath(of variable: String) -> String? {

@@ -59,7 +59,17 @@ final class IndicatorFieldTests: XCTestCase {
         let identity: Set = ["es_event_type", "event.exec.target.team_id", "event.exec.target.is_platform_binary",
                              "process.team_id"]
         XCTAssertTrue(identity.isSubset(of: IndicatorField.recordCases.map(\.path)))
-        XCTAssertEqual(IndicatorField.recordCases.count, 37)
+        XCTAssertEqual(IndicatorField.recordCases.count, 41)
+    }
+
+    /// The pid and pid version of the process's and an exec target's audit tokens, which sequences and thresholds are
+    /// keyed and joined by for each match, are direct fields, so reading one walks no record.
+    func testAuditTokenKeysAreDirect() {
+        for path in ["process.audit_token.pid", "process.audit_token.pidversion", "event.exec.target.audit_token.pid",
+                     "event.exec.target.audit_token.pidversion"] {
+            XCTAssertEqual(IndicatorField(path: path)?.isDirect, true, path)
+            XCTAssertEqual(IndicatorField(path: path)?.kind, .number, path)
+        }
     }
 }
 

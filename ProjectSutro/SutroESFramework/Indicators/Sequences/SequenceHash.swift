@@ -49,7 +49,8 @@ struct SequenceHasher {
     /// - Returns: `false` for a missing value, which ties nothing, and nothing was added.
     mutating func combine(_ value: IndicatorValue) -> Bool {
         switch value {
-        case .null:
+        case .null, .elements:
+            /// A collection's objects' keys aren't a join's: a key path inside an array of objects isn't one.
             return false
         case .string(let string):
             add(UInt8(1))

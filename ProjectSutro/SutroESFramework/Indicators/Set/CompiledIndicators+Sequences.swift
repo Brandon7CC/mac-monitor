@@ -9,12 +9,14 @@ import Foundation
 
 
 // MARK: - Sequences a set runs
-/// A sequence a set runs: its steps are the set's rules, and the set's own open chains for it are in its table.
+/// A sequence a set runs: its steps are the set's rules, and the set's own open chains for it are in its table. A
+/// threshold runs as one too, its predicate a one-step sequence's step, and its counts in its table.
 struct CompiledSequence {
     /// Its indicator's identity.
     let id: UUID
-    /// The sequence, which a set made from this one compares to keep its table.
-    let sequence: IndicatorSequence
+    /// Its rule, a sequence or a threshold, with its uses of collections expanded, which a set made from this one
+    /// compares to keep its table: a change to a collection it uses starts it afresh.
+    let rule: Indicator.Rule
     /// The set's own open chains for it (``CompiledIndicators/chains``).
     let table: SequenceTable
     /// Its hit, which the event that completes a chain gets.

@@ -219,14 +219,20 @@
 		28FFA9B6290F0D0000977D3F /* AgentSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FFA9B5290F0D0000977D3F /* AgentSettingsView.swift */; };
 		37C57AD3860D8FD159D6A6D5 /* PeerSignature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FE251EA98108555E2281F03 /* PeerSignature.swift */; };
 		3B09005499A6B2009E0C7197 /* PredicateCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62BA102FB28AAA1A05A4B05 /* PredicateCompletion.swift */; };
+		6C0CA100000000000000000A /* CompletionBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000009 /* CompletionBadge.swift */; };
 		4D4D00000000000000000002 /* MuteSet+Revisions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000001 /* MuteSet+Revisions.swift */; };
 		4D4D00000000000000000004 /* MuteSetUpgrade.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000003 /* MuteSetUpgrade.swift */; };
 		4D4D00000000000000000006 /* MuteSetUpdatePrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000005 /* MuteSetUpdatePrompt.swift */; };
 		4D4D00000000000000000008 /* SavedMuteSet+Upgrades.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000007 /* SavedMuteSet+Upgrades.swift */; };
 		4D4D0000000000000000000A /* SavedIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000009 /* SavedIndicators.swift */; };
+		6C0C5A000000000000000002 /* SavedIndicators+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */; };
 		4D4D0000000000000000000C /* IndicatorMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000B /* IndicatorMatcher.swift */; };
 		4D4D0000000000000000000E /* IndicatorRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000D /* IndicatorRow.swift */; };
-		4D4D00000000000000000010 /* IndicatorEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000F /* IndicatorEditorSheet.swift */; };
+		4D4D00000000000000000010 /* IndicatorEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000000F /* IndicatorEditor.swift */; };
+		A6457519ABF0F92C402B4AE9 /* RulePredicateField.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3FD6E28E23590EAFE0D7756 /* RulePredicateField.swift */; };
+		80E6AB2BA160B0C6F53E0B10 /* IndicatorDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93BDBB1EDA1D4CC4D3227ABF /* IndicatorDetails.swift */; };
+		FA47923B7CDB3B2AF5BE0282 /* IndicatorHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5003EFD20DFAB358D062C007 /* IndicatorHeader.swift */; };
+		192443842413A35784D85661 /* IndicatorEditorWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE46549D1C3C7D68D7466F1 /* IndicatorEditorWindow.swift */; };
 		4D4D00000000000000000013 /* RootFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000012 /* RootFileStore.swift */; };
 		4D4D00000000000000000015 /* FollowerRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000014 /* FollowerRegistry.swift */; };
 		4D4D00000000000000000017 /* SavedSetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000016 /* SavedSetState.swift */; };
@@ -246,6 +252,9 @@
 		4D4D0000000000000000002C /* StringMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000002B /* StringMatching.swift */; };
 		4D4D0000000000000000002E /* StringMatching+Foundation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000002D /* StringMatching+Foundation.swift */; };
 		4D4D00000000000000000030 /* CompiledIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000002F /* CompiledIndicators.swift */; };
+		6C0CF2000000000000000002 /* CompiledIndicators+Candidates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF2000000000000000001 /* CompiledIndicators+Candidates.swift */; };
+		6C0CF2000000000000000004 /* CompiledIndicators+Faults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF2000000000000000003 /* CompiledIndicators+Faults.swift */; };
+		6C0CF1000000000000000004 /* CompiledIndicators+Limits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF1000000000000000003 /* CompiledIndicators+Limits.swift */; };
 		4D4D00000000000000000032 /* FrozenPrograms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000031 /* FrozenPrograms.swift */; };
 		4D4D00000000000000000034 /* IndicatorProgram+Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000033 /* IndicatorProgram+Layout.swift */; };
 		4D4D00000000000000000036 /* Indicators+Building.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000035 /* Indicators+Building.swift */; };
@@ -265,6 +274,7 @@
 		3D4F00000000000000000016 /* SavedIndicatorSet+Verifying.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */; };
 		3D4F00000000000000000014 /* SavedIndicatorSet+Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */; };
 		3D4F0000000000000000000A /* SavedIndicatorSet+Changes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */; };
+		6C0C5A000000000000000004 /* SavedIndicatorSet+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */; };
 		3D4F00000000000000000006 /* SavedIndicatorSet+Packs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000005 /* SavedIndicatorSet+Packs.swift */; };
 		4D4D00000000000000000051 /* IndicatorInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000050 /* IndicatorInvocation.swift */; };
 		4D4D00000000000000000053 /* IndicatorCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000052 /* IndicatorCommand.swift */; };
@@ -274,11 +284,17 @@
 		4D4D0000000000000000005B /* StreamCommand+Indicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005A /* StreamCommand+Indicators.swift */; };
 		4D4D0000000000000000005D /* FileInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005C /* FileInput.swift */; };
 		4D4D00000000000000000060 /* IndicatorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005F /* IndicatorEngine.swift */; };
+		6C0CA1000000000000000002 /* IndicatorEngine+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */; };
 		3D4F00000000000000000018 /* IndicatorPackOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000017 /* IndicatorPackOffer.swift */; };
 		4D4D00000000000000000062 /* EventIndicatorMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000061 /* EventIndicatorMatcher.swift */; };
 		4D4D00000000000000000064 /* IndicatorViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000063 /* IndicatorViews.swift */; };
 		4D4D00000000000000000066 /* IndicatorImportOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000065 /* IndicatorImportOffer.swift */; };
 		3D4F0000000000000000005B /* IndicatorAbout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F0000000000000000005A /* IndicatorAbout.swift */; };
+		827F76FD4130C253D35A21E7 /* Indicator+SaveBlocker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DEF720A51325FB32167F6C4 /* Indicator+SaveBlocker.swift */; };
+		F33EDF4E10C105CFBDF51FFC /* Indicator+TemplateBlanks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F43EDCB79B8A72D8B58B5A5 /* Indicator+TemplateBlanks.swift */; };
+		BADD01D0182447D7E3DBA649 /* Indicator+Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7333CB7497F896E06C7ACFF4 /* Indicator+Look.swift */; };
+		51B458C00F34E1E26B5FB33D /* IndicatorOverlap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8361194B1C663955355D0867 /* IndicatorOverlap.swift */; };
+		3ADAFC2083F36607B616355B /* Indicator+EditorDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F219F206E866D089511A1B6 /* Indicator+EditorDefaults.swift */; };
 		4D4D00000000000000000069 /* IndicatorMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000068 /* IndicatorMarks.swift */; };
 		4D4D0000000000000000006B /* IndicatorImportBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000006A /* IndicatorImportBanner.swift */; };
 		3D4F0000000000000000001E /* IndicatorPackBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F0000000000000000001D /* IndicatorPackBanner.swift */; };
@@ -303,6 +319,7 @@
 		4D4D000000000000000000B5 /* IndicatorEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000B4 /* IndicatorEdit.swift */; };
 		4D4D000000000000000000B7 /* IndicatorCommand+Edit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000B6 /* IndicatorCommand+Edit.swift */; };
 		3D4F00000000000000000008 /* IndicatorCommand+Pack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000007 /* IndicatorCommand+Pack.swift */; };
+		6C0CC1000000000000000002 /* IndicatorCommand+Import.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CC1000000000000000001 /* IndicatorCommand+Import.swift */; };
 		4D4D000000000000000000B9 /* IndicatorEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000B8 /* IndicatorEditing.swift */; };
 		4D4D000000000000000000BB /* StopWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000BA /* StopWatchdog.swift */; };
 		4D4D000000000000000000BD /* SensorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D000000000000000000BC /* SensorService.swift */; };
@@ -362,6 +379,7 @@
 		7E5A1C000000000000000023 /* LaunchedByParentUpgrader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C000000000000000022 /* LaunchedByParentUpgrader.swift */; };
 		7E5A1C000000000000000027 /* ESMessage+LaunchedByParent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C000000000000000026 /* ESMessage+LaunchedByParent.swift */; };
 		7E5A1C000000000000000030 /* LaunchServicesReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C00000000000000002F /* LaunchServicesReader.swift */; };
+		7E3A00000000000000000061 /* LaunchServicesLaunchNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000060 /* LaunchServicesLaunchNotices.swift */; };
 		7E5A1C0000000000000F0002 /* EventHold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C0000000000000F0001 /* EventHold.swift */; };
 		99EDE1D8E0A9DC47BDE1F897 /* EventHold+Held.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64601B9104F09A73E158B814 /* EventHold+Held.swift */; };
 		3D4F00000000000000000034 /* ProcessLineage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000033 /* ProcessLineage.swift */; };
@@ -383,6 +401,7 @@
 		7E5A1C30000000000000000E /* ProcessLineageSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C30000000000000000D /* ProcessLineageSidebar.swift */; };
 		7E5A1C7F0000000000000002 /* LaunchedByParentColumns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C7F0000000000000001 /* LaunchedByParentColumns.swift */; };
 		7E5A1C900000000000000002 /* ProcessTreeCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C900000000000000001 /* ProcessTreeCommands.swift */; };
+		0C8FE436226363A5C1C185F5 /* IndicatorCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D231E6406A7FEAB2B59918B /* IndicatorCommands.swift */; };
 		7E5A1C900000000000000004 /* ProcessTreePrefsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C900000000000000003 /* ProcessTreePrefsView.swift */; };
 		7E5A1C900000000000000006 /* ProcessLineageMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C900000000000000005 /* ProcessLineageMode.swift */; };
 		A6E000000000000000000002 /* EventType+Processes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E000000000000000000001 /* EventType+Processes.swift */; };
@@ -494,11 +513,15 @@
 		CB1C0000000000000000001F /* StreamSlots.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C0000000000000000001E /* StreamSlots.swift */; };
 		CB1C00000000000000000021 /* StreamService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000020 /* StreamService.swift */; };
 		CB1C00000000000000000023 /* StreamSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000022 /* StreamSession.swift */; };
+		7E3A00000000000000000041 /* StreamSession+Answers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000040 /* StreamSession+Answers.swift */; };
+		7E3A00000000000000000043 /* StreamSession+Tree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000042 /* StreamSession+Tree.swift */; };
 		CB1C00000000000000000025 /* SensorListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000024 /* SensorListener.swift */; };
 		CB1C00000000000000000030 /* CommandLineEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C0000000000000000002F /* CommandLineEvents.swift */; };
 		CB1C00000000000000000032 /* EventHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000031 /* EventHeader.swift */; };
 		CB1C00000000000000000034 /* PipelineScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000033 /* PipelineScope.swift */; };
 		CB1C00000000000000000036 /* StreamDropMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000035 /* StreamDropMeter.swift */; };
+		76D9B42A10885F5B59F61D55 /* StreamSummaryFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C74F730E8097955FCF2E4BC /* StreamSummaryFile.swift */; };
+		C4A2B7D79F907D42FDF89D3D /* StreamEndSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA67EE3F760D14ECAB9D0F6F /* StreamEndSummary.swift */; };
 		3D4F0000000000000000004B /* StreamSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F0000000000000000004A /* StreamSnapshots.swift */; };
 		CB1C00000000000000000038 /* TerminalSafeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000037 /* TerminalSafeText.swift */; };
 		CB1C0000000000000000003A /* TextEventFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1C00000000000000000039 /* TextEventFormatter.swift */; };
@@ -602,6 +625,7 @@
 		F17E00000000000000000008 /* CommandLineOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000007 /* CommandLineOptions.swift */; };
 		F17E0000000000000000000A /* CommandLineCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000009 /* CommandLineCompletion.swift */; };
 		F17E0000000000000000000C /* StreamFilter+Predicates.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000000B /* StreamFilter+Predicates.swift */; };
+		6C0CF1000000000000000002 /* StreamFilter+CollectionUse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CF1000000000000000001 /* StreamFilter+CollectionUse.swift */; };
 		F17E0000000000000000000E /* SetupRequirements.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000000D /* SetupRequirements.swift */; };
 		F17E00000000000000000010 /* RequirementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000000F /* RequirementsView.swift */; };
 		F17E00000000000000000012 /* SecurityExtensionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000011 /* SecurityExtensionSettingsView.swift */; };
@@ -618,19 +642,60 @@
 		F17E00000000000000000026 /* GroupSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000025 /* GroupSummary.swift */; };
 		F17E00000000000000000028 /* PredicateEditorPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000027 /* PredicateEditorPane.swift */; };
 		F17E0000000000000000002A /* StreamFilter+Relations.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000029 /* StreamFilter+Relations.swift */; };
+		B1B100000000000000000002 /* PredicateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000001 /* PredicateBuilder.swift */; };
+		D0C575E2BD5329AF067BC01B /* PredicateBuilderEditor+Dropping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */; };
+		503702C38313168133524A00 /* PredicateBuilderEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */; };
+		E8020584E7122046237E2494 /* PredicateRowHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */; };
+		D3595F3070EF79F1E3911AFC /* PredicateBuilder+Moving.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */; };
+		B1B100000000000000000004 /* PredicateBuilder+Templates.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000003 /* PredicateBuilder+Templates.swift */; };
+		B1B100000000000000000006 /* PredicateBuilderRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000005 /* PredicateBuilderRow.swift */; };
+		B1B100000000000000000008 /* PredicateBuilderRow+Operators.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000007 /* PredicateBuilderRow+Operators.swift */; };
+		B1B10000000000000000000A /* PredicateBuilderRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000009 /* PredicateBuilderRowView.swift */; };
+		B1B10000000000000000000C /* PredicateBuilderRowView+Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000B /* PredicateBuilderRowView+Layout.swift */; };
+		B1B10000000000000000000E /* KeyPathChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000D /* KeyPathChoices.swift */; };
+		7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */; };
+		2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */; };
+		80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3932045B5EB31FD43EA9414A /* KeyPathInput.swift */; };
+		075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */; };
+		B1B100000000000000000010 /* PredicateEditorMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000F /* PredicateEditorMode.swift */; };
+		B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000011 /* PredicateBuilderView.swift */; };
 		F17E0000000000000000002C /* PredicateText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002B /* PredicateText.swift */; };
+		6C0CA1000000000000000006 /* PredicateText+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000005 /* PredicateText+Collections.swift */; };
+		6EC3AA629CABB71FA286D905 /* PredicateText+Shapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD73C89D04C5CD422525EFEF /* PredicateText+Shapes.swift */; };
 		F17E0000000000000000002E /* RecordKeyPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002D /* RecordKeyPaths.swift */; };
 		F17E00000000000000000030 /* StreamFilter+Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002F /* StreamFilter+Store.swift */; };
 		F17E00000000000000000032 /* Indicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000031 /* Indicator.swift */; };
 		F17E00000000000000000034 /* IndicatorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000033 /* IndicatorStore.swift */; };
+		6C0CA1000000000000000008 /* IndicatorStore+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000007 /* IndicatorStore+Collections.swift */; };
 		F17E00000000000000000036 /* IndicatorsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000035 /* IndicatorsSettingsView.swift */; };
+		6816176FC679FC8D23DDC59E /* IndicatorsSettingsView+Chooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0294A9280A7F904491041B6F /* IndicatorsSettingsView+Chooser.swift */; };
+		93ED174210547445EA31ABE7 /* IndicatorTemplateGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7714A5F970531E4753F04B33 /* IndicatorTemplateGrid.swift */; };
+		139E939FC466D53F8072D449 /* IndicatorChooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37C4A8D9C375AF96F1B7085 /* IndicatorChooser.swift */; };
 		F17E00000000000000000038 /* NSExpression+Walking.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000037 /* NSExpression+Walking.swift */; };
+		FE54248DB4BF6693BA41DF8E /* NSComparisonPredicate+Lists.swift in Sources */ = {isa = PBXBuildFile; fileRef = 866D84F1170F19D7B2E3711B /* NSComparisonPredicate+Lists.swift */; };
 		F17E0000000000000000003A /* Indicators+Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000039 /* Indicators+Defaults.swift */; };
+		3BB66D7F68BE6BA85472E3E6 /* IndicatorTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF3F4A8F075B1099DB78FAA /* IndicatorTemplate.swift */; };
 		F17E0000000000000000003C /* SymbolPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003B /* SymbolPicker.swift */; };
 		F17E0000000000000000003E /* RepresentativeEventPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003D /* RepresentativeEventPicker.swift */; };
+		B74901D6D63FFC32D793B600 /* EventFactSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0837B6C16126F65B51E5215C /* EventFactSheet.swift */; };
+		2EA7F6708433F1D0760100F3 /* SequenceFactSteps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CA580607B4A79FE20414259 /* SequenceFactSteps.swift */; };
+		AFC7FA56093D21E7E849B4E1 /* EventFactRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A4EA25C429ECAEBEC3AB31A /* EventFactRows.swift */; };
+		93BDDCEEB890BF0225C4690A /* EventFactPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D4E8CB568B21262112EBEF /* EventFactPicker.swift */; };
+		ED1700000000000000000002 /* IndicatorPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000001 /* IndicatorPreview.swift */; };
+		ED1700000000000000000004 /* IndicatorRuleSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000003 /* IndicatorRuleSection.swift */; };
+		ED1700000000000000000006 /* PredicateField.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000005 /* PredicateField.swift */; };
+		ED1700000000000000000008 /* RuleFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000007 /* RuleFields.swift */; };
+		ED170000000000000000000A /* SequenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1700000000000000000009 /* SequenceEditor.swift */; };
+		99CD6313E1D1632681A5577C /* StepLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7571ABF8E06701D4ADB4CA6B /* StepLinks.swift */; };
+		E385BD4091FBD5706DAA7E1D /* SequenceStepRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCC864C6CD3CF25449309298 /* SequenceStepRow.swift */; };
+		F046513ACE209AB77A84FF31 /* KeyPathTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F06A544B1D18B2C09B02CDA /* KeyPathTextField.swift */; };
+		4693E233494B0D44DCA33B6B /* SegmentedSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 546A9A13D0401147D2D9A363 /* SegmentedSwitch.swift */; };
+		ED170000000000000000000C /* SequenceStepSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED170000000000000000000B /* SequenceStepSection.swift */; };
+		ED170000000000000000000E /* ThresholdFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED170000000000000000000D /* ThresholdFields.swift */; };
 		F17E00000000000000000040 /* CompletionPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003F /* CompletionPlacement.swift */; };
 		F17E00000000000000000046 /* RecordIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000045 /* RecordIndicators.swift */; };
 		F17E00000000000000000048 /* IndicatorExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000047 /* IndicatorExchange.swift */; };
+		6C0CA1000000000000000004 /* IndicatorExchange+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000003 /* IndicatorExchange+Collections.swift */; };
 		F17E0000000000000000004A /* IndicatorsFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000049 /* IndicatorsFile.swift */; };
 		F17E7E000000000000000002 /* FileType.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E7E000000000000000001 /* FileType.swift */; };
 		F17E7E000000000000000004 /* MachOHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E7E000000000000000003 /* MachOHeader.swift */; };
@@ -650,7 +715,28 @@
 		3D2D00000000000000000015 /* ReleaseVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000014 /* ReleaseVersion.swift */; };
 		3D2D00000000000000000017 /* IndicatorSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000016 /* IndicatorSequence.swift */; };
 		3D2D00000000000000000019 /* IndicatorSequence+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */; };
-		3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001A /* SequenceStepsView.swift */; };
+		6C0C7E000000000000000002 /* IndicatorSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C7E000000000000000001 /* IndicatorSet.swift */; };
+		7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000001 /* IndicatorThreshold.swift */; };
+		D4AF00000000000000000002 /* IndicatorRuleDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000001 /* IndicatorRuleDraft.swift */; };
+		5B48D0442E31478AD17C6DFE /* IndicatorFactSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD3094FACDB29F647D89DF8C /* IndicatorFactSequence.swift */; };
+		1BC2DBF9AF9F6109C4AD1A57 /* IndicatorFactSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7A9274171B719AD67B639BB /* IndicatorFactSet.swift */; };
+		03A4FF6E71119F7B81784FF8 /* IndicatorFact+Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BF51AB3E8A47945E38569F /* IndicatorFact+Catalog.swift */; };
+		C99E1C7FE8763D1F5686B202 /* IndicatorFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B5B091B1D19211E7953741 /* IndicatorFact.swift */; };
+		FF5CDA9FFC6AA12828C3DC55 /* IndicatorFactCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3225F18211572CC2B218FE2 /* IndicatorFactCollections.swift */; };
+		D4AF00000000000000000004 /* IndicatorRuleDraft+Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */; };
+		78D6BD8C6ACBCA02B46448E4 /* IndicatorRuleDraft+Problems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F88E025416472AB313F4C48 /* IndicatorRuleDraft+Problems.swift */; };
+		18AA6065E64E80FB4880ACBC /* IndicatorRuleDraft+Summary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30BB7E803D739109E3514911 /* IndicatorRuleDraft+Summary.swift */; };
+		38D07367F02F178093AC8A57 /* IndicatorRuleDraft+Scope.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA40FB92B034FAB7110E5515 /* IndicatorRuleDraft+Scope.swift */; };
+		D4B100000000000000000002 /* IndicatorRuleDraft+Windows.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */; };
+		D4AF00000000000000000006 /* IndicatorWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AF00000000000000000005 /* IndicatorWindow.swift */; };
+		7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */; };
+		7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E00000000000000000005 /* Indicator+Coding.swift */; };
+		6C0C00000000000000000002 /* IndicatorCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000001 /* IndicatorCollection.swift */; };
+		6C0C00000000000000000004 /* IndicatorCollection+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000003 /* IndicatorCollection+Validation.swift */; };
+		6C0C00000000000000000006 /* IndicatorCollection+Expansion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000005 /* IndicatorCollection+Expansion.swift */; };
+		6C0C00000000000000000008 /* IndicatorCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000007 /* IndicatorCollections.swift */; };
+		6C0C0000000000000000000A /* IndicatorCollections+Expansion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */; };
+		6C0C0000000000000000000C /* Indicator+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C0000000000000000000B /* Indicator+Collections.swift */; };
 		3D2D0000000000000000001D /* IndicatorPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001C /* IndicatorPack.swift */; };
 		3D2D0000000000000000001F /* IndicatorTestPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000001E /* IndicatorTestPlan.swift */; };
 		3D2D00000000000000000021 /* IndicatorReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000020 /* IndicatorReplay.swift */; };
@@ -684,6 +770,7 @@
 		3D2D00000000000000000037 /* SequenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000036 /* SequenceStore.swift */; };
 		3D2D00000000000000000039 /* SessionChains.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D00000000000000000038 /* SessionChains.swift */; };
 		3D2D0000000000000000003B /* SequenceChains+Chain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2D0000000000000000003A /* SequenceChains+Chain.swift */; };
+		5E7A0000000000000000A002 /* SequenceChains+Threshold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A0000000000000000A001 /* SequenceChains+Threshold.swift */; };
 		2A8AA12296EB90E9BA3DB867 /* YaraABI.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A5882997FF58751B8D0780 /* YaraABI.swift */; };
 		41AE076A67C32369E7EEB9E5 /* YaraLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD6BD37A2BDE05B73427A061 /* YaraLibrary.swift */; };
 		0ED20E22FD2380A5CFF95A1B /* YaraStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDDC81849AE735DFE6F58DAC /* YaraStream.swift */; };
@@ -719,6 +806,9 @@
 		08C9C789456DA24BDB90A94D /* EditorStatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E892EE7D933621FD286CC74 /* EditorStatusBar.swift */; };
 		D1B32B25E429320CAFFE8DB1 /* KeyPathBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BA16AFC745E86659295410 /* KeyPathBar.swift */; };
 		168FA48B03E34BE2C47E1033 /* ActionMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */; };
+		253C89B51A5785F4926B7C67 /* WindowCloseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */; };
+		631C270B95EF0E1645CE212D /* BottomBarStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71D0EC62193ED0BB278B7B3 /* BottomBarStack.swift */; };
+		C0F7088391555CA795F2B78B /* DestructiveLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DA2001216BEDDE312D1D77 /* DestructiveLabel.swift */; };
 		3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */; };
 		5275DB3AD590043C1A5EBD13 /* SymbolStandIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */; };
 		0E1DFF429F3B8ECBBF775B18 /* EnvironmentVariable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */; };
@@ -761,7 +851,14 @@
 		83E76724D6D4807B775B8AE7 /* CaptureSession+Flows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894A3819FF8B69AB6B2DBF6D /* CaptureSession+Flows.swift */; };
 		CED0D83C10D5DEDF3A4F32A4 /* CaptureSession+Scanning.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91BA7766859D36DF320EF2C /* CaptureSession+Scanning.swift */; };
 		1C0DE0000000000000000014 /* CaptureLane+State.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0DE0000000000000000013 /* CaptureLane+State.swift */; };
+		7E3A00000000000000000020 /* ProcessTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000010 /* ProcessTree.swift */; };
+		7E3A00000000000000000021 /* ProcessTree+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000011 /* ProcessTree+System.swift */; };
+		7E3A00000000000000000022 /* ProcessTree+Tracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000012 /* ProcessTree+Tracker.swift */; };
+		7E3A00000000000000000031 /* CaptureSession+Tree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000030 /* CaptureSession+Tree.swift */; };
 		D670C69BDBBF003781CE5A38 /* StreamCommand+Flows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */; };
+		7E3A00000000000000000051 /* StreamCommand+Tree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000050 /* StreamCommand+Tree.swift */; };
+		7E3A00000000000000000073 /* StreamCommand+Wording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000072 /* StreamCommand+Wording.swift */; };
+		7E3A00000000000000000071 /* StreamOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000070 /* StreamOutput.swift */; };
 		0576AE1B56EF4ED1F37D45FA /* FlowLaneStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C22DEC0F05B928FF0388FCA /* FlowLaneStatistics.swift */; };
 		5C97E0C02043EEA0227EBD62 /* CommandLineParser+Stream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972F1EAD32F9F70301EE0F61 /* CommandLineParser+Stream.swift */; };
 		C4EF65E1E6802A9FA7E50CE8 /* EventFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF3A86634DC8DD8F7849B08 /* EventFact.swift */; };
@@ -774,6 +871,14 @@
 		59094FEAC438BCFEEFCBDCC9 /* XProtectRuleStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52493317BEEFEE5AA9EFC50 /* XProtectRuleStatus.swift */; };
 		788F99D11E27780CE2BAF1C9 /* XProtectRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8FC8688F5EB93E399C4179 /* XProtectRulesSettingsView.swift */; };
 		24335986185A20D17D721A1D /* XProtectRuleInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */; };
+		C1D000000000000000000003 /* IndicatorsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000002 /* IndicatorsPage.swift */; };
+		C1D000000000000000000005 /* IndicatorCollectionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000004 /* IndicatorCollectionRow.swift */; };
+		C1D000000000000000000007 /* IndicatorCollection+Titles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000006 /* IndicatorCollection+Titles.swift */; };
+		C1D000000000000000000009 /* IndicatorCollectionDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000008 /* IndicatorCollectionDraft.swift */; };
+		C1D00000000000000000000B /* IndicatorCollectionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D00000000000000000000A /* IndicatorCollectionCheck.swift */; };
+		C1D100000000000000000003 /* IndicatorCollectionsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000002 /* IndicatorCollectionsPage.swift */; };
+		C1D100000000000000000005 /* IndicatorCollectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000004 /* IndicatorCollectionSheet.swift */; };
+		C1D100000000000000000007 /* CollectionEntriesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000006 /* CollectionEntriesSection.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1117,9 +1222,14 @@
 		4D4D00000000000000000005 /* MuteSetUpdatePrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuteSetUpdatePrompt.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000007 /* SavedMuteSet+Upgrades.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedMuteSet+Upgrades.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000009 /* SavedIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedIndicators.swift; sourceTree = "<group>"; };
+		6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicators+Collections.swift"; sourceTree = "<group>"; };
 		4D4D0000000000000000000B /* IndicatorMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorMatcher.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000000D /* IndicatorRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRow.swift; sourceTree = "<group>"; };
-		4D4D0000000000000000000F /* IndicatorEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditorSheet.swift; sourceTree = "<group>"; };
+		4D4D0000000000000000000F /* IndicatorEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditor.swift; sourceTree = "<group>"; };
+		D3FD6E28E23590EAFE0D7756 /* RulePredicateField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulePredicateField.swift; sourceTree = "<group>"; };
+		93BDBB1EDA1D4CC4D3227ABF /* IndicatorDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorDetails.swift; sourceTree = "<group>"; };
+		5003EFD20DFAB358D062C007 /* IndicatorHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorHeader.swift; sourceTree = "<group>"; };
+		8AE46549D1C3C7D68D7466F1 /* IndicatorEditorWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditorWindow.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000012 /* RootFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootFileStore.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000014 /* FollowerRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowerRegistry.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000016 /* SavedSetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedSetState.swift; sourceTree = "<group>"; };
@@ -1139,6 +1249,9 @@
 		4D4D0000000000000000002B /* StringMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringMatching.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000002D /* StringMatching+Foundation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StringMatching+Foundation.swift"; sourceTree = "<group>"; };
 		4D4D0000000000000000002F /* CompiledIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompiledIndicators.swift; sourceTree = "<group>"; };
+		6C0CF2000000000000000001 /* CompiledIndicators+Candidates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompiledIndicators+Candidates.swift"; sourceTree = "<group>"; };
+		6C0CF2000000000000000003 /* CompiledIndicators+Faults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompiledIndicators+Faults.swift"; sourceTree = "<group>"; };
+		6C0CF1000000000000000003 /* CompiledIndicators+Limits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompiledIndicators+Limits.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000031 /* FrozenPrograms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrozenPrograms.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000033 /* IndicatorProgram+Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorProgram+Layout.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000035 /* Indicators+Building.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicators+Building.swift"; sourceTree = "<group>"; };
@@ -1158,6 +1271,7 @@
 		3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Verifying.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Updates.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Changes.swift"; sourceTree = "<group>"; };
+		6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Collections.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000005 /* SavedIndicatorSet+Packs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Packs.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000050 /* IndicatorInvocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorInvocation.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000052 /* IndicatorCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCommand.swift; sourceTree = "<group>"; };
@@ -1167,11 +1281,17 @@
 		4D4D0000000000000000005A /* StreamCommand+Indicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Indicators.swift"; sourceTree = "<group>"; };
 		4D4D0000000000000000005C /* FileInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInput.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000005F /* IndicatorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEngine.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorEngine+Collections.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000017 /* IndicatorPackOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPackOffer.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000061 /* EventIndicatorMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventIndicatorMatcher.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000063 /* IndicatorViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorViews.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000065 /* IndicatorImportOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorImportOffer.swift; sourceTree = "<group>"; };
 		3D4F0000000000000000005A /* IndicatorAbout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorAbout.swift; sourceTree = "<group>"; };
+		3DEF720A51325FB32167F6C4 /* Indicator+SaveBlocker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+SaveBlocker.swift"; sourceTree = "<group>"; };
+		2F43EDCB79B8A72D8B58B5A5 /* Indicator+TemplateBlanks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+TemplateBlanks.swift"; sourceTree = "<group>"; };
+		7333CB7497F896E06C7ACFF4 /* Indicator+Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Look.swift"; sourceTree = "<group>"; };
+		8361194B1C663955355D0867 /* IndicatorOverlap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorOverlap.swift"; sourceTree = "<group>"; };
+		9F219F206E866D089511A1B6 /* Indicator+EditorDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+EditorDefaults.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000068 /* IndicatorMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorMarks.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000006A /* IndicatorImportBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorImportBanner.swift; sourceTree = "<group>"; };
 		3D4F0000000000000000001D /* IndicatorPackBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPackBanner.swift; sourceTree = "<group>"; };
@@ -1196,6 +1316,7 @@
 		4D4D000000000000000000B4 /* IndicatorEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEdit.swift; sourceTree = "<group>"; };
 		4D4D000000000000000000B6 /* IndicatorCommand+Edit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCommand+Edit.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000007 /* IndicatorCommand+Pack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCommand+Pack.swift"; sourceTree = "<group>"; };
+		6C0CC1000000000000000001 /* IndicatorCommand+Import.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCommand+Import.swift"; sourceTree = "<group>"; };
 		4D4D000000000000000000B8 /* IndicatorEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEditing.swift; sourceTree = "<group>"; };
 		4D4D000000000000000000BA /* StopWatchdog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopWatchdog.swift; sourceTree = "<group>"; };
 		4D4D000000000000000000BC /* SensorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorService.swift; sourceTree = "<group>"; };
@@ -1253,6 +1374,7 @@
 		7E5A1C000000000000000022 /* LaunchedByParentUpgrader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchedByParentUpgrader.swift; sourceTree = "<group>"; };
 		7E5A1C000000000000000026 /* ESMessage+LaunchedByParent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESMessage+LaunchedByParent.swift"; sourceTree = "<group>"; };
 		7E5A1C00000000000000002F /* LaunchServicesReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchServicesReader.swift; sourceTree = "<group>"; };
+		7E3A00000000000000000060 /* LaunchServicesLaunchNotices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchServicesLaunchNotices.swift; sourceTree = "<group>"; };
 		7E5A1C0000000000000F0001 /* EventHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventHold.swift; sourceTree = "<group>"; };
 		64601B9104F09A73E158B814 /* EventHold+Held.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EventHold+Held.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000033 /* ProcessLineage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLineage.swift; sourceTree = "<group>"; };
@@ -1274,10 +1396,12 @@
 		7E5A1C30000000000000000D /* ProcessLineageSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLineageSidebar.swift; sourceTree = "<group>"; };
 		7E5A1C7F0000000000000001 /* LaunchedByParentColumns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchedByParentColumns.swift; sourceTree = "<group>"; };
 		7E5A1C900000000000000001 /* ProcessTreeCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessTreeCommands.swift; sourceTree = "<group>"; };
+		7D231E6406A7FEAB2B59918B /* IndicatorCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCommands.swift; sourceTree = "<group>"; };
 		7E5A1C900000000000000003 /* ProcessTreePrefsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessTreePrefsView.swift; sourceTree = "<group>"; };
 		7E5A1C900000000000000005 /* ProcessLineageMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLineageMode.swift; sourceTree = "<group>"; };
 		977CFB6E60CA9EE1E08789F9 /* CommandLineAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineAccess.swift; sourceTree = "<group>"; };
 		A62BA102FB28AAA1A05A4B05 /* PredicateCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateCompletion.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000009 /* CompletionBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionBadge.swift; sourceTree = "<group>"; };
 		A6E000000000000000000001 /* EventType+Processes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EventType+Processes.swift"; sourceTree = "<group>"; };
 		A6E000000000000000000003 /* EventAge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAge.swift; sourceTree = "<group>"; };
 		A7E000000000000000000001 /* MemoryMappingNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryMappingNames.swift; sourceTree = "<group>"; };
@@ -1388,11 +1512,15 @@
 		CB1C0000000000000000001E /* StreamSlots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSlots.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000020 /* StreamService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamService.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000022 /* StreamSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSession.swift; sourceTree = "<group>"; };
+		7E3A00000000000000000040 /* StreamSession+Answers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamSession+Answers.swift"; sourceTree = "<group>"; };
+		7E3A00000000000000000042 /* StreamSession+Tree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamSession+Tree.swift"; sourceTree = "<group>"; };
 		CB1C00000000000000000024 /* SensorListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorListener.swift; sourceTree = "<group>"; };
 		CB1C0000000000000000002F /* CommandLineEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineEvents.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000031 /* EventHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventHeader.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000033 /* PipelineScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipelineScope.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000035 /* StreamDropMeter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamDropMeter.swift; sourceTree = "<group>"; };
+		1C74F730E8097955FCF2E4BC /* StreamSummaryFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSummaryFile.swift; sourceTree = "<group>"; };
+		EA67EE3F760D14ECAB9D0F6F /* StreamEndSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamEndSummary.swift; sourceTree = "<group>"; };
 		3D4F0000000000000000004A /* StreamSnapshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSnapshots.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000037 /* TerminalSafeText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSafeText.swift; sourceTree = "<group>"; };
 		CB1C00000000000000000039 /* TextEventFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextEventFormatter.swift; sourceTree = "<group>"; };
@@ -1493,6 +1621,7 @@
 		F17E00000000000000000007 /* CommandLineOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineOptions.swift; sourceTree = "<group>"; };
 		F17E00000000000000000009 /* CommandLineCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineCompletion.swift; sourceTree = "<group>"; };
 		F17E0000000000000000000B /* StreamFilter+Predicates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+Predicates.swift"; sourceTree = "<group>"; };
+		6C0CF1000000000000000001 /* StreamFilter+CollectionUse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+CollectionUse.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000000D /* SetupRequirements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupRequirements.swift; sourceTree = "<group>"; };
 		F17E0000000000000000000F /* RequirementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequirementsView.swift; sourceTree = "<group>"; };
 		F17E00000000000000000011 /* SecurityExtensionSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityExtensionSettingsView.swift; sourceTree = "<group>"; };
@@ -1510,18 +1639,59 @@
 		F17E00000000000000000027 /* PredicateEditorPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEditorPane.swift; sourceTree = "<group>"; };
 		F17E00000000000000000029 /* StreamFilter+Relations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+Relations.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000002B /* PredicateText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateText.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000005 /* PredicateText+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateText+Collections.swift"; sourceTree = "<group>"; };
+		BD73C89D04C5CD422525EFEF /* PredicateText+Shapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateText+Shapes.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000002D /* RecordKeyPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordKeyPaths.swift; sourceTree = "<group>"; };
 		F17E0000000000000000002F /* StreamFilter+Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+Store.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000031 /* Indicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Indicator.swift; sourceTree = "<group>"; };
 		F17E00000000000000000033 /* IndicatorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorStore.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000007 /* IndicatorStore+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorStore+Collections.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000035 /* IndicatorsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorsSettingsView.swift; sourceTree = "<group>"; };
+		0294A9280A7F904491041B6F /* IndicatorsSettingsView+Chooser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorsSettingsView+Chooser.swift"; sourceTree = "<group>"; };
+		7714A5F970531E4753F04B33 /* IndicatorTemplateGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorTemplateGrid.swift; sourceTree = "<group>"; };
+		B37C4A8D9C375AF96F1B7085 /* IndicatorChooser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorChooser.swift; sourceTree = "<group>"; };
 		F17E00000000000000000037 /* NSExpression+Walking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSExpression+Walking.swift"; sourceTree = "<group>"; };
+		866D84F1170F19D7B2E3711B /* NSComparisonPredicate+Lists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSComparisonPredicate+Lists.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000039 /* Indicators+Defaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicators+Defaults.swift"; sourceTree = "<group>"; };
+		7BF3F4A8F075B1099DB78FAA /* IndicatorTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorTemplate.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000003B /* SymbolPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolPicker.swift; sourceTree = "<group>"; };
 		F17E0000000000000000003D /* RepresentativeEventPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepresentativeEventPicker.swift; sourceTree = "<group>"; };
+		0837B6C16126F65B51E5215C /* EventFactSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFactSheet.swift; sourceTree = "<group>"; };
+		5CA580607B4A79FE20414259 /* SequenceFactSteps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceFactSteps.swift; sourceTree = "<group>"; };
+		3A4EA25C429ECAEBEC3AB31A /* EventFactRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFactRows.swift; sourceTree = "<group>"; };
+		64D4E8CB568B21262112EBEF /* EventFactPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFactPicker.swift; sourceTree = "<group>"; };
+		ED1700000000000000000001 /* IndicatorPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPreview.swift; sourceTree = "<group>"; };
+		ED1700000000000000000003 /* IndicatorRuleSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRuleSection.swift; sourceTree = "<group>"; };
+		B1B100000000000000000001 /* PredicateBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilder.swift; sourceTree = "<group>"; };
+		45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderEditor+Dropping.swift"; sourceTree = "<group>"; };
+		26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderEditor.swift; sourceTree = "<group>"; };
+		7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateRowHandle.swift; sourceTree = "<group>"; };
+		287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilder+Moving.swift"; sourceTree = "<group>"; };
+		B1B100000000000000000003 /* PredicateBuilder+Templates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilder+Templates.swift"; sourceTree = "<group>"; };
+		B1B100000000000000000005 /* PredicateBuilderRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderRow.swift; sourceTree = "<group>"; };
+		B1B100000000000000000007 /* PredicateBuilderRow+Operators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderRow+Operators.swift"; sourceTree = "<group>"; };
+		B1B100000000000000000009 /* PredicateBuilderRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderRowView.swift; sourceTree = "<group>"; };
+		B1B10000000000000000000B /* PredicateBuilderRowView+Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderRowView+Layout.swift"; sourceTree = "<group>"; };
+		B1B10000000000000000000D /* KeyPathChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathChoices.swift; sourceTree = "<group>"; };
+		2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathList.swift; sourceTree = "<group>"; };
+		1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathField.swift; sourceTree = "<group>"; };
+		3932045B5EB31FD43EA9414A /* KeyPathInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathInput.swift; sourceTree = "<group>"; };
+		BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathCompleter.swift; sourceTree = "<group>"; };
+		B1B10000000000000000000F /* PredicateEditorMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEditorMode.swift; sourceTree = "<group>"; };
+		B1B100000000000000000011 /* PredicateBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderView.swift; sourceTree = "<group>"; };
+		ED1700000000000000000005 /* PredicateField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateField.swift; sourceTree = "<group>"; };
+		ED1700000000000000000007 /* RuleFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleFields.swift; sourceTree = "<group>"; };
+		ED1700000000000000000009 /* SequenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceEditor.swift; sourceTree = "<group>"; };
+		7571ABF8E06701D4ADB4CA6B /* StepLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepLinks.swift; sourceTree = "<group>"; };
+		FCC864C6CD3CF25449309298 /* SequenceStepRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceStepRow.swift; sourceTree = "<group>"; };
+		6F06A544B1D18B2C09B02CDA /* KeyPathTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathTextField.swift; sourceTree = "<group>"; };
+		546A9A13D0401147D2D9A363 /* SegmentedSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentedSwitch.swift; sourceTree = "<group>"; };
+		ED170000000000000000000B /* SequenceStepSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceStepSection.swift; sourceTree = "<group>"; };
+		ED170000000000000000000D /* ThresholdFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThresholdFields.swift; sourceTree = "<group>"; };
 		F17E0000000000000000003F /* CompletionPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionPlacement.swift; sourceTree = "<group>"; };
 		F17E00000000000000000045 /* RecordIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordIndicators.swift; sourceTree = "<group>"; };
 		F17E00000000000000000047 /* IndicatorExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorExchange.swift; sourceTree = "<group>"; };
+		6C0CA1000000000000000003 /* IndicatorExchange+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorExchange+Collections.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000049 /* IndicatorsFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorsFile.swift; sourceTree = "<group>"; };
 		F17E7E000000000000000001 /* FileType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileType.swift; sourceTree = "<group>"; };
 		F17E7E000000000000000003 /* MachOHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachOHeader.swift; sourceTree = "<group>"; };
@@ -1542,7 +1712,28 @@
 		3D2D00000000000000000014 /* ReleaseVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReleaseVersion.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000016 /* IndicatorSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorSequence.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorSequence+Validation.swift"; sourceTree = "<group>"; };
-		3D2D0000000000000000001A /* SequenceStepsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceStepsView.swift"; sourceTree = "<group>"; };
+		6C0C7E000000000000000001 /* IndicatorSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorSet.swift; sourceTree = "<group>"; };
+		7A4E00000000000000000001 /* IndicatorThreshold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold.swift"; sourceTree = "<group>"; };
+		D4AF00000000000000000001 /* IndicatorRuleDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorRuleDraft.swift; sourceTree = "<group>"; };
+		FD3094FACDB29F647D89DF8C /* IndicatorFactSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorFactSequence.swift; sourceTree = "<group>"; };
+		A7A9274171B719AD67B639BB /* IndicatorFactSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorFactSet.swift; sourceTree = "<group>"; };
+		77BF51AB3E8A47945E38569F /* IndicatorFact+Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorFact+Catalog.swift"; sourceTree = "<group>"; };
+		F4B5B091B1D19211E7953741 /* IndicatorFact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorFact.swift; sourceTree = "<group>"; };
+		C3225F18211572CC2B218FE2 /* IndicatorFactCollections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorFactCollections.swift; sourceTree = "<group>"; };
+		D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Steps.swift"; sourceTree = "<group>"; };
+		9F88E025416472AB313F4C48 /* IndicatorRuleDraft+Problems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Problems.swift"; sourceTree = "<group>"; };
+		30BB7E803D739109E3514911 /* IndicatorRuleDraft+Summary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Summary.swift"; sourceTree = "<group>"; };
+		BA40FB92B034FAB7110E5515 /* IndicatorRuleDraft+Scope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Scope.swift"; sourceTree = "<group>"; };
+		D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorRuleDraft+Windows.swift"; sourceTree = "<group>"; };
+		D4AF00000000000000000005 /* IndicatorWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorWindow.swift; sourceTree = "<group>"; };
+		7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorThreshold+Validation.swift"; sourceTree = "<group>"; };
+		7A4E00000000000000000005 /* Indicator+Coding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Coding.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000001 /* IndicatorCollection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000003 /* IndicatorCollection+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection+Validation.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000005 /* IndicatorCollection+Expansion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection+Expansion.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000007 /* IndicatorCollections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollections.swift"; sourceTree = "<group>"; };
+		6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollections+Expansion.swift"; sourceTree = "<group>"; };
+		6C0C0000000000000000000B /* Indicator+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicator+Collections.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001C /* IndicatorPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorPack.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000001E /* IndicatorTestPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorTestPlan.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000020 /* IndicatorReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorReplay.swift"; sourceTree = "<group>"; };
@@ -1576,6 +1767,7 @@
 		3D2D00000000000000000036 /* SequenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceStore.swift"; sourceTree = "<group>"; };
 		3D2D00000000000000000038 /* SessionChains.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SessionChains.swift"; sourceTree = "<group>"; };
 		3D2D0000000000000000003A /* SequenceChains+Chain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceChains+Chain.swift"; sourceTree = "<group>"; };
+		5E7A0000000000000000A001 /* SequenceChains+Threshold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SequenceChains+Threshold.swift"; sourceTree = "<group>"; };
 		C5A5882997FF58751B8D0780 /* YaraABI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YaraABI.swift; sourceTree = "<group>"; };
 		BD6BD37A2BDE05B73427A061 /* YaraLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YaraLibrary.swift; sourceTree = "<group>"; };
 		EDDC81849AE735DFE6F58DAC /* YaraStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YaraStream.swift; sourceTree = "<group>"; };
@@ -1611,6 +1803,9 @@
 		0E892EE7D933621FD286CC74 /* EditorStatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorStatusBar.swift; sourceTree = "<group>"; };
 		24BA16AFC745E86659295410 /* KeyPathBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathBar.swift; sourceTree = "<group>"; };
 		7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionMenuItem.swift; sourceTree = "<group>"; };
+		5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCloseGuard.swift; sourceTree = "<group>"; };
+		B71D0EC62193ED0BB278B7B3 /* BottomBarStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomBarStack.swift; sourceTree = "<group>"; };
+		57DA2001216BEDDE312D1D77 /* DestructiveLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestructiveLabel.swift; sourceTree = "<group>"; };
 		F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SymbolStandIn+Drawing.swift"; sourceTree = "<group>"; };
 		5D5E86997E5F982E1A357208 /* SymbolStandIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolStandIn.swift; sourceTree = "<group>"; };
 		B5CB055A6D42B2B7D58F1F18 /* EnvironmentVariable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentVariable.swift; sourceTree = "<group>"; };
@@ -1653,7 +1848,14 @@
 		894A3819FF8B69AB6B2DBF6D /* CaptureSession+Flows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaptureSession+Flows.swift"; sourceTree = "<group>"; };
 		B91BA7766859D36DF320EF2C /* CaptureSession+Scanning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaptureSession+Scanning.swift"; sourceTree = "<group>"; };
 		1C0DE0000000000000000013 /* CaptureLane+State.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaptureLane+State.swift"; sourceTree = "<group>"; };
+		7E3A00000000000000000010 /* ProcessTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessTree.swift; sourceTree = "<group>"; };
+		7E3A00000000000000000011 /* ProcessTree+System.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessTree+System.swift"; sourceTree = "<group>"; };
+		7E3A00000000000000000012 /* ProcessTree+Tracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessTree+Tracker.swift"; sourceTree = "<group>"; };
+		7E3A00000000000000000030 /* CaptureSession+Tree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaptureSession+Tree.swift"; sourceTree = "<group>"; };
 		0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Flows.swift"; sourceTree = "<group>"; };
+		7E3A00000000000000000050 /* StreamCommand+Tree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Tree.swift"; sourceTree = "<group>"; };
+		7E3A00000000000000000072 /* StreamCommand+Wording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Wording.swift"; sourceTree = "<group>"; };
+		7E3A00000000000000000070 /* StreamOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamOutput.swift; sourceTree = "<group>"; };
 		8C22DEC0F05B928FF0388FCA /* FlowLaneStatistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLaneStatistics.swift; sourceTree = "<group>"; };
 		972F1EAD32F9F70301EE0F61 /* CommandLineParser+Stream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CommandLineParser+Stream.swift"; sourceTree = "<group>"; };
 		0FF3A86634DC8DD8F7849B08 /* EventFact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFact.swift; sourceTree = "<group>"; };
@@ -1666,6 +1868,14 @@
 		A52493317BEEFEE5AA9EFC50 /* XProtectRuleStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRuleStatus.swift; sourceTree = "<group>"; };
 		EA8FC8688F5EB93E399C4179 /* XProtectRulesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRulesSettingsView.swift; sourceTree = "<group>"; };
 		F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XProtectRuleInspector.swift; sourceTree = "<group>"; };
+		C1D000000000000000000002 /* IndicatorsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorsPage.swift; sourceTree = "<group>"; };
+		C1D000000000000000000004 /* IndicatorCollectionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionRow.swift; sourceTree = "<group>"; };
+		C1D000000000000000000006 /* IndicatorCollection+Titles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorCollection+Titles.swift"; sourceTree = "<group>"; };
+		C1D000000000000000000008 /* IndicatorCollectionDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionDraft.swift; sourceTree = "<group>"; };
+		C1D00000000000000000000A /* IndicatorCollectionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionCheck.swift; sourceTree = "<group>"; };
+		C1D100000000000000000002 /* IndicatorCollectionsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionsPage.swift; sourceTree = "<group>"; };
+		C1D100000000000000000004 /* IndicatorCollectionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionSheet.swift; sourceTree = "<group>"; };
+		C1D100000000000000000006 /* CollectionEntriesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionEntriesSection.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -3269,6 +3479,7 @@
 				D15C000000000000000006A2 /* TraceSession+Alerts.swift */,
 				D15C0000000000000000012A /* TraceSessionViews.swift */,
 				7E5A1C900000000000000001 /* ProcessTreeCommands.swift */,
+				7D231E6406A7FEAB2B59918B /* IndicatorCommands.swift */,
 				7E5A1C900000000000000005 /* ProcessLineageMode.swift */,
 				28B865D32A31142300F06441 /* Delegates */,
 				28B865D22A31141300F06441 /* Accessories */,
@@ -3467,6 +3678,9 @@
 			isa = PBXGroup;
 			children = (
 				4D4D0000000000000000002F /* CompiledIndicators.swift */,
+				6C0CF2000000000000000001 /* CompiledIndicators+Candidates.swift */,
+				6C0CF2000000000000000003 /* CompiledIndicators+Faults.swift */,
+				6C0CF1000000000000000003 /* CompiledIndicators+Limits.swift */,
 				3D2D0000000000000000002A /* CompiledIndicators+Sequences.swift */,
 				3D2D00000000000000000028 /* CompiledIndicators+Building.swift */,
 				4D4D00000000000000000084 /* CompiledIndicators+Source.swift */,
@@ -3511,6 +3725,7 @@
 				3D2D00000000000000000034 /* SequenceWindow.swift */,
 				3D2D00000000000000000032 /* SequenceChains.swift */,
 				3D2D0000000000000000003A /* SequenceChains+Chain.swift */,
+				5E7A0000000000000000A001 /* SequenceChains+Threshold.swift */,
 				3D2D00000000000000000038 /* SessionChains.swift */,
 				3D2D00000000000000000036 /* SequenceStore.swift */,
 			);
@@ -3532,6 +3747,7 @@
 				4D4D00000000000000000049 /* IndicatorFile.swift */,
 				4D4D0000000000000000004B /* SavedIndicatorSet.swift */,
 				3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */,
+				6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */,
 				4D4D0000000000000000004D /* SavedIndicatorSet+Loading.swift */,
 				3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */,
 				3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */,
@@ -3546,6 +3762,7 @@
 				4D4D00000000000000000054 /* IndicatorCommand+Confirmation.swift */,
 				4D4D000000000000000000B6 /* IndicatorCommand+Edit.swift */,
 				3D4F00000000000000000007 /* IndicatorCommand+Pack.swift */,
+				6C0CC1000000000000000001 /* IndicatorCommand+Import.swift */,
 				4D4D00000000000000000052 /* IndicatorCommand.swift */,
 				4D4D00000000000000000050 /* IndicatorInvocation.swift */,
 				4D4D00000000000000000056 /* IndicatorLookup.swift */,
@@ -3565,9 +3782,15 @@
 			children = (
 				4D4D00000000000000000065 /* IndicatorImportOffer.swift */,
 				3D4F0000000000000000005A /* IndicatorAbout.swift */,
+				3DEF720A51325FB32167F6C4 /* Indicator+SaveBlocker.swift */,
+				2F43EDCB79B8A72D8B58B5A5 /* Indicator+TemplateBlanks.swift */,
+				7333CB7497F896E06C7ACFF4 /* Indicator+Look.swift */,
+				8361194B1C663955355D0867 /* IndicatorOverlap.swift */,
+				9F219F206E866D089511A1B6 /* Indicator+EditorDefaults.swift */,
 				4D4D000000000000000000B8 /* IndicatorEditing.swift */,
 				4D4D00000000000000000063 /* IndicatorViews.swift */,
 				4D4D0000000000000000005F /* IndicatorEngine.swift */,
+				6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */,
 				3D4F00000000000000000017 /* IndicatorPackOffer.swift */,
 				66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */,
 				898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */,
@@ -3581,6 +3804,9 @@
 				5A1F00000000000000000001 /* String+CapitalizedFirst.swift */,
 				4D4D00000000000000000078 /* NSColor+Appearance.swift */,
 				7CBB46CF8DA06FFD59C78FFB /* ActionMenuItem.swift */,
+				5A9CBAE157A022ADD3A9EA41 /* WindowCloseGuard.swift */,
+				B71D0EC62193ED0BB278B7B3 /* BottomBarStack.swift */,
+				57DA2001216BEDDE312D1D77 /* DestructiveLabel.swift */,
 				F269BE38C9F4886353C01C47 /* SymbolStandIn+Drawing.swift */,
 			);
 			path = Utilities;
@@ -3637,6 +3863,7 @@
 				7E5A1C00000000000000001E /* LaunchServicesRecord.swift */,
 				7E5A1C000000000000000022 /* LaunchedByParentUpgrader.swift */,
 				7E5A1C00000000000000002F /* LaunchServicesReader.swift */,
+				7E3A00000000000000000060 /* LaunchServicesLaunchNotices.swift */,
 			);
 			path = LaunchedByParent;
 			sourceTree = "<group>";
@@ -3894,12 +4121,23 @@
 			children = (
 				CA970000000000000000005E /* Capture Session */,
 				CA970000000000000000005F /* Event Classes */,
+				7E3A00000000000000000001 /* Process Tree */,
 				CA9700000000000000000060 /* Streaming JSON Encoder */,
 				CA9700000000000000000010 /* EndpointSecurityClient.swift */,
 				CA970000000000000000000E /* LiveEndpointSecurityClient.swift */,
 				CA9700000000000000000018 /* MessageSerializer.swift */,
 			);
 			path = Capture;
+			sourceTree = "<group>";
+		};
+		7E3A00000000000000000001 /* Process Tree */ = {
+			isa = PBXGroup;
+			children = (
+				7E3A00000000000000000010 /* ProcessTree.swift */,
+				7E3A00000000000000000011 /* ProcessTree+System.swift */,
+				7E3A00000000000000000012 /* ProcessTree+Tracker.swift */,
+			);
+			path = "Process Tree";
 			sourceTree = "<group>";
 		};
 		CA970000000000000000005E /* Capture Session */ = {
@@ -3920,6 +4158,7 @@
 				64601B9104F09A73E158B814 /* EventHold+Held.swift */,
 				894A3819FF8B69AB6B2DBF6D /* CaptureSession+Flows.swift */,
 				B91BA7766859D36DF320EF2C /* CaptureSession+Scanning.swift */,
+				7E3A00000000000000000030 /* CaptureSession+Tree.swift */,
 			);
 			path = "Capture Session";
 			sourceTree = "<group>";
@@ -4357,6 +4596,8 @@
 				4D4D000000000000000000BE /* SensorService+Protocol.swift */,
 				4D4D000000000000000000C0 /* SensorService+Capture.swift */,
 				CB1C00000000000000000022 /* StreamSession.swift */,
+				7E3A00000000000000000040 /* StreamSession+Answers.swift */,
+				7E3A00000000000000000042 /* StreamSession+Tree.swift */,
 				40C8888B9D5405FC4EF51220 /* EnrichmentSwitchStore.swift */,
 			);
 			path = Streaming;
@@ -4633,6 +4874,7 @@
 				D15C0000000000000000014E /* PredicateTextView.swift */,
 				D15C00000000000000000150 /* RecordKeyLibrary.swift */,
 				A62BA102FB28AAA1A05A4B05 /* PredicateCompletion.swift */,
+				6C0CA1000000000000000009 /* CompletionBadge.swift */,
 			);
 			path = "Event Search";
 			sourceTree = "<group>";
@@ -4663,13 +4905,18 @@
 			isa = PBXGroup;
 			children = (
 				F17E00000000000000000035 /* IndicatorsSettingsView.swift */,
+				0294A9280A7F904491041B6F /* IndicatorsSettingsView+Chooser.swift */,
+				7714A5F970531E4753F04B33 /* IndicatorTemplateGrid.swift */,
+				B37C4A8D9C375AF96F1B7085 /* IndicatorChooser.swift */,
 				4D4D0000000000000000000D /* IndicatorRow.swift */,
 				4D4D0000000000000000006A /* IndicatorImportBanner.swift */,
 				3D4F0000000000000000001D /* IndicatorPackBanner.swift */,
 				F17E00000000000000000033 /* IndicatorStore.swift */,
+				6C0CA1000000000000000007 /* IndicatorStore+Collections.swift */,
 				4D4D00000000000000000068 /* IndicatorMarks.swift */,
 				F17E00000000000000000049 /* IndicatorsFile.swift */,
 				0D0D0D00000000000000F101 /* Editor */,
+				C1D100000000000000000001 /* Collections */,
 			);
 			path = Indicators;
 			sourceTree = "<group>";
@@ -4677,10 +4924,29 @@
 		0D0D0D00000000000000F101 /* Editor */ = {
 			isa = PBXGroup;
 			children = (
-				4D4D0000000000000000000F /* IndicatorEditorSheet.swift */,
+				4D4D0000000000000000000F /* IndicatorEditor.swift */,
+				D3FD6E28E23590EAFE0D7756 /* RulePredicateField.swift */,
+				93BDBB1EDA1D4CC4D3227ABF /* IndicatorDetails.swift */,
+				5003EFD20DFAB358D062C007 /* IndicatorHeader.swift */,
+				8AE46549D1C3C7D68D7466F1 /* IndicatorEditorWindow.swift */,
 				F17E0000000000000000003D /* RepresentativeEventPicker.swift */,
+				0837B6C16126F65B51E5215C /* EventFactSheet.swift */,
+				5CA580607B4A79FE20414259 /* SequenceFactSteps.swift */,
+				3A4EA25C429ECAEBEC3AB31A /* EventFactRows.swift */,
+				64D4E8CB568B21262112EBEF /* EventFactPicker.swift */,
 				F17E0000000000000000003B /* SymbolPicker.swift */,
-				3D2D0000000000000000001A /* SequenceStepsView.swift */,
+				ED1700000000000000000001 /* IndicatorPreview.swift */,
+				ED1700000000000000000003 /* IndicatorRuleSection.swift */,
+				B1B100000000000000000011 /* PredicateBuilderView.swift */,
+				ED1700000000000000000005 /* PredicateField.swift */,
+				ED1700000000000000000007 /* RuleFields.swift */,
+				ED1700000000000000000009 /* SequenceEditor.swift */,
+				7571ABF8E06701D4ADB4CA6B /* StepLinks.swift */,
+				FCC864C6CD3CF25449309298 /* SequenceStepRow.swift */,
+				6F06A544B1D18B2C09B02CDA /* KeyPathTextField.swift */,
+				546A9A13D0401147D2D9A363 /* SegmentedSwitch.swift */,
+				ED170000000000000000000B /* SequenceStepSection.swift */,
+				ED170000000000000000000D /* ThresholdFields.swift */,
 			);
 			path = Editor;
 			sourceTree = "<group>";
@@ -4709,10 +4975,15 @@
 				CB1C0000000000000000003B /* StreamPipeline.swift */,
 				CB1C00000000000000000033 /* PipelineScope.swift */,
 				CB1C00000000000000000035 /* StreamDropMeter.swift */,
+				1C74F730E8097955FCF2E4BC /* StreamSummaryFile.swift */,
+				EA67EE3F760D14ECAB9D0F6F /* StreamEndSummary.swift */,
 				3D4F0000000000000000004A /* StreamSnapshots.swift */,
 				CB1C00000000000000000031 /* EventHeader.swift */,
 				CB1C00000000000000000039 /* TextEventFormatter.swift */,
 				0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */,
+				7E3A00000000000000000050 /* StreamCommand+Tree.swift */,
+				7E3A00000000000000000072 /* StreamCommand+Wording.swift */,
+				7E3A00000000000000000070 /* StreamOutput.swift */,
 			);
 			path = Stream;
 			sourceTree = "<group>";
@@ -4733,13 +5004,29 @@
 			isa = PBXGroup;
 			children = (
 				D15C0000000000000000015F /* Related Events */,
+				6C0C0000000000000000000D /* Collections */,
 				4D4D0000000000000000D201 /* Indicators */,
 				4D4D0000000000000000D202 /* Defaults */,
 				4D4D0000000000000000D203 /* Matching */,
 				4D4D0000000000000000D204 /* Stream Filter */,
+				B1B100000000000000000100 /* Builder */,
 				4D4D0000000000000000D205 /* Text */,
+				C1D000000000000000000001 /* Indicators Page */,
 			);
 			path = Predicates;
+			sourceTree = "<group>";
+		};
+		6C0C0000000000000000000D /* Collections */ = {
+			isa = PBXGroup;
+			children = (
+				6C0C00000000000000000001 /* IndicatorCollection.swift */,
+				6C0C00000000000000000003 /* IndicatorCollection+Validation.swift */,
+				6C0C00000000000000000005 /* IndicatorCollection+Expansion.swift */,
+				6C0C00000000000000000007 /* IndicatorCollections.swift */,
+				6C0C00000000000000000009 /* IndicatorCollections+Expansion.swift */,
+				6C0C0000000000000000000B /* Indicator+Collections.swift */,
+			);
+			path = Collections;
 			sourceTree = "<group>";
 		};
 		4D4D0000000000000000D201 /* Indicators */ = {
@@ -4749,6 +5036,22 @@
 				4D4D000000000000000000B0 /* Indicator+Editing.swift */,
 				3D2D00000000000000000010 /* Indicator+Tactic.swift */,
 				3D2D00000000000000000018 /* IndicatorSequence+Validation.swift */,
+				6C0C7E000000000000000001 /* IndicatorSet.swift */,
+				7A4E00000000000000000001 /* IndicatorThreshold.swift */,
+				7A4E00000000000000000003 /* IndicatorThreshold+Validation.swift */,
+				D4AF00000000000000000001 /* IndicatorRuleDraft.swift */,
+				FD3094FACDB29F647D89DF8C /* IndicatorFactSequence.swift */,
+				A7A9274171B719AD67B639BB /* IndicatorFactSet.swift */,
+				77BF51AB3E8A47945E38569F /* IndicatorFact+Catalog.swift */,
+				F4B5B091B1D19211E7953741 /* IndicatorFact.swift */,
+				C3225F18211572CC2B218FE2 /* IndicatorFactCollections.swift */,
+				D4AF00000000000000000003 /* IndicatorRuleDraft+Steps.swift */,
+				9F88E025416472AB313F4C48 /* IndicatorRuleDraft+Problems.swift */,
+				30BB7E803D739109E3514911 /* IndicatorRuleDraft+Summary.swift */,
+				BA40FB92B034FAB7110E5515 /* IndicatorRuleDraft+Scope.swift */,
+				D4B100000000000000000001 /* IndicatorRuleDraft+Windows.swift */,
+				D4AF00000000000000000005 /* IndicatorWindow.swift */,
+				7A4E00000000000000000005 /* Indicator+Coding.swift */,
 				3D2D00000000000000000016 /* IndicatorSequence.swift */,
 				3D2D00000000000000000014 /* ReleaseVersion.swift */,
 				3D2D00000000000000000012 /* Indicator+Rule.swift */,
@@ -4757,7 +5060,9 @@
 				4D4D0000000000000000007A /* IndicatorScope.swift */,
 				4D4D00000000000000000070 /* IndicatorFilter.swift */,
 				4D4D00000000000000000009 /* SavedIndicators.swift */,
+				6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */,
 				F17E00000000000000000047 /* IndicatorExchange.swift */,
+				6C0CA1000000000000000003 /* IndicatorExchange+Collections.swift */,
 				3D2D0000000000000000001C /* IndicatorPack.swift */,
 				4D4D000000000000000000B2 /* IndicatorExchange+Entries.swift */,
 			);
@@ -4771,6 +5076,7 @@
 				4D4D00000000000000000035 /* Indicators+Building.swift */,
 				4D4D00000000000000000037 /* Indicators+BuiltInMarks.swift */,
 				F17E00000000000000000039 /* Indicators+Defaults.swift */,
+				7BF3F4A8F075B1099DB78FAA /* IndicatorTemplate.swift */,
 			);
 			path = Defaults;
 			sourceTree = "<group>";
@@ -4793,19 +5099,46 @@
 				F17E00000000000000000005 /* StreamFilter.swift */,
 				4D4D0000000000000000006E /* StreamFilter+Indicators.swift */,
 				F17E0000000000000000000B /* StreamFilter+Predicates.swift */,
+				6C0CF1000000000000000001 /* StreamFilter+CollectionUse.swift */,
 				D15C00000000000000000163 /* StreamFilter+Records.swift */,
 				F17E0000000000000000002F /* StreamFilter+Store.swift */,
 				D15C00000000000000000161 /* BoundedMatches.swift */,
 				4D4D00000000000000000021 /* PredicateEventTypes.swift */,
 				F17E00000000000000000037 /* NSExpression+Walking.swift */,
+				866D84F1170F19D7B2E3711B /* NSComparisonPredicate+Lists.swift */,
 			);
 			path = "Stream Filter";
+			sourceTree = "<group>";
+		};
+		B1B100000000000000000100 /* Builder */ = {
+			isa = PBXGroup;
+			children = (
+				B1B100000000000000000001 /* PredicateBuilder.swift */,
+				45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */,
+				26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */,
+				7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */,
+				287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */,
+				B1B100000000000000000003 /* PredicateBuilder+Templates.swift */,
+				B1B100000000000000000005 /* PredicateBuilderRow.swift */,
+				B1B100000000000000000007 /* PredicateBuilderRow+Operators.swift */,
+				B1B100000000000000000009 /* PredicateBuilderRowView.swift */,
+				B1B10000000000000000000B /* PredicateBuilderRowView+Layout.swift */,
+				B1B10000000000000000000D /* KeyPathChoices.swift */,
+				2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */,
+				1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */,
+				3932045B5EB31FD43EA9414A /* KeyPathInput.swift */,
+				BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */,
+				B1B10000000000000000000F /* PredicateEditorMode.swift */,
+			);
+			path = Builder;
 			sourceTree = "<group>";
 		};
 		4D4D0000000000000000D205 /* Text */ = {
 			isa = PBXGroup;
 			children = (
 				F17E0000000000000000002B /* PredicateText.swift */,
+				6C0CA1000000000000000005 /* PredicateText+Collections.swift */,
+				BD73C89D04C5CD422525EFEF /* PredicateText+Shapes.swift */,
 				4D4D00000000000000000086 /* PredicateLayout.swift */,
 				5E5E00000000000000000001 /* PredicateLayout+Passed.swift */,
 				F17E0000000000000000003F /* CompletionPlacement.swift */,
@@ -5023,6 +5356,28 @@
 				F9938E4A3EB0D6142C8C46E3 /* XProtectRuleInspector.swift */,
 			);
 			path = "XProtect Rules";
+			sourceTree = "<group>";
+		};
+		C1D000000000000000000001 /* Indicators Page */ = {
+			isa = PBXGroup;
+			children = (
+				C1D000000000000000000002 /* IndicatorsPage.swift */,
+				C1D000000000000000000004 /* IndicatorCollectionRow.swift */,
+				C1D000000000000000000006 /* IndicatorCollection+Titles.swift */,
+				C1D000000000000000000008 /* IndicatorCollectionDraft.swift */,
+				C1D00000000000000000000A /* IndicatorCollectionCheck.swift */,
+			);
+			path = "Indicators Page";
+			sourceTree = "<group>";
+		};
+		C1D100000000000000000001 /* Collections */ = {
+			isa = PBXGroup;
+			children = (
+				C1D100000000000000000002 /* IndicatorCollectionsPage.swift */,
+				C1D100000000000000000004 /* IndicatorCollectionSheet.swift */,
+				C1D100000000000000000006 /* CollectionEntriesSection.swift */,
+			);
+			path = Collections;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -5254,6 +5609,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1D00000000000000000000B /* IndicatorCollectionCheck.swift in Sources */,
+				C1D000000000000000000009 /* IndicatorCollectionDraft.swift in Sources */,
+				C1D000000000000000000007 /* IndicatorCollection+Titles.swift in Sources */,
+				C1D000000000000000000005 /* IndicatorCollectionRow.swift in Sources */,
+				C1D000000000000000000003 /* IndicatorsPage.swift in Sources */,
 				59094FEAC438BCFEEFCBDCC9 /* XProtectRuleStatus.swift in Sources */,
 				9CFBFA3821DBB7AC99BEC123 /* XProtectRuleCatalog.swift in Sources */,
 				C58C39288539F9AADE157C11 /* EnrichmentSwitchStore.swift in Sources */,
@@ -5264,6 +5624,13 @@
 				5C97E0C02043EEA0227EBD62 /* CommandLineParser+Stream.swift in Sources */,
 				0576AE1B56EF4ED1F37D45FA /* FlowLaneStatistics.swift in Sources */,
 				D670C69BDBBF003781CE5A38 /* StreamCommand+Flows.swift in Sources */,
+				7E3A00000000000000000051 /* StreamCommand+Tree.swift in Sources */,
+				7E3A00000000000000000073 /* StreamCommand+Wording.swift in Sources */,
+				7E3A00000000000000000071 /* StreamOutput.swift in Sources */,
+				7E3A00000000000000000020 /* ProcessTree.swift in Sources */,
+				7E3A00000000000000000021 /* ProcessTree+System.swift in Sources */,
+				7E3A00000000000000000022 /* ProcessTree+Tracker.swift in Sources */,
+				7E3A00000000000000000031 /* CaptureSession+Tree.swift in Sources */,
 				CED0D83C10D5DEDF3A4F32A4 /* CaptureSession+Scanning.swift in Sources */,
 				1C0DE0000000000000000014 /* CaptureLane+State.swift in Sources */,
 				83E76724D6D4807B775B8AE7 /* CaptureSession+Flows.swift in Sources */,
@@ -5344,6 +5711,7 @@
 				4D4D0000000000000000003C /* IndicatorVerdicts.swift in Sources */,
 				3D4F0000000000000000005D /* IndicatorMatchedField.swift in Sources */,
 				F17E00000000000000000048 /* IndicatorExchange.swift in Sources */,
+				6C0CA1000000000000000004 /* IndicatorExchange+Collections.swift in Sources */,
 				3D2D0000000000000000001D /* IndicatorPack.swift in Sources */,
 				4D4D000000000000000000B3 /* IndicatorExchange+Entries.swift in Sources */,
 				CB1C0000000000000000008C /* TerminalPrompt.swift in Sources */,
@@ -5367,6 +5735,7 @@
 				4D4D00000000000000000055 /* IndicatorCommand+Confirmation.swift in Sources */,
 				4D4D000000000000000000B7 /* IndicatorCommand+Edit.swift in Sources */,
 				3D4F00000000000000000008 /* IndicatorCommand+Pack.swift in Sources */,
+				6C0CC1000000000000000002 /* IndicatorCommand+Import.swift in Sources */,
 				4D4D00000000000000000053 /* IndicatorCommand.swift in Sources */,
 				4D4D00000000000000000051 /* IndicatorInvocation.swift in Sources */,
 				CB1C00000000000000000078 /* FileOutput.swift in Sources */,
@@ -5385,10 +5754,13 @@
 				CB1C0000000000000000003A /* TextEventFormatter.swift in Sources */,
 				CB1C00000000000000000038 /* TerminalSafeText.swift in Sources */,
 				CB1C00000000000000000036 /* StreamDropMeter.swift in Sources */,
+				76D9B42A10885F5B59F61D55 /* StreamSummaryFile.swift in Sources */,
+				C4A2B7D79F907D42FDF89D3D /* StreamEndSummary.swift in Sources */,
 				3D4F0000000000000000004B /* StreamSnapshots.swift in Sources */,
 				CB1C00000000000000000034 /* PipelineScope.swift in Sources */,
 				F17E00000000000000000006 /* StreamFilter.swift in Sources */,
 				F17E0000000000000000000C /* StreamFilter+Predicates.swift in Sources */,
+				6C0CF1000000000000000002 /* StreamFilter+CollectionUse.swift in Sources */,
 				D15C00000000000000000162 /* BoundedMatches.swift in Sources */,
 				D15C00000000000000000164 /* StreamFilter+Records.swift in Sources */,
 				F17E00000000000000000032 /* Indicator.swift in Sources */,
@@ -5398,21 +5770,63 @@
 				4D4D000000000000000000B1 /* Indicator+Editing.swift in Sources */,
 				3D2D00000000000000000011 /* Indicator+Tactic.swift in Sources */,
 				3D2D00000000000000000019 /* IndicatorSequence+Validation.swift in Sources */,
+				6C0C7E000000000000000002 /* IndicatorSet.swift in Sources */,
+				7A4E00000000000000000002 /* IndicatorThreshold.swift in Sources */,
+				7A4E00000000000000000004 /* IndicatorThreshold+Validation.swift in Sources */,
+				D4AF00000000000000000002 /* IndicatorRuleDraft.swift in Sources */,
+				5B48D0442E31478AD17C6DFE /* IndicatorFactSequence.swift in Sources */,
+				1BC2DBF9AF9F6109C4AD1A57 /* IndicatorFactSet.swift in Sources */,
+				03A4FF6E71119F7B81784FF8 /* IndicatorFact+Catalog.swift in Sources */,
+				C99E1C7FE8763D1F5686B202 /* IndicatorFact.swift in Sources */,
+				FF5CDA9FFC6AA12828C3DC55 /* IndicatorFactCollections.swift in Sources */,
+				D4AF00000000000000000004 /* IndicatorRuleDraft+Steps.swift in Sources */,
+				78D6BD8C6ACBCA02B46448E4 /* IndicatorRuleDraft+Problems.swift in Sources */,
+				18AA6065E64E80FB4880ACBC /* IndicatorRuleDraft+Summary.swift in Sources */,
+				38D07367F02F178093AC8A57 /* IndicatorRuleDraft+Scope.swift in Sources */,
+				D4B100000000000000000002 /* IndicatorRuleDraft+Windows.swift in Sources */,
+				D4AF00000000000000000006 /* IndicatorWindow.swift in Sources */,
+				7A4E00000000000000000006 /* Indicator+Coding.swift in Sources */,
+				6C0C00000000000000000002 /* IndicatorCollection.swift in Sources */,
+				6C0C00000000000000000004 /* IndicatorCollection+Validation.swift in Sources */,
+				6C0C00000000000000000006 /* IndicatorCollection+Expansion.swift in Sources */,
+				6C0C00000000000000000008 /* IndicatorCollections.swift in Sources */,
+				6C0C0000000000000000000A /* IndicatorCollections+Expansion.swift in Sources */,
+				6C0C0000000000000000000C /* Indicator+Collections.swift in Sources */,
 				3D2D00000000000000000017 /* IndicatorSequence.swift in Sources */,
 				3D2D00000000000000000015 /* ReleaseVersion.swift in Sources */,
 				3D2D00000000000000000013 /* Indicator+Rule.swift in Sources */,
 				4D4D0000000000000000001E /* IndicatorSeverity.swift in Sources */,
 				4D4D0000000000000000000A /* SavedIndicators.swift in Sources */,
+				6C0C5A000000000000000002 /* SavedIndicators+Collections.swift in Sources */,
 				4D4D0000000000000000000C /* IndicatorMatcher.swift in Sources */,
 				4D4D00000000000000000062 /* EventIndicatorMatcher.swift in Sources */,
 				4D4D00000000000000000022 /* PredicateEventTypes.swift in Sources */,
 				F17E0000000000000000003A /* Indicators+Defaults.swift in Sources */,
+				3BB66D7F68BE6BA85472E3E6 /* IndicatorTemplate.swift in Sources */,
 				4D4D0000000000000000003A /* LinkedIndicatorPack.swift in Sources */,
 				4D4D00000000000000000038 /* Indicators+BuiltInMarks.swift in Sources */,
 				4D4D00000000000000000036 /* Indicators+Building.swift in Sources */,
 				F17E00000000000000000030 /* StreamFilter+Store.swift in Sources */,
 				4D4D0000000000000000006F /* StreamFilter+Indicators.swift in Sources */,
 				F17E0000000000000000002C /* PredicateText.swift in Sources */,
+				B1B100000000000000000002 /* PredicateBuilder.swift in Sources */,
+				D0C575E2BD5329AF067BC01B /* PredicateBuilderEditor+Dropping.swift in Sources */,
+				503702C38313168133524A00 /* PredicateBuilderEditor.swift in Sources */,
+				E8020584E7122046237E2494 /* PredicateRowHandle.swift in Sources */,
+				D3595F3070EF79F1E3911AFC /* PredicateBuilder+Moving.swift in Sources */,
+				B1B100000000000000000004 /* PredicateBuilder+Templates.swift in Sources */,
+				B1B100000000000000000006 /* PredicateBuilderRow.swift in Sources */,
+				B1B100000000000000000008 /* PredicateBuilderRow+Operators.swift in Sources */,
+				B1B10000000000000000000A /* PredicateBuilderRowView.swift in Sources */,
+				B1B10000000000000000000C /* PredicateBuilderRowView+Layout.swift in Sources */,
+				B1B10000000000000000000E /* KeyPathChoices.swift in Sources */,
+				7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */,
+				2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */,
+				80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */,
+				075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */,
+				B1B100000000000000000010 /* PredicateEditorMode.swift in Sources */,
+				6C0CA1000000000000000006 /* PredicateText+Collections.swift in Sources */,
+				6EC3AA629CABB71FA286D905 /* PredicateText+Shapes.swift in Sources */,
 				4D4D00000000000000000087 /* PredicateLayout.swift in Sources */,
 				5E5E00000000000000000002 /* PredicateLayout+Passed.swift in Sources */,
 				F17E00000000000000000040 /* CompletionPlacement.swift in Sources */,
@@ -5421,11 +5835,14 @@
 				D15C00000000000000000168 /* RelatedEvents+Subquery.swift in Sources */,
 				D15C0000000000000000016A /* PredicateRecord+Sameness.swift in Sources */,
 				F17E00000000000000000038 /* NSExpression+Walking.swift in Sources */,
+				FE54248DB4BF6693BA41DF8E /* NSComparisonPredicate+Lists.swift in Sources */,
 				F17E0000000000000000000A /* CommandLineCompletion.swift in Sources */,
 				F17E00000000000000000008 /* CommandLineOptions.swift in Sources */,
 				CB1C00000000000000000032 /* EventHeader.swift in Sources */,
 				CB1C00000000000000000030 /* CommandLineEvents.swift in Sources */,
 				CB1C00000000000000000023 /* StreamSession.swift in Sources */,
+				7E3A00000000000000000041 /* StreamSession+Answers.swift in Sources */,
+				7E3A00000000000000000043 /* StreamSession+Tree.swift in Sources */,
 				CB1C00000000000000000021 /* StreamService.swift in Sources */,
 				4D4D000000000000000000BD /* SensorService.swift in Sources */,
 				4D4D000000000000000000BF /* SensorService+Protocol.swift in Sources */,
@@ -5617,6 +6034,9 @@
 				4D4D0000000000000000002A /* IndicatorCompiler.swift in Sources */,
 				3D4F00000000000000000059 /* FieldFilterConflicts.swift in Sources */,
 				4D4D00000000000000000030 /* CompiledIndicators.swift in Sources */,
+				6C0CF2000000000000000002 /* CompiledIndicators+Candidates.swift in Sources */,
+				6C0CF2000000000000000004 /* CompiledIndicators+Faults.swift in Sources */,
+				6C0CF1000000000000000004 /* CompiledIndicators+Limits.swift in Sources */,
 				3D2D0000000000000000002B /* CompiledIndicators+Sequences.swift in Sources */,
 				3D2D00000000000000000029 /* CompiledIndicators+Building.swift in Sources */,
 				4D4D00000000000000000085 /* CompiledIndicators+Source.swift in Sources */,
@@ -5627,6 +6047,7 @@
 				3D2D00000000000000000035 /* SequenceWindow.swift in Sources */,
 				3D2D00000000000000000033 /* SequenceChains.swift in Sources */,
 				3D2D0000000000000000003B /* SequenceChains+Chain.swift in Sources */,
+				5E7A0000000000000000A002 /* SequenceChains+Threshold.swift in Sources */,
 				3D2D00000000000000000039 /* SessionChains.swift in Sources */,
 				3D2D00000000000000000037 /* SequenceStore.swift in Sources */,
 				3D2D0000000000000000002F /* SequenceProgram.swift in Sources */,
@@ -5651,6 +6072,7 @@
 				7E5A1C00000000000000001F /* LaunchServicesRecord.swift in Sources */,
 				7E5A1C000000000000000023 /* LaunchedByParentUpgrader.swift in Sources */,
 				7E5A1C000000000000000030 /* LaunchServicesReader.swift in Sources */,
+				7E3A00000000000000000061 /* LaunchServicesLaunchNotices.swift in Sources */,
 				CA5936512E8B07FD008A115D /* ESSetModeEvent+CoreDataClass.swift in Sources */,
 				CA5936432E875F7B008A115D /* ESLaunchItem+CoreDataClass.swift in Sources */,
 				B7D0BB000000000000000008 /* ExportedLaunchItemBundle.swift in Sources */,
@@ -5727,11 +6149,17 @@
 				2847138C2A2E9D4D00FA4E59 /* ProfileAddEvent.swift in Sources */,
 				283C4D4829E0E16F009FF6D3 /* SubscriptionEngine.swift in Sources */,
 				4D4D00000000000000000060 /* IndicatorEngine.swift in Sources */,
+				6C0CA1000000000000000002 /* IndicatorEngine+Collections.swift in Sources */,
 				3D4F00000000000000000018 /* IndicatorPackOffer.swift in Sources */,
 				4D4D0000000000000000006D /* SensorSupport.swift in Sources */,
 				4D4D00000000000000000064 /* IndicatorViews.swift in Sources */,
 				4D4D00000000000000000066 /* IndicatorImportOffer.swift in Sources */,
 				3D4F0000000000000000005B /* IndicatorAbout.swift in Sources */,
+				827F76FD4130C253D35A21E7 /* Indicator+SaveBlocker.swift in Sources */,
+				F33EDF4E10C105CFBDF51FFC /* Indicator+TemplateBlanks.swift in Sources */,
+				BADD01D0182447D7E3DBA649 /* Indicator+Look.swift in Sources */,
+				51B458C00F34E1E26B5FB33D /* IndicatorOverlap.swift in Sources */,
+				3ADAFC2083F36607B616355B /* Indicator+EditorDefaults.swift in Sources */,
 				4D4D000000000000000000B9 /* IndicatorEditing.swift in Sources */,
 				28B9A92429DBD5FD006619FF /* ESGetTaskEvent+CoreDataClass.swift in Sources */,
 				2847138F2A2EA51A00FA4E59 /* ESProfileAddEvent+CoreDataClass.swift in Sources */,
@@ -5780,6 +6208,7 @@
 				3D4F00000000000000000016 /* SavedIndicatorSet+Verifying.swift in Sources */,
 				3D4F00000000000000000014 /* SavedIndicatorSet+Updates.swift in Sources */,
 				3D4F0000000000000000000A /* SavedIndicatorSet+Changes.swift in Sources */,
+				6C0C5A000000000000000004 /* SavedIndicatorSet+Collections.swift in Sources */,
 				3D4F00000000000000000006 /* SavedIndicatorSet+Packs.swift in Sources */,
 				28AF16612923099400AA75A5 /* ESMessage+CoreDataClass.swift in Sources */,
 				28A2501B299FF635007B0753 /* FileRenameEvent.swift in Sources */,
@@ -5816,6 +6245,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1D100000000000000000007 /* CollectionEntriesSection.swift in Sources */,
+				C1D100000000000000000005 /* IndicatorCollectionSheet.swift in Sources */,
+				C1D100000000000000000003 /* IndicatorCollectionsPage.swift in Sources */,
 				24335986185A20D17D721A1D /* XProtectRuleInspector.swift in Sources */,
 				788F99D11E27780CE2BAF1C9 /* XProtectRulesSettingsView.swift in Sources */,
 				7B60888FAC3B3E98CCB07864 /* NetworkFlowMetadataView.swift in Sources */,
@@ -5824,6 +6256,9 @@
 				6B6E51980668DC8FD060A12E /* CodeSigningFlagsFact.swift in Sources */,
 				3CBD5C7B993F6B50BEED74F2 /* SymbolStandIn+Drawing.swift in Sources */,
 				168FA48B03E34BE2C47E1033 /* ActionMenuItem.swift in Sources */,
+				253C89B51A5785F4926B7C67 /* WindowCloseGuard.swift in Sources */,
+				631C270B95EF0E1645CE212D /* BottomBarStack.swift in Sources */,
+				C0F7088391555CA795F2B78B /* DestructiveLabel.swift in Sources */,
 				D1B32B25E429320CAFFE8DB1 /* KeyPathBar.swift in Sources */,
 				08C9C789456DA24BDB90A94D /* EditorStatusBar.swift in Sources */,
 				1F7C2DDE1D3DEC4AFE0A95A8 /* EditorGutter.swift in Sources */,
@@ -5877,6 +6312,7 @@
 				D15C0000000000000000014F /* PredicateTextView.swift in Sources */,
 				D15C00000000000000000151 /* RecordKeyLibrary.swift in Sources */,
 				3B09005499A6B2009E0C7197 /* PredicateCompletion.swift in Sources */,
+				6C0CA100000000000000000A /* CompletionBadge.swift in Sources */,
 				F17E00000000000000000010 /* RequirementsView.swift in Sources */,
 				D15C00000000000000000106 /* TraceSession.swift in Sources */,
 				D15C000000000000000006A1 /* TraceSession+Saving.swift in Sources */,
@@ -5929,6 +6365,7 @@
 				CAC48AF42E24720700260C5F /* ProcessView.swift in Sources */,
 				7E5A1C30000000000000000A /* LaunchedByParentView.swift in Sources */,
 				7E5A1C900000000000000002 /* ProcessTreeCommands.swift in Sources */,
+				0C8FE436226363A5C1C185F5 /* IndicatorCommands.swift in Sources */,
 				7E5A1C900000000000000004 /* ProcessTreePrefsView.swift in Sources */,
 				7E5A1C900000000000000006 /* ProcessLineageMode.swift in Sources */,
 				7E5A1C30000000000000000C /* ParentsView.swift in Sources */,
@@ -5980,14 +6417,37 @@
 				F17E00000000000000000016 /* SettingsComponents.swift in Sources */,
 				4D4D0000000000000000007D /* SettingsCatalog.swift in Sources */,
 				F17E00000000000000000036 /* IndicatorsSettingsView.swift in Sources */,
+				6816176FC679FC8D23DDC59E /* IndicatorsSettingsView+Chooser.swift in Sources */,
+				93ED174210547445EA31ABE7 /* IndicatorTemplateGrid.swift in Sources */,
+				139E939FC466D53F8072D449 /* IndicatorChooser.swift in Sources */,
 				4D4D0000000000000000000E /* IndicatorRow.swift in Sources */,
 				4D4D0000000000000000006B /* IndicatorImportBanner.swift in Sources */,
 				3D4F0000000000000000001E /* IndicatorPackBanner.swift in Sources */,
-				4D4D00000000000000000010 /* IndicatorEditorSheet.swift in Sources */,
+				4D4D00000000000000000010 /* IndicatorEditor.swift in Sources */,
+				A6457519ABF0F92C402B4AE9 /* RulePredicateField.swift in Sources */,
+				80E6AB2BA160B0C6F53E0B10 /* IndicatorDetails.swift in Sources */,
+				FA47923B7CDB3B2AF5BE0282 /* IndicatorHeader.swift in Sources */,
+				192443842413A35784D85661 /* IndicatorEditorWindow.swift in Sources */,
 				F17E0000000000000000003E /* RepresentativeEventPicker.swift in Sources */,
+				B74901D6D63FFC32D793B600 /* EventFactSheet.swift in Sources */,
+				2EA7F6708433F1D0760100F3 /* SequenceFactSteps.swift in Sources */,
+				AFC7FA56093D21E7E849B4E1 /* EventFactRows.swift in Sources */,
+				93BDDCEEB890BF0225C4690A /* EventFactPicker.swift in Sources */,
 				F17E0000000000000000003C /* SymbolPicker.swift in Sources */,
-				3D2D0000000000000000001B /* SequenceStepsView.swift in Sources */,
+				ED1700000000000000000002 /* IndicatorPreview.swift in Sources */,
+				ED1700000000000000000004 /* IndicatorRuleSection.swift in Sources */,
+				ED1700000000000000000006 /* PredicateField.swift in Sources */,
+				B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */,
+				ED1700000000000000000008 /* RuleFields.swift in Sources */,
+				ED170000000000000000000A /* SequenceEditor.swift in Sources */,
+				99CD6313E1D1632681A5577C /* StepLinks.swift in Sources */,
+				E385BD4091FBD5706DAA7E1D /* SequenceStepRow.swift in Sources */,
+				F046513ACE209AB77A84FF31 /* KeyPathTextField.swift in Sources */,
+				4693E233494B0D44DCA33B6B /* SegmentedSwitch.swift in Sources */,
+				ED170000000000000000000C /* SequenceStepSection.swift in Sources */,
+				ED170000000000000000000E /* ThresholdFields.swift in Sources */,
 				F17E00000000000000000034 /* IndicatorStore.swift in Sources */,
+				6C0CA1000000000000000008 /* IndicatorStore+Collections.swift in Sources */,
 				4D4D00000000000000000069 /* IndicatorMarks.swift in Sources */,
 				F17E0000000000000000004A /* IndicatorsFile.swift in Sources */,
 				F17E00000000000000000012 /* SecurityExtensionSettingsView.swift in Sources */,
@@ -6084,7 +6544,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -6105,7 +6565,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_COMPILATION_MODE = singlefile;
@@ -6130,7 +6590,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.SutroESFrameworkTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -6171,7 +6631,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6225,7 +6685,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6406,7 +6866,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6451,7 +6911,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6491,7 +6951,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6531,7 +6991,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6570,7 +7030,7 @@
 					"$(PROJECT_DIR)/SutroESFramework",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				OTHER_LDFLAGS = (
 					"-sectcreate",
 					__TEXT,
@@ -6682,7 +7142,7 @@
 					"$(SDKROOT)/usr/lib/system",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent;
 				PRODUCT_NAME = "Mac Monitor";
 				SKIP_INSTALL = NO;
@@ -6715,7 +7175,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.securityextension;
 				PRODUCT_NAME = "$(inherited)";
 				SKIP_INSTALL = NO;
@@ -6743,7 +7203,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -6766,7 +7226,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -6793,7 +7253,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.1;
-				MARKETING_VERSION = 3.3.0;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.swiftlydetecting.agent.cli;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

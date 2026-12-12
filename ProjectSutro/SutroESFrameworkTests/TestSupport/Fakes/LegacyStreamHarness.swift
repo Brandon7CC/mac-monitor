@@ -20,6 +20,11 @@ final class LegacyStreamHarness: NSObject, NSXPCListenerDelegate {
         case v3_0
         /// 3.2.0 doesn't know the network flow events, and refuses a stream that names one.
         case v3_2
+        /// 3.3.0 ignores a request's ``StreamOptions/tree``. The stream then follows every process, and its answer
+        /// echoes no tree.
+        case v3_3
+        /// This build: it reads every request as it is, for a test that only holds the answers (``heldStarts``).
+        case current
     }
 
     private let harness: StreamHarness
@@ -27,13 +32,22 @@ final class LegacyStreamHarness: NSObject, NSXPCListenerDelegate {
     private let listener = NSXPCListener.anonymous()
     /// Every connection's relay, kept for as long as the harness.
     private let relays = Recorded<LegacyStreamRelay>()
+    /// Whether the answers to stream requests are held.
+    private let holdsStarts: Bool
+    /// The held answers to stream requests: run each to send it on.
+    let heldStarts = Recorded<() -> Void>()
+    /// One for each batch `macmonitor` answered.
+    let answeredBatches = Recorded<Void>()
 
     /// - Parameters:
     ///   - harness: The Security Extension the relays connect to.
     ///   - release: The release it stands for: 3.0.0 unless given.
-    init(relayingTo harness: StreamHarness, as release: Release = .v3_0) {
+    ///   - holdsStarts: Hold each answer to a stream request in ``heldStarts``, so batches reach `macmonitor` before
+    ///     it.
+    init(relayingTo harness: StreamHarness, as release: Release = .v3_0, holdsStarts: Bool = false) {
         self.harness = harness
         self.release = release
+        self.holdsStarts = holdsStarts
         super.init()
         listener.delegate = self
         listener.activate()
@@ -51,7 +65,8 @@ final class LegacyStreamHarness: NSObject, NSXPCListenerDelegate {
     ///   - connection: The new connection, from `macmonitor`.
     /// - Returns: Always `true`.
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
-        let relay = LegacyStreamRelay(downstream: connection, harness: harness, release: release)
+        let relay = LegacyStreamRelay(downstream: connection, harness: harness, release: release,
+                                      held: holdsStarts ? heldStarts : nil, answered: answeredBatches)
         relays.append(relay)
         connection.exportedInterface = SensorXPC.streamInterface
         connection.exportedObject = relay
@@ -71,6 +86,10 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
     private weak var downstream: NSXPCConnection?
     /// The release it reads requests as.
     private let release: LegacyStreamHarness.Release
+    /// Where the answers to stream requests are held, or `nil` to send them on.
+    private let held: Recorded<() -> Void>?
+    /// One for each batch `macmonitor` answered.
+    private let answered: Recorded<Void>
     /// The connection to the harness's service, which streams to the relay.
     private var upstream: NSXPCConnection?
 
@@ -78,9 +97,13 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
     ///   - downstream: `macmonitor`'s connection.
     ///   - harness: The Security Extension to relay to.
     ///   - release: The release it reads requests as.
-    init(downstream: NSXPCConnection, harness: StreamHarness, release: LegacyStreamHarness.Release) {
+    ///   - held: Where the answers to stream requests are held, or `nil` to send them on.
+    ///   - answered: One for each batch `macmonitor` answered.
+    init(downstream: NSXPCConnection, harness: StreamHarness, release: LegacyStreamHarness.Release,
+         held: Recorded<() -> Void>?, answered: Recorded<Void>) {
         self.downstream = downstream
         self.release = release
+        (self.held, self.answered) = (held, answered)
         super.init()
         upstream = harness.connect(reader: self)
     }
@@ -103,8 +126,9 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
         downstream?.remoteObjectProxyWithErrorHandler { _ in failed() } as? StreamReaderProtocol
     }
 
-    /// Relay a request as the release reads it: 3.0.0 without its field filters, and 3.2.0 refusing a stream that
-    /// names a network flow event, in 3.2.0's words.
+    /// Relay a request as the release reads it: 3.0.0 without its field filters, 3.2.0 refusing a stream that names
+    /// a network flow event, in 3.2.0's words, and 3.3.0 without its tree. The answer to a stream request may be
+    /// held.
     ///
     /// - Parameters:
     ///   - request: A JSON encoded ``StreamRequest``.
@@ -122,8 +146,16 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
                 let problem = "\(flow) isn't an event macmonitor can stream on this Mac."
                 return reply(StreamReply(status: .invalid, problem: problem, sensorVersion: "3.2.0 (1)").encoded())
             }
+        case .v3_3:
+            decoded.options?.tree = nil
+        case .current:
+            break
         }
-        service?.perform(decoded.encoded(), reply: reply)
+        guard let held, decoded.kind == .stream else {
+            service?.perform(decoded.encoded(), reply: reply)
+            return
+        }
+        service?.perform(decoded.encoded()) { answer in held.append { reply(answer) } }
     }
 
     /// Relay a mute request unchanged.
@@ -152,7 +184,10 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
     func receive(events: [Data], reply: @escaping () -> Void) {
         let finish = StreamClient.once { (_: Void) in reply() }
         guard let reader = reader(failed: { finish(()) }) else { return finish(()) }
-        reader.receive(events: events) { finish(()) }
+        reader.receive(events: events) { [answered] in
+            answered.append(())
+            finish(())
+        }
     }
 
     /// Relay a saved mute set change to `macmonitor`.

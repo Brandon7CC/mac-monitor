@@ -53,8 +53,47 @@ final class BoundedMatches {
                 constant = expression
             }
             return NSPredicate { object, variables in self.evaluate(comparison, constant, on: object, variables) }
+        case let comparison as NSComparisonPredicate where comparison.contains(where: Self.isSubquery):
+            return NSComparisonPredicate(leftExpression: try rewrite(comparison.leftExpression, for: audience),
+                                         rightExpression: try rewrite(comparison.rightExpression, for: audience),
+                                         modifier: comparison.comparisonPredicateModifier,
+                                         type: comparison.predicateOperatorType, options: comparison.options)
         default:
             return predicate
+        }
+    }
+
+    /// - Parameter expression: An expression.
+    /// - Returns: Is it a `SUBQUERY`? One of related events was replaced before (``RelatedEvents``), its `MATCHES`
+    ///   with it, so what's left goes through a record's array of objects.
+    private static func isSubquery(_ expression: NSExpression) -> Bool {
+        expression.expressionType == .subquery
+    }
+
+    /// The same expression, each `SUBQUERY`'s `MATCHES` replaced, wherever it is: as a comparison's side
+    /// (`SUBQUERY(event.exec.fds, $fd, ...).@count`), a function's argument or a set's member.
+    ///
+    /// - Parameters:
+    ///   - expression: A comparison's side, or a part of one.
+    ///   - audience: Who an error is for.
+    /// - Returns: The expression.
+    /// - Throws: ``CommandLineUsageError`` for a pattern that isn't a regular expression.
+    private func rewrite(_ expression: NSExpression, for audience: PredicateAudience) throws -> NSExpression {
+        guard expression.contains(where: Self.isSubquery) else { return expression }
+        switch expression.expressionType {
+        case .subquery:
+            guard let collection = expression.collection as? NSExpression else { return expression }
+            return NSExpression(forSubquery: collection, usingIteratorVariable: expression.variable,
+                                predicate: try rewrite(expression.predicate, for: audience))
+        case .function:
+            return NSExpression(forFunction: try rewrite(expression.operand, for: audience),
+                                selectorName: expression.function,
+                                arguments: try (expression.arguments ?? []).map { try rewrite($0, for: audience) })
+        case .aggregate:
+            let members = (expression.collection as? [NSExpression]) ?? []
+            return NSExpression(forAggregate: try members.map { try rewrite($0, for: audience) })
+        default:
+            return expression
         }
     }
 

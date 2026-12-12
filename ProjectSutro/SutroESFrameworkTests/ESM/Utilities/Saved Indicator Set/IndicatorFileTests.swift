@@ -155,6 +155,39 @@ final class IndicatorFileTests: XCTestCase {
                         + "Use event.new_flow != nil.")
     }
 
+    /// An incoming indicator's uses of collections are expanded with the collections the set will have, and checked
+    /// as they expand: one naming a collection the set doesn't have is refused, and so is a use that can't expand.
+    /// The event types it names are checked on the expanded predicate. One that needs a newer Mac Monitor isn't
+    /// expanded, since it never runs here.
+    func testIncomingUsesOfCollections() throws {
+        let collections = try IndicatorCollections([launchFolders()])
+        let user = collectionUser("Uses")
+        XCTAssertNoThrow(try IndicatorFile.validateIncoming([user], collections: collections))
+        XCTAssertEqual(thrown(IndicatorFileError.self) { try IndicatorFile.validateIncoming([user]) },
+                       .collectionUse("Uses", "There's no collection named $launch_folders."))
+        XCTAssertEqual(IndicatorFileError.collectionUse("Uses", "There's no collection named $launch_folders.")
+                        .description, "“Uses”: There's no collection named $launch_folders.")
+        let named = collectionUser("Named", comparing: "process.executable.name")
+        guard case .collectionUse("Named", let reason)? = thrown(IndicatorFileError.self, by: {
+            try IndicatorFile.validateIncoming([named], collections: collections)
+        }) else { return XCTFail("A name compared with paths joined") }
+        XCTAssertTrue(reason.contains("isn't a path"), reason)
+        let lowercase = ownIndicator("Lowercase", Self.exec + " AND target_path in $launch_folders")
+        guard case .collectionUse? = thrown(IndicatorFileError.self, by: {
+            try IndicatorFile.validateIncoming([lowercase], collections: collections)
+        }) else { return XCTFail("A lowercase in joined") }
+
+        let typed = IndicatorCollection(name: "types", entries: [.init(.literal, "ES_EVENT_TYPE_NOTIFY_NOPE")])
+        let comparesTypes = ownIndicator("Types", Self.exec + " AND es_event_type IN $types")
+        XCTAssertEqual(thrown(IndicatorFileError.self) {
+            try IndicatorFile.validateIncoming([comparesTypes], collections: IndicatorCollections([typed]))
+        }, .unknownEventTypes("Types", ["ES_EVENT_TYPE_NOTIFY_NOPE"]))
+
+        var later = collectionUser("Later", in: "not_yet")
+        later.minEngine = ReleaseVersion(9, 0, 0)
+        XCTAssertNoThrow(try IndicatorFile.validateIncoming([later], collections: collections))
+    }
+
     /// Every problem says which indicator, and which limit, in a sentence.
     func testEveryProblemIsASentence() {
         let id = UUID()
@@ -162,7 +195,7 @@ final class IndicatorFileTests: XCTestCase {
             .unsupportedVersion(2), .malformed("It isn't a JSON object."), .tooManyIndicators(3_000),
             .duplicateID(id, "Twin"), .predicateTooLong("Long"), .pastLimit("Named", "Its name is too long."),
             .unknownEventTypes("Unknown", ["X"]), .tooManyNodes(70_000), .tooManyRules(type: "EXEC", count: 300),
-            .noEventType("Flow", ["new_flow"]),
+            .noEventType("Flow", ["new_flow"]), .collectionUse("Uses", "There's no collection named $missing."),
         ]
         for error in errors {
             XCTAssertTrue(error.description.hasSuffix("."), error.description)

@@ -126,7 +126,7 @@ extension IndicatorProgram.View {
             return found == (node.op != .notEqualTo) ? .unconstrained : .never
         case .compare:
             return leaf(node).map { .anchored(cost: $0.shape.cost * $0.constants.count) } ?? .unconstrained
-        case .not, .anyCompare, .fieldCompare:
+        case .not, .anyCompare, .fieldCompare, .subquery:
             return .unconstrained
         }
     }
@@ -173,7 +173,7 @@ extension IndicatorProgram.View {
                 anchors.append(IndicatorAnchor(field: node.field, shape: leaf.shape, folding: leaf.folding,
                                                offset: constants[index].offset, length: constants[index].length))
             }
-        case .not, .truth, .eventType, .anyCompare, .fieldCompare:
+        case .not, .truth, .eventType, .anyCompare, .fieldCompare, .subquery:
             return
         }
     }

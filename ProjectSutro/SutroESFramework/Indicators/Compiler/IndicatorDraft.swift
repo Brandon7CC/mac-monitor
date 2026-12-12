@@ -27,6 +27,22 @@ indirect enum IndicatorDraft: Equatable {
     case eventType(IndicatorProgram.Operator, [Int])
     /// A field compared with another field of the same event (`IndicatorDraft+Fields.swift`).
     case compareFields(FieldComparison)
+    /// How many of a collection's objects hold for a predicate, compared with a whole number.
+    case subquery(Subquery)
+
+    /// `SUBQUERY(event.exec.fds, $fd, $fd.fd == 0).@count > 0`: a collection's count of the objects its conditions
+    /// hold for, compared with a whole number.
+    struct Subquery: Equatable {
+        /// The collection's `.@count`, `nil` when the event has no collection.
+        let count: IndicatorField
+        /// How the count is compared: `==`, `!=` or an ordering.
+        let op: IndicatorProgram.Operator
+        /// The number it's compared with.
+        let number: Int32
+        /// The conditions, on one object at a time, whose fields are its objects' keys
+        /// (``IndicatorField/element(_:)``).
+        let conditions: IndicatorDraft
+    }
 
     /// A field compared with constants.
     struct Comparison: Equatable {
@@ -82,6 +98,8 @@ extension IndicatorDraft {
     struct Builder {
         /// The nodes read so far.
         private(set) var nodes = 0
+        /// The `SUBQUERY` being read: its variable and its collection's key path.
+        private var subquery: (variable: String, collection: String)?
         /// Each direct field by its key path, as Foundation holds strings, so the parsed key paths aren't bridged to
         /// look up. Any other key path is a record field (``IndicatorField/record(_:)``).
         private static let fields = Dictionary(uniqueKeysWithValues: IndicatorField.allCases.map {
@@ -116,12 +134,28 @@ extension IndicatorDraft {
         }
 
         /// - Parameter comparison: A comparison.
-        /// - Returns: Its draft: a comparison of a field, or of the event's type.
+        /// - Returns: Its draft: a comparison of a field, or of the event's type, or a `SUBQUERY`, which `ANY` of a key
+        ///   inside an array of objects is (``NSComparisonPredicate/anyAsSubquery(of:)``).
         /// - Throws: ``SensorProblem`` when the Security Extension can't evaluate it.
-        private func draft(_ comparison: NSComparisonPredicate) throws -> IndicatorDraft {
-            if let test = PredicateEventTypes.payloadTest(comparison) {
+        private mutating func draft(_ comparison: NSComparisonPredicate) throws -> IndicatorDraft {
+            if subquery == nil, let test = PredicateEventTypes.payloadTest(comparison) {
                 let type = Int(eventStringToType(from: test.name).rawValue)
                 return .eventType(test.isPresent ? .equalTo : .notEqualTo, [type])
+            }
+            if comparison.leftExpression.operandIsSubquery {
+                return try draftSubquery(comparison)
+            }
+            /// `ANY` of a key inside an array of objects is its `SUBQUERY`, and compiles to the same program.
+            if subquery == nil, let lowered = comparison.anyAsSubquery() {
+                return try draftSubquery(lowered)
+            }
+            if comparison.rightExpression.operandIsSubquery {
+                throw SensorProblem.unsupported("\(comparison.predicateFormat): a SUBQUERY's .@count goes on the left, "
+                                                + "compared with a whole number")
+            }
+            if subquery != nil, ![.constantValue, .aggregate].contains(comparison.rightExpression.expressionType) {
+                throw SensorProblem.unsupported("\(comparison.predicateFormat) inside a SUBQUERY: its conditions "
+                                                + "compare its objects' keys with constants")
             }
             if comparison.rightExpression.expressionType == .keyPath {
                 return .compareFields(try FieldComparison(comparison))
@@ -135,9 +169,7 @@ extension IndicatorDraft {
             }
             let op = try Self.operator(of: comparison)
             let options = try Self.options(of: comparison)
-            let left = comparison.leftExpression
-            guard left.expressionType == .keyPath else { throw SensorProblem.unsupported("\(left), in \(part)") }
-            let field = try Self.field(at: left.keyPath)
+            let field = try field(of: comparison.leftExpression, in: part)
             let constants = try Self.constants(of: comparison.rightExpression, isSet: op == .in, part: part)
             if field == .esEventType, let named = Self.macMonitorEvent(in: constants) {
                 throw SensorProblem.noEventType(named.name)
@@ -148,6 +180,67 @@ extension IndicatorDraft {
             }
             try Self.check(field, op, options, isAny: isAny, constants, part: part)
             return .compare(Comparison(field: field, op: op, options: options, isAny: isAny, constants: constants))
+        }
+
+        /// - Parameters:
+        ///   - left: A comparison's left side.
+        ///   - part: The comparison, for a problem.
+        /// - Returns: The field it names: a key path of the record, or in a `SUBQUERY`, a key of its objects, as
+        ///   `$fd.fd`.
+        /// - Throws: ``SensorProblem`` for anything else, a key path of the record in a `SUBQUERY` among them.
+        private func field(of left: NSExpression, in part: Part) throws -> IndicatorField {
+            guard let subquery else {
+                guard left.expressionType == .keyPath else { throw SensorProblem.unsupported("\(left), in \(part)") }
+                return try Self.field(at: left.keyPath)
+            }
+            guard let key = left.keyPath(of: subquery.variable) else {
+                throw SensorProblem.unsupported("\(left) inside a SUBQUERY, in \(part): its conditions compare "
+                                                + "its objects' keys, as $\(subquery.variable).key")
+            }
+            return try IndicatorField.element(subquery.collection + "." + key)
+        }
+
+        /// Read `SUBQUERY(collection, $x, conditions).@count` compared with a whole number.
+        ///
+        /// - Parameter comparison: The comparison, whose left side is the `SUBQUERY`'s `.@count`.
+        /// - Returns: Its draft.
+        /// - Throws: ``SensorProblem`` for a `SUBQUERY` inside another, one of what isn't a collection the Security
+        ///   Extension reads, other than its `.@count`, and a count compared with other than a whole number by `==`,
+        ///   `!=` or an ordering.
+        private mutating func draftSubquery(_ comparison: NSComparisonPredicate) throws -> IndicatorDraft {
+            let part = Part(comparison: comparison)
+            let left = comparison.leftExpression, expression = left.operand
+            guard subquery == nil else { throw SensorProblem.unsupported("a SUBQUERY inside another, in \(part)") }
+            guard left.function == "valueForKeyPath:", left.arguments?.first?.namedKeyPath == RecordSchema.count,
+                  let collection = (expression.collection as? NSExpression)?.namedKeyPath else {
+                throw SensorProblem.unsupported("\(left), in \(part): a SUBQUERY is compared by its .@count")
+            }
+            guard RecordSchema.collections.contains(collection), case .kind = RecordSchema.lookup(collection + "."
+                + RecordSchema.count) else {
+                if case .unsupported(let reason) = RecordSchema.lookup(collection) {
+                    throw SensorProblem.unservedKind(collection, reason)
+                }
+                throw SensorProblem.unsupported("SUBQUERY over \(collection), in \(part): it goes over an array of "
+                                                + "objects, as event.exec.fds")
+            }
+            let op = try Self.operator(of: comparison)
+            guard comparison.comparisonPredicateModifier == .direct, comparison.options.isEmpty,
+                  ![.in, .beginsWith, .endsWith, .contains, .like].contains(op) else {
+                throw SensorProblem.unsupported("\(comparison.predicateOperatorType == .in ? "IN" : "that"), in "
+                                                + "\(part): a SUBQUERY's .@count is compared with a whole number")
+            }
+            let right = comparison.rightExpression
+            guard right.expressionType == .constantValue, let number = right.constantValue as? NSNumber,
+                  CFGetTypeID(number) != CFBooleanGetTypeID(), let whole = Int32(exactly: number.doubleValue),
+                  whole >= 0 else {
+                throw SensorProblem.mismatchedTypes("a SUBQUERY's .@count compares with a whole number from 0 "
+                                                    + "to \(Int32.max), in \(part)")
+            }
+            subquery = (expression.variable, collection)
+            defer { subquery = nil }
+            let conditions = try draft(expression.predicate)
+            return .subquery(Subquery(count: try IndicatorField.record(collection + "." + RecordSchema.count),
+                                      op: op, number: whole, conditions: conditions))
         }
 
         /// - Parameter keyPath: A key path, as a predicate names it.

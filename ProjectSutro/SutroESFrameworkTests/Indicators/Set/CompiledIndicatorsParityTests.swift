@@ -28,7 +28,7 @@ final class CompiledIndicatorsParityTests: XCTestCase {
     /// The synthetic corpus, the fixtures and the lineage trace.
     func testHitsAreTheMatchersOnTheCorpus() throws {
         let messages = try SyntheticCorpus.records().map(\.message) + allFixtureMessages() + lineageTrace()
-        try assertParity(messages)
+        try assertVerdictParity(messages)
     }
 
     /// Every event the macath harnesses recorded on macOS 27, which make many of the shipped indicators match. Each
@@ -37,7 +37,7 @@ final class CompiledIndicatorsParityTests: XCTestCase {
         var matched: [UUID: Int] = [:]
         var events = 0
         for (name, messages) in try macathEvents() {
-            try assertParity(messages, in: name).forEach { matched[$0.key, default: 0] += $0.value }
+            try assertVerdictParity(messages, in: name).forEach { matched[$0.key, default: 0] += $0.value }
             events += messages.count
         }
         XCTAssertGreaterThan(events, 1_000)
@@ -54,40 +54,6 @@ final class CompiledIndicatorsParityTests: XCTestCase {
             return copy
         }
         let messages = try SyntheticCorpus.records().map(\.message) + lineageTrace()
-        try assertParity(messages, indicators: zip(Indicator.defaults, copies).flatMap { [$0, $1] })
-    }
-}
-
-
-// MARK: - Checking parity
-extension CompiledIndicatorsParityTests {
-    /// Check the compiled set's hits on each event against the matcher's on it as stored.
-    ///
-    /// - Parameters:
-    ///   - messages: The events.
-    ///   - source: Where they're from, for failures.
-    ///   - indicators: The indicators.
-    /// - Returns: How many events each indicator matched.
-    /// - Throws: The error storing an event.
-    @discardableResult
-    func assertParity(_ messages: [Message], in source: String = "", indicators: [Indicator] = Indicator.defaults,
-                      file: StaticString = #filePath, line: UInt = #line) throws -> [UUID: Int] {
-        let compiled = CompiledIndicators(indicators)
-        var values = MessageValueCache()
-        var matched: [UUID: Int] = [:]
-        try withEventStore(messages) { _, stored in
-            let matcher = IndicatorMatcher(indicators)
-            for (message, event) in zip(messages, stored) {
-                let expected = matcher.matches(event).map(\.id)
-                let evaluation = compiled.evaluate(message, values: &values)
-                let label = "\(source) \(message.es_event_type) \(message.target_path ?? "")"
-                XCTAssertEqual(evaluation.hits.map(\.id), expected, label, file: file, line: line)
-                XCTAssertEqual(evaluation.undetermined, [], label, file: file, line: line)
-                XCTAssertEqual(values.lastEventRefused, 0, label, file: file, line: line)
-                evaluation.hits.forEach { matched[$0.id, default: 0] += 1 }
-            }
-        }
-        XCTAssertEqual(values.scanExhaustedEvents, 0, source, file: file, line: line)
-        return matched
+        try assertVerdictParity(messages, indicators: zip(Indicator.defaults, copies).flatMap { [$0, $1] })
     }
 }

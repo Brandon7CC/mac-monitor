@@ -140,4 +140,15 @@ final class IndicatorEngineChangeTests: XCTestCase {
         XCTAssertFalse(after.contains { $0.id == opened.id })
         XCTAssertTrue(after.contains { $0.id == added.id })
     }
+
+    /// An editor's window is the same window while its indicator changes elsewhere: two editors of one indicator are
+    /// equal, whatever each holds, and editors of two indicators aren't.
+    func testAnIndicatorHasOneEditorWindow() {
+        let opened = IndicatorEditing.existing(Indicator.defaults[0])
+        var switched = Indicator.defaults[0]
+        switched.isEnabled.toggle()
+        XCTAssertEqual(opened, IndicatorEditing.existing(switched))
+        XCTAssertEqual(Set([opened, IndicatorEditing.existing(switched)]).count, 1)
+        XCTAssertNotEqual(opened, IndicatorEditing.existing(Indicator.defaults[1]))
+    }
 }
