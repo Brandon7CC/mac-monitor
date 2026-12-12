@@ -44,10 +44,12 @@ final class CompletingTextView: NSTextView {
         }
     }
 
-    /// The rest of the chosen completion, drawn in grey after the cursor, when the cursor ends the word.
+    /// The rest of the chosen completion, drawn in grey after the cursor, when the cursor ends the word. One that
+    /// writes `ANY` or a `SUBQUERY` shape around its word shows the rest of the word.
     private var ghost: String? {
         guard let completion, isListShowing, completion.items.indices.contains(selected) else { return nil }
-        let typed = (string as NSString).substring(with: completion.range), word = completion.items[selected].word
+        let typed = (string as NSString).substring(with: completion.range), item = completion.items[selected]
+        let word = item.text.hasPrefix(typed) ? item.text : item.word
         let caret = selectedRange().location, text = string as NSString
         let next = caret < text.length ? text.substring(with: NSRange(location: caret, length: 1)) : " "
         guard word.hasPrefix(typed), word.count > typed.count, " \t\n),".contains(next) else { return nil }
@@ -197,15 +199,17 @@ final class CompletingTextView: NSTextView {
         needsDisplay = true
     }
 
-    /// Replace the word with a completion, undoably.
+    /// Replace the word with what a completion writes, undoably, and put the cursor where it says: inside a
+    /// `SUBQUERY` shape, after its variable's dot, so its keys complete next.
     ///
     /// - Parameter index: The completion's place in the list.
     private func accept(_ index: Int) {
         guard let completion, completion.items.indices.contains(index) else { return }
-        let word = completion.items[index].word
+        let item = completion.items[index]
         hideCompletion()
-        if shouldChangeText(in: completion.range, replacementString: word) {
-            replaceCharacters(in: completion.range, with: word)
+        if shouldChangeText(in: completion.range, replacementString: item.text) {
+            replaceCharacters(in: completion.range, with: item.text)
+            setSelectedRange(NSRange(location: completion.range.location + item.caret, length: 0))
             didChangeText()
         }
     }

@@ -141,6 +141,24 @@ public enum PredicateText {
             /// Its JSON type for a key, such as "string", or "" for anything else.
             public let type: String
             public let summary: String?
+            /// What taking it writes in place of the word typed: the word, or a shape around it
+            /// (``shaped(_:typed:before:for:)``).
+            public let text: String
+            /// Where the cursor goes in ``text``, in UTF-16 units: its end, or inside a shape.
+            public let caret: Int
+
+            /// - Parameters:
+            ///   - word: The word the list shows.
+            ///   - kind: What it is.
+            ///   - type: Its JSON type for a key, or "".
+            ///   - summary: What the schema says of it.
+            ///   - text: What taking it writes, or `nil` for the word.
+            ///   - caret: Where the cursor goes in the text, or `nil` for its end.
+            init(word: String, kind: Kind, type: String, summary: String?, text: String? = nil, caret: Int? = nil) {
+                (self.word, self.kind, self.type, self.summary) = (word, kind, type, summary)
+                self.text = text ?? word
+                self.caret = caret ?? (self.text as NSString).length
+            }
         }
 
         /// The word, which each completion replaces.
@@ -162,7 +180,8 @@ public enum PredicateText {
     /// What completes the word before a location: a key path's next key (`event.exec.target` for `event.exec.ta`), a
     /// keyword or related events, a key path by its last key (`is_adhoc`), a `SUBQUERY` variable's key (`$fd.type`
     /// in `SUBQUERY(event.exec.fds, $fd, ...)`), a collection's name after `IN` (``collectionCompletions(in:at:of:)``),
-    /// or inside quotes a value the schema lists, such as an event type's name.
+    /// or inside quotes a value the schema lists, such as an event type's name. An array of objects and `SUBQUERY`
+    /// write the `SUBQUERY` shape, and a key inside one writes `ANY` before it (``shaped(_:typed:before:for:)``).
     ///
     /// - Parameters:
     ///   - text: A predicate.
@@ -206,7 +225,8 @@ public enum PredicateText {
             words = pathCompletions(typed, keywords: true, lineage: audience.readsLineage)
         }
         words.removeAll { $0 == typed }
-        let items = words.map { item(for: $0, variable: variable, base: base) }
+        var items = words.map { item(for: $0, variable: variable, base: base) }
+        if variable.isEmpty { items = shaped(items, typed: typed, before: string.substring(to: start), for: audience) }
         return items.isEmpty ? nil : Completion(range: range, items: items)
     }
 

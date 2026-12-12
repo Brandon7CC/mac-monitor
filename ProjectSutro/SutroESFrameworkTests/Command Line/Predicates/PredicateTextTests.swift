@@ -106,6 +106,50 @@ final class PredicateTextTests: XCTestCase {
         XCTAssertNil(completions("nothing.like.this"))
     }
 
+    /// Taking an array of objects, or `SUBQUERY`, writes the `SUBQUERY` shape with the variable the compiler names,
+    /// the cursor after its dot, where the variable's keys complete. A `SUBQUERY` goes through each array, an event's
+    /// the text names first, and an indicator's only through those the Security Extension reads. A key inside an array
+    /// of objects writes `ANY` before it, once. Inside `SUBQUERY(` the array is written alone.
+    func testCompletionsWriteShapes() throws {
+        func item(_ text: String, _ word: String, for audience: PredicateAudience = .indicator) throws
+            -> PredicateText.Completion.Item {
+            let found = PredicateText.completions(in: text, at: (text as NSString).length, for: audience)
+            return try XCTUnwrap(found?.items.first { $0.word == word }, "\(word) after \(text)")
+        }
+        func written(_ item: PredicateText.Completion.Item) -> String {
+            let text = item.text as NSString
+            return text.substring(to: item.caret) + "|" + text.substring(from: item.caret)
+        }
+        XCTAssertEqual(PredicateText.subqueryShape(of: "event.exec.certificate_chain").text,
+                       "SUBQUERY(event.exec.certificate_chain, $c, $c. == ).@count > 0")
+        XCTAssertEqual(written(try item("event.exec != nil AND event.exec.f", "event.exec.fds")),
+                       "SUBQUERY(event.exec.fds, $fd, $fd.| == ).@count > 0")
+        let shape = "SUBQUERY(event.exec.fds, $fd, $fd. == ).@count > 0"
+        XCTAssertEqual(written(try item("event.exec != nil AND SUBQ", shape)),
+                       "SUBQUERY(event.exec.fds, $fd, $fd.| == ).@count > 0")
+        let subquery = try XCTUnwrap(PredicateText.completions(in: "event.exec != nil AND SUBQUERY", at: 30,
+                                                               for: .indicator))
+        XCTAssertEqual(subquery.words, ["SUBQUERY(event.exec.certificate_chain, $c, $c. == ).@count > 0", shape,
+                                        "SUBQUERY(event.authorization_judgement.results, $result, $result. == )"
+                                            + ".@count > 0"])
+        XCTAssertEqual(PredicateText.completions(in: "SUBQUERY", at: 8, for: .search)?.words.count,
+                       RecordSchema.collections.count)
+        XCTAssertTrue(PredicateText.completions(in: "SUBQ", at: 4)?.words.contains("SUBQUERY") == true)
+        let typed = written(try item("event.exec.fds.ty", "event.exec.fds.type"))
+        XCTAssertEqual(typed, "ANY event.exec.fds.type|")
+        XCTAssertEqual(written(try item("ANY event.exec.fds.ty", "event.exec.fds.type")), "event.exec.fds.type|")
+        XCTAssertEqual(written(try item("ANY event.exec.f", "event.exec.fds")), "event.exec.fds|")
+        XCTAssertEqual(written(try item("NONE event.exec.fds.pipe.p", "event.exec.fds.pipe.pipe_id")),
+                       "event.exec.fds.pipe.pipe_id|")
+        XCTAssertEqual(written(try item("pipe_i", "event.exec.fds.pipe.pipe_id")), "ANY event.exec.fds.pipe.pipe_id|")
+        XCTAssertEqual(written(try item("SUBQUERY(event.exec.f", "event.exec.fds")), "event.exec.fds|")
+        XCTAssertEqual(written(try item("event.exec.tar", "event.exec.target")), "event.exec.target|")
+        let filled = shape.replacingOccurrences(of: "$fd. ", with: "$fd.ty ")
+        let caret = PredicateText.subqueryShape(of: "event.exec.fds").caret
+        let keys = PredicateText.completions(in: filled, at: caret + 2)
+        XCTAssertEqual(keys?.words, ["$fd.type"])
+    }
+
     /// A `SUBQUERY` variable's keys are its array's objects', so the editor checks `$fd.fd` as `event.exec.fds.fd`, and
     /// a Boolean one alone is compared with `YES`. Related events' variables start at the record.
     func testASubqueryVariablesKeysAreItsArrays() throws {
