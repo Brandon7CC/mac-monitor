@@ -79,7 +79,7 @@ final class PredicateEditorModeTests: XCTestCase {
         mode.textChanged(#"process.signing_id == "com.apple.ls""#)
         XCTAssertEqual(mode.mode, .builder)
         XCTAssertEqual(mode.generation, 2)
-        mode.textChanged("ANY event.exec.args == '-c'")
+        mode.textChanged("ANY process.signing_id == '-c'")
         XCTAssertEqual(mode.mode, .text)
         XCTAssertEqual(mode.refusal?.description, "The builder can't show ANY.")
         mode.textChanged(#"event.exec.args CONTAINS "-c""#)

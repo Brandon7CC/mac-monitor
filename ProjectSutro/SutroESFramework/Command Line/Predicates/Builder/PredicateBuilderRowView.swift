@@ -165,7 +165,8 @@ final class PredicateBuilderRowView: NSView {
         for op in offered {
             if menu.numberOfItems > 0, op.group != group { menu.addItem(.separator()) }
             group = op.group
-            let item = menu.addItem(withTitle: op == row.op ? op.title + optionsSuffix : op.title, action: nil,
+            let title = row.title(of: op)
+            let item = menu.addItem(withTitle: op == row.op ? title + optionsSuffix : title, action: nil,
                                     keyEquivalent: "")
             item.representedObject = op
             item.state = op == row.op ? .on : .off

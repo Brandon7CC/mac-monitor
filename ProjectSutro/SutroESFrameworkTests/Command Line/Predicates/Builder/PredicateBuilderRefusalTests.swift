@@ -18,7 +18,7 @@ import XCTest
 final class PredicateBuilderRefusalTests: XCTestCase {
     /// Each refused text, and why.
     private static let refused: [(text: String, reason: String)] = [
-        (#"ANY event.exec.args == "-c""#, "The builder can't show ANY."),
+        (#"ANY process.signing_id == "-c""#, "The builder can't show ANY."),
         (#"ALL event.exec.args BEGINSWITH "-""#, "The builder can't show ALL."),
         (#"SUBQUERY(event.exec.args, $a, $a == "-c").@count > 0"#, "The builder can't show SUBQUERY."),
         ("event.exec.args.@count > 2", "The builder can't show @count."),
@@ -41,9 +41,9 @@ final class PredicateBuilderRefusalTests: XCTestCase {
          + "compared with a number."),
         (#"process.executable.path == 5"#, "The builder can't show process.executable.path compared with a number."),
         (#"someone.own_key IN {1, "a"}"#, "The builder can't show someone.own_key compared with that value."),
-        (#"process.signing_id == "a" AND (ANY event.exec.args == "-c" OR process.signing_id == nil)"#,
+        (#"process.signing_id == "a" AND (ANY process.signing_id == "-c" OR process.signing_id == nil)"#,
          "The builder can't show ANY."),
-        (#"NOT ANY event.exec.args == "-c""#, "The builder can't show ANY."),
+        (#"NOT ANY process.signing_id == "-c""#, "The builder can't show ANY."),
         ("", "The builder doesn't show an empty predicate."),
         (" \n\t", "The builder doesn't show an empty predicate."),
         ("process.executable.path ==", "The builder needs a predicate that parses."),

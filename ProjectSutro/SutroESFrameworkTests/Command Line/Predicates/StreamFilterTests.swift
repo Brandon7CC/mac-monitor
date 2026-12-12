@@ -250,6 +250,33 @@ final class StreamFilterTests: XCTestCase {
         XCTAssertFalse(try predicate.copy.evaluate(on: relatedRecords[0]))
     }
 
+    /// `ANY` of a key inside a related event's array of objects reads as its `SUBQUERY`, as it does on the searched
+    /// event, so an object without the key is `nil` there too. It does in conditions on both events as well.
+    func testAnyInsideARelatedEventsList() throws {
+        func exec(_ time: Int, _ descriptor: NSDictionary) -> NSDictionary {
+            ["global_seq_num": time, "mach_time": time, "es_event_type": "ES_EVENT_TYPE_NOTIFY_EXEC",
+             "event": ["exec": ["fds": [descriptor]]]]
+        }
+        let records = [exec(1, ["fd": 0, "type": "PROX_FDTYPE_VNODE"]),
+                       exec(2, ["fd": 1, "type": "PROX_FDTYPE_PIPE", "pipe": ["pipe_id": 7]])]
+        let cases: [(any: String, searched: [Bool], related: [Bool])] = [
+            ("ANY event.exec.fds.pipe.pipe_id == nil", [true, false], [false, true]),
+            ("ANY event.exec.fds.pipe.pipe_id != nil", [false, true], [true, false]),
+            ("NONE event.exec.fds.pipe.pipe_id == nil", [false, true], [true, false]),
+        ]
+        for (any, searched, related) in cases {
+            XCTAssertEqual(try records.map { try StreamFilter.Predicate(any, for: .search).evaluate(on: $0) },
+                           searched, any)
+            let condition = any.replacingOccurrences(of: "event.", with: "$e.event.")
+            for source in ["SUBQUERY(events, $e, \(condition)).@count > 0",
+                           "SUBQUERY(events, $e, \(condition) OR $e.mach_time == mach_time).@count > 0"] {
+                let predicate = try StreamFilter.Predicate(source, for: .search)
+                try records.forEach(predicate.collect)
+                XCTAssertEqual(try records.map { try predicate.evaluate(on: $0) }, related, source)
+            }
+        }
+    }
+
     /// A `SUBQUERY` without conditions on both events leaves out exactly the events that are the searched event
     /// (``PredicateRecord/isSame(as:)``): itself, every copy of it, and one whose type is `null` as the searched
     /// event's is. A searched event without a type is left out only as itself.

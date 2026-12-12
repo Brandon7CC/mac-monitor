@@ -134,7 +134,8 @@ extension IndicatorDraft {
         }
 
         /// - Parameter comparison: A comparison.
-        /// - Returns: Its draft: a comparison of a field, or of the event's type.
+        /// - Returns: Its draft: a comparison of a field, or of the event's type, or a `SUBQUERY`, which `ANY` of a key
+        ///   inside an array of objects is (``NSComparisonPredicate/anyAsSubquery(of:)``).
         /// - Throws: ``SensorProblem`` when the Security Extension can't evaluate it.
         private mutating func draft(_ comparison: NSComparisonPredicate) throws -> IndicatorDraft {
             if subquery == nil, let test = PredicateEventTypes.payloadTest(comparison) {
@@ -143,6 +144,10 @@ extension IndicatorDraft {
             }
             if comparison.leftExpression.operandIsSubquery {
                 return try draftSubquery(comparison)
+            }
+            /// `ANY` of a key inside an array of objects is its `SUBQUERY`, and compiles to the same program.
+            if subquery == nil, let lowered = comparison.anyAsSubquery() {
+                return try draftSubquery(lowered)
             }
             if comparison.rightExpression.operandIsSubquery {
                 throw SensorProblem.unsupported("\(comparison.predicateFormat): a SUBQUERY's .@count goes on the left, "

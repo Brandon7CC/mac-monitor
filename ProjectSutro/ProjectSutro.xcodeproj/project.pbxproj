@@ -671,6 +671,7 @@
 		93ED174210547445EA31ABE7 /* IndicatorTemplateGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7714A5F970531E4753F04B33 /* IndicatorTemplateGrid.swift */; };
 		139E939FC466D53F8072D449 /* IndicatorChooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37C4A8D9C375AF96F1B7085 /* IndicatorChooser.swift */; };
 		F17E00000000000000000038 /* NSExpression+Walking.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000037 /* NSExpression+Walking.swift */; };
+		FE54248DB4BF6693BA41DF8E /* NSComparisonPredicate+Lists.swift in Sources */ = {isa = PBXBuildFile; fileRef = 866D84F1170F19D7B2E3711B /* NSComparisonPredicate+Lists.swift */; };
 		F17E0000000000000000003A /* Indicators+Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E00000000000000000039 /* Indicators+Defaults.swift */; };
 		3BB66D7F68BE6BA85472E3E6 /* IndicatorTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF3F4A8F075B1099DB78FAA /* IndicatorTemplate.swift */; };
 		F17E0000000000000000003C /* SymbolPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000003B /* SymbolPicker.swift */; };
@@ -1648,6 +1649,7 @@
 		7714A5F970531E4753F04B33 /* IndicatorTemplateGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorTemplateGrid.swift; sourceTree = "<group>"; };
 		B37C4A8D9C375AF96F1B7085 /* IndicatorChooser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorChooser.swift; sourceTree = "<group>"; };
 		F17E00000000000000000037 /* NSExpression+Walking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSExpression+Walking.swift"; sourceTree = "<group>"; };
+		866D84F1170F19D7B2E3711B /* NSComparisonPredicate+Lists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSComparisonPredicate+Lists.swift"; sourceTree = "<group>"; };
 		F17E00000000000000000039 /* Indicators+Defaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Indicators+Defaults.swift"; sourceTree = "<group>"; };
 		7BF3F4A8F075B1099DB78FAA /* IndicatorTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorTemplate.swift"; sourceTree = "<group>"; };
 		F17E0000000000000000003B /* SymbolPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolPicker.swift; sourceTree = "<group>"; };
@@ -5101,6 +5103,7 @@
 				D15C00000000000000000161 /* BoundedMatches.swift */,
 				4D4D00000000000000000021 /* PredicateEventTypes.swift */,
 				F17E00000000000000000037 /* NSExpression+Walking.swift */,
+				866D84F1170F19D7B2E3711B /* NSComparisonPredicate+Lists.swift */,
 			);
 			path = "Stream Filter";
 			sourceTree = "<group>";
@@ -5828,6 +5831,7 @@
 				D15C00000000000000000168 /* RelatedEvents+Subquery.swift in Sources */,
 				D15C0000000000000000016A /* PredicateRecord+Sameness.swift in Sources */,
 				F17E00000000000000000038 /* NSExpression+Walking.swift in Sources */,
+				FE54248DB4BF6693BA41DF8E /* NSComparisonPredicate+Lists.swift in Sources */,
 				F17E0000000000000000000A /* CommandLineCompletion.swift in Sources */,
 				F17E00000000000000000008 /* CommandLineOptions.swift in Sources */,
 				CB1C00000000000000000032 /* EventHeader.swift in Sources */,

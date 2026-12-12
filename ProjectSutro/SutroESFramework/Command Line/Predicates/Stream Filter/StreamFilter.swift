@@ -110,7 +110,9 @@ public struct StreamFilter: Equatable {
             self.parsed = parsed
             matches = BoundedMatches()
             related = RelatedEvents(matches: matches)
-            predicate = try matches.rewrite(related.rewrite(parsed, for: audience), for: audience)
+            /// `ANY` of a key inside an array of objects is evaluated as its `SUBQUERY`, as the compiler reads it.
+            predicate = try matches.rewrite(related.rewrite(parsed.loweringAnyInsideLists(), for: audience),
+                                            for: audience)
             self.source = source
             self.audience = audience
         }

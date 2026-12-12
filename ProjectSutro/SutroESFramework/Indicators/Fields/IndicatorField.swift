@@ -165,10 +165,10 @@ public struct IndicatorField: Hashable, Sendable {
     /// - Parameter path: A record's key path.
     /// - Returns: The field.
     /// - Throws: ``SensorProblem/unservedField(_:)`` for a key path the record doesn't have,
-    ///   ``SensorProblem/insideList(_:collection:key:)`` for one inside an array of objects that a `SUBQUERY`
-    ///   compares, ``SensorProblem/unservedKind(_:_:)`` for any other whose value can't be compared on its own, such
-    ///   as an object, ``SensorProblem/uncountable(_:)`` for the `.@count` of what isn't an array of the record, and
-    ///   ``SensorProblem/unsupported(_:)`` for any other aggregate.
+    ///   ``SensorProblem/insideList(_:collection:key:)`` for one inside an array of objects that `ANY` or a
+    ///   `SUBQUERY` compares, ``SensorProblem/unservedKind(_:_:)`` for any other whose value can't be compared on
+    ///   its own, such as an object, ``SensorProblem/uncountable(_:)`` for the `.@count` of what isn't an array of
+    ///   the record, and ``SensorProblem/unsupported(_:)`` for any other aggregate.
     public static func record(_ path: String) throws(SensorProblem) -> IndicatorField {
         if let field = IndicatorField(path: path) { return field }
         switch RecordSchema.lookup(path) {
@@ -195,6 +195,16 @@ public struct IndicatorField: Hashable, Sendable {
             default: return false
             }
         }
+    }
+
+    /// Is a key path one key of an array of objects' objects that `ANY` compares, as in
+    /// `ANY event.exec.fds.type == "PROX_FDTYPE_PIPE"` (``NSComparisonPredicate/anyAsSubquery(of:)``)? An object or an
+    /// array inside one isn't. The builder's key list offers these, and its rows write `ANY` before them.
+    ///
+    /// - Parameter path: A record's key path.
+    /// - Returns: Whether `ANY` of it compiles.
+    public static func comparesWithAny(at path: String) -> Bool {
+        RecordSchema.collection(containing: path) != nil && (try? element(path)) != nil
     }
 
     /// The field a `SUBQUERY`'s `$fd.fd` names: a key of an array of objects' objects, by its key path from the

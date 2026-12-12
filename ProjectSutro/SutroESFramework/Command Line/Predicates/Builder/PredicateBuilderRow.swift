@@ -42,6 +42,8 @@ public struct PredicateBuilderRow: Equatable {
     public var options: NSComparisonPredicate.Options
     /// The value. Its case follows the operator.
     public var value: Value
+    /// Is it `ANY` of a key of an array's objects or of a list of strings (``comparesWithAny(_:)``)?
+    public internal(set) var isAny = false
 
     /// A row nobody has filled in yet: no key, `is`, and no text.
     public static let blank = PredicateBuilderRow(key: "", kind: .string, op: operators[0], options: [],
@@ -77,7 +79,8 @@ public struct PredicateBuilderRow: Equatable {
         guard let value = Self.value(of: constant, shape: shape, kind: kind) else {
             throw .init("The builder can't show \(key) compared with \(Self.describe(constant)).")
         }
-        self.init(key: key, kind: kind, op: op, options: comparison.options, value: value)
+        self.init(key: key, kind: kind, op: op, options: comparison.options, value: value,
+                  isAny: comparison.comparisonPredicateModifier == .any)
         guard self.predicate == predicate else {
             throw .init("The builder can't show \(comparison.predicateFormat) exactly.")
         }
@@ -89,8 +92,10 @@ public struct PredicateBuilderRow: Equatable {
     ///   - op: The operator.
     ///   - options: `[c]` and `[d]`.
     ///   - value: The value, whose case follows the operator.
-    init(key: String, kind: Kind, op: Operator, options: NSComparisonPredicate.Options, value: Value) {
-        (self.key, self.kind, self.op, self.options, self.value) = (key, kind, op, options, value)
+    ///   - isAny: Is it `ANY` of the key?
+    init(key: String, kind: Kind, op: Operator, options: NSComparisonPredicate.Options, value: Value,
+         isAny: Bool = false) {
+        (self.key, self.kind, self.op, self.options, self.value, self.isAny) = (key, kind, op, options, value, isAny)
     }
 
     /// Does the operator take `[c]` and `[d]`? Only a comparison with text does.
@@ -110,7 +115,7 @@ public struct PredicateBuilderRow: Equatable {
         case .none: right = NSExpression(forConstantValue: nil)
         }
         let comparison = NSComparisonPredicate(leftExpression: NSExpression(forKeyPath: key), rightExpression: right,
-                                               modifier: .direct, type: op.type,
+                                               modifier: isAny ? .any : .direct, type: op.type,
                                                options: takesOptions ? options : [])
         return op.negated ? NSCompoundPredicate(notPredicateWithSubpredicate: comparison) : comparison
     }
@@ -121,13 +126,10 @@ public struct PredicateBuilderRow: Equatable {
 extension PredicateBuilderRow {
     /// - Parameter comparison: A comparison.
     /// - Returns: Its key path, as the row's key chooser shows it.
-    /// - Throws: ``PredicateBuilder/Refusal`` when its left side isn't a plain key path compared directly.
+    /// - Throws: ``PredicateBuilder/Refusal`` when its left side isn't a plain key path compared directly, or with
+    ///   `ANY` for a key of an array's objects or a list of strings.
     private static func key(of comparison: NSComparisonPredicate) throws(PredicateBuilder.Refusal) -> String {
-        switch comparison.comparisonPredicateModifier {
-        case .any: throw .init("The builder can't show ANY.")
-        case .all: throw .init("The builder can't show ALL.")
-        default: break
-        }
+        if comparison.comparisonPredicateModifier == .all { throw .init("The builder can't show ALL.") }
         let left = comparison.leftExpression
         if left.contains(where: { $0.expressionType == .subquery || $0.operandIsSubquery }) {
             throw .init("The builder can't show SUBQUERY.")
@@ -138,6 +140,9 @@ extension PredicateBuilderRow {
         }
         if let aggregate = key.split(separator: ".").first(where: { $0.hasPrefix("@") }) {
             throw .init("The builder can't show \(aggregate).")
+        }
+        if comparison.comparisonPredicateModifier == .any, !comparesWithAny(key) {
+            throw .init("The builder can't show ANY.")
         }
         return key
     }
@@ -230,18 +235,28 @@ extension PredicateBuilderRow {
 // MARK: - Kinds
 public extension PredicateBuilderRow {
     /// - Parameter key: A key path.
-    /// - Returns: What the telemetry schema or a lineage field says it holds, or `nil` for an object, an array, the
-    ///   ancestors' values, or a key path neither knows.
+    /// - Returns: What the telemetry schema or a lineage field says it holds, text for each value of a list of
+    ///   strings, or `nil` for an object, any other array, or a key path neither knows.
     static func kind(of key: String) -> Kind? {
         if let type = RecordKeyPaths.shared.nodes[key]?.type {
+            if RecordSchema.lookup(key) == .kind(.strings) { return .string }
             return ["string": .string, "integer": .number, "number": .number, "boolean": .boolean][type]
         }
         switch LineageField.all.first(where: { $0.path == key })?.kind {
-        case .string: return .string
+        case .string, .strings: return .string
         case .number: return .number
         case .boolean: return .boolean
-        case .strings, nil: return nil
+        case nil: return nil
         }
+    }
+
+    /// - Parameter key: A key path.
+    /// - Returns: Is it compared with `ANY`? A key of an array's objects is
+    ///   (``IndicatorField/comparesWithAny(at:)``), and so is a list of strings, such as `event.exec.args` or
+    ///   `lineage.paths`.
+    static func comparesWithAny(_ key: String) -> Bool {
+        IndicatorField.comparesWithAny(at: key) || RecordSchema.lookup(key) == .kind(.strings)
+            || LineageField.all.contains { $0.path == key && $0.kind == .strings }
     }
 
     /// - Parameter constant: A constant, or a set's members.

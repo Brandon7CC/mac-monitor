@@ -89,6 +89,12 @@ enum RecordSchema {
         prefixes.contains { path == $0 || path.hasPrefix($0 + ".") }
     }
 
+    /// - Parameter path: A key path, as in `event.exec.fds.pipe.pipe_id`.
+    /// - Returns: The array of objects it's inside, as `event.exec.fds`, or `nil` when it isn't inside one.
+    static func collection(containing path: String) -> String? {
+        collections.first { path.hasPrefix($0 + ".") }
+    }
+
     /// The `SUBQUERY` that compares a key path inside an array of objects, for one compared on its own: its
     /// collection, and its key, or for an object, the first key below it that a `SUBQUERY` compares.
     ///
@@ -96,7 +102,7 @@ enum RecordSchema {
     /// - Returns: ``SensorProblem/insideList(_:collection:key:)``, or `nil` when it isn't inside an array of
     ///   objects, or nothing at or below it is compared there.
     static func listProblem(_ path: String) -> SensorProblem? {
-        guard let collection = collections.first(where: { path.hasPrefix($0 + ".") }) else { return nil }
+        guard let collection = collection(containing: path) else { return nil }
         let isCompared = { (key: String) in
             if case .kind = elementLookup(key) { true } else { false }
         }

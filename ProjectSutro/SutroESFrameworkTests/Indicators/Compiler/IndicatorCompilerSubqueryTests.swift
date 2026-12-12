@@ -158,9 +158,9 @@ final class IndicatorCompilerSubqueryTests: XCTestCase {
                                      + "event's indicators"))
     }
 
-    /// A key path inside an array of objects, compared on its own, is refused pointing to the `SUBQUERY` that
-    /// compares it, with its collection and key. An object inside one names a key below it. A `SUBQUERY` that does
-    /// so runs.
+    /// A key path inside an array of objects, compared on its own, is refused pointing to `ANY` of it first, then to
+    /// the `SUBQUERY` that compares several keys, with its collection and key. An object inside one names a key below
+    /// it. A `SUBQUERY` that does so runs.
     func testAPathInsideAListPointsToItsSubquery() {
         let cases: [(path: String, collection: String, key: String, variable: String)] = [
             ("event.exec.fds.type", "event.exec.fds", "type", "fd"),
@@ -172,8 +172,8 @@ final class IndicatorCompilerSubqueryTests: XCTestCase {
             let problem = IndicatorCompiler.problem(with: Self.exec + "\(path) != nil")
             XCTAssertEqual(problem, .insideList(path, collection: collection, key: key), path)
             XCTAssertEqual(problem?.description, """
-                '\(path)' is inside a list of objects. In Text, match one of them with SUBQUERY(\(collection), \
-                $\(variable), $\(variable).\(key) == ...).@count > 0.
+                '\(path)' is inside a list of objects. Compare one key of any of them with ANY \(collection).\(key) \
+                == ..., or several of the same one with SUBQUERY(\(collection), $\(variable), ...).@count > 0.
                 """)
         }
         let subquery = #"SUBQUERY(event.exec.fds, $fd, $fd.fd == 0 AND $fd.type == "PROX_FDTYPE_PIPE").@count > 0"#

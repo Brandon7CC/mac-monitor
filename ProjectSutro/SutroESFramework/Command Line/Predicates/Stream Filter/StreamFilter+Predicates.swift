@@ -71,9 +71,11 @@ extension PredicateAudience {
 ///   (``functions``). Each key in a key path must be one the telemetry schema names (``keys``), or an array's
 ///   aggregate: Foundation ends the process rather than evaluate a key that names a method such as `release`. Every
 ///   predicate may take a `SUBQUERY` of a record's array of objects, as `SUBQUERY(event.exec.fds, $fd, $fd.fd == 0)`,
-///   whose conditions read only its variable's keys, each a key of the array's objects. The search may also take a
-///   `SUBQUERY` of related events (``PredicateRelation``), whose variable is only read for key paths: each of its
-///   values is a ``PredicateRecord`` (``RelatedEvents``). A `SUBQUERY` can't be inside another.
+///   whose conditions read only its variable's keys, each a key of the array's objects. `ANY` of one such key, as
+///   `ANY event.exec.fds.type == "PROX_FDTYPE_PIPE"`, is evaluated as that `SUBQUERY`
+///   (``NSComparisonPredicate/anyAsSubquery(of:)``). The search may also take a `SUBQUERY` of related events
+///   (``PredicateRelation``), whose variable is only read for key paths: each of its values is a ``PredicateRecord``
+///   (``RelatedEvents``). A `SUBQUERY` can't be inside another.
 /// - ``PredicateRecord`` is what it's evaluated on: its key paths only look keys up in the record's objects, so
 ///   key-value coding never calls a method on a value.
 enum PredicateGuard {
@@ -383,7 +385,8 @@ enum PredicateGuard {
         return CommandLineUsageError("""
             \(audience.name) can't use \(part). It compares the record's values, with NSPredicate's operators and \
             functions such as lowercase(), but doesn't call methods, cast, or take variables outside a SUBQUERY or \
-            indexes: use ANY for an array's values, .@count for its size, and SUBQUERY for its objects.
+            indexes: use ANY for an array's values or a key of its objects, .@count for its size, and SUBQUERY for \
+            several keys of the same object.
             """, command: audience.command)
     }
 

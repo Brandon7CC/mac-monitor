@@ -83,23 +83,87 @@ final class KeyPathChoicesTests: XCTestCase {
         XCTAssertEqual(kinds["lineage.parent.command_line"], "text")
     }
 
-    /// The list leaves out what the Security Extension can't compare on its own: an object, an array of objects,
-    /// and what's inside one. It keeps the values, lists of strings, and each event's payload, which names its type.
-    /// A rule holding one it leaves out still shows it.
+    /// The list leaves out what the Security Extension can't compare: an object, an array of objects, and an object
+    /// inside one. It keeps the values, lists of strings, each event's payload, which names its type, and each key of
+    /// an array's objects, which a row compares with `ANY`. A rule holding one it leaves out still shows it.
     func testItOffersOnlyWhatTheSecurityExtensionCompares() throws {
-        for path in ["event.exec.fds", "event.exec.fds.fd", "event.exec.fds.type", "event.exec.fds.pipe",
-                     "event.exec.fds.pipe.pipe_id", "event.exec.target", "event.exec.target.executable", "process",
-                     "event.exec.certificate_chain", "event.exec.certificate_chain.summary", "indicators"] {
+        for path in ["event.exec.fds", "event.exec.fds.pipe", "event.exec.target", "event.exec.target.executable",
+                     "process", "event.exec.certificate_chain", "indicators", "indicators.name"] {
             XCTAssertFalse(KeyPathChoices.all.contains(path), path)
         }
         for path in ["event.exec", "event.exec.target.executable.path", "event.exec.args", "event.exec.last_fd",
                      "process.signing_id", "process.ppid", "es_event_type", "lineage.parent.command_line",
-                     "event.gatekeeper_user_override.file_type"] {
+                     "event.gatekeeper_user_override.file_type", "event.exec.fds.fd", "event.exec.fds.type",
+                     "event.exec.fds.pipe.pipe_id", "event.exec.certificate_chain.summary"] {
             XCTAssertTrue(KeyPathChoices.all.contains(path), path)
         }
-        XCTAssertFalse(KeyPathChoices.all.contains { $0.hasPrefix("event.exec.fds") })
         let row = try PredicateBuilderRow(NSPredicate(format: "event.exec.fds.pipe != nil"))
         XCTAssertEqual(row.key, "event.exec.fds.pipe")
+    }
+
+    /// The list agrees with the compiler on every key path a record has: it offers one when the Security Extension
+    /// compares it, alone or with `ANY`, or when it's an event's payload. A row on each key it offers but a payload
+    /// compiles, and a row that writes `ANY` compiles with every operator it offers but `MATCHES`, which only the
+    /// search takes. `es_event_type` is left out, since no event's type is "a".
+    func testTheListAgreesWithTheCompiler() throws {
+        let exec = "event.exec != nil AND "
+        for path in RecordKeyPaths.shared.paths {
+            let key = ValuePredicate.keyPath(path)
+            let compiles = ["\(key) != nil", "ANY \(key) != nil"].contains {
+                IndicatorCompiler.problem(with: exec + $0) == nil
+            }
+            let offered = KeyPathChoices.all.contains(path)
+            XCTAssertEqual(offered, PredicateEventTypes.payloads[path] != nil || compiles, path)
+        }
+        let plain = PredicateBuilderRow.operators.filter { ["is", "is not", "is not nil"].contains($0.title) }
+        for path in KeyPathChoices.all where PredicateEventTypes.payloads[path] == nil && path != "es_event_type" {
+            var row = PredicateBuilderRow.blank
+            row.setKey(path)
+            let operators = row.isAny ? PredicateBuilderRow.operators(for: row.kind) : plain
+            for op in operators where op.shape != .collection && op.type != .matches && op.kinds.contains(row.kind) {
+                row.setOperator(op)
+                let typed = row.kind == .number ? "1" : "a"
+                if case .text = row.value { row.setTyped(.text(typed)) }
+                if case .set = row.value { row.setTyped(.set([typed])) }
+                let text = PredicateBuilder.text(of: row.predicate)
+                XCTAssertNil(IndicatorCompiler.problem(with: exec + text), text)
+            }
+        }
+    }
+
+    /// A row on a key of an array's objects, or on a list of strings, compares any of them: picking one writes
+    /// `ANY`, and a rule with `ANY` of one shows as that row. Its operators say "any", and "none" for one inside
+    /// `NOT`, which holds when no value does.
+    func testARowOnAKeyInsideAListWritesAny() throws {
+        let shown = try builderRoundTrip("ANY event.exec.fds.pipe.pipe_id == 4242")
+        XCTAssertEqual(shown.shown, shown.parsed)
+        let view = try XCTUnwrap(PredicateBuilder.rowViews(in: shown.editor).first)
+        XCTAssertEqual(view.row.key, "event.exec.fds.pipe.pipe_id")
+        XCTAssertEqual(view.row.kind, .number)
+        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "any is")
+        view.pickKey("event.exec.fds.type")
+        XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"ANY event.exec.fds.type == "4242""#)
+        XCTAssertEqual(PredicateBuilderRow.operators(for: .string).map(view.row.title(of:)), [
+            "any is", "any is not", "any contains", "none contains", "any begins with", "none begins with",
+            "any ends with", "none ends with", "any is like", "none is like", "any matches", "none matches",
+            "any is in", "none is in", "any is in collection", "none is in collection", "any is nil", "any is not nil",
+        ])
+        view.pickKey("process.signing_id")
+        XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"process.signing_id == "4242""#)
+        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "is")
+        let shownTitles = [
+            (#"NONE event.exec.fds.type CONTAINS "PIPE""#, "none contains"),
+            (#"NOT ANY event.exec.fds.fd IN {0, 1}"#, "none is in"),
+            (#"ANY event.exec.args == "-c""#, "any is"),
+            (#"NONE lineage.paths BEGINSWITH "/tmp/""#, "none begins with"),
+        ]
+        for (text, title) in shownTitles {
+            let shown = try builderRoundTrip(text)
+            XCTAssertEqual(shown.shown, shown.parsed, text)
+            let view = try XCTUnwrap(PredicateBuilder.rowViews(in: shown.editor).first)
+            XCTAssertTrue(view.row.isAny, text)
+            XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, title, text)
+        }
     }
 
     /// In a row's key field, Down Arrow shows the list with the row's key selected, Down moves to the next key path,

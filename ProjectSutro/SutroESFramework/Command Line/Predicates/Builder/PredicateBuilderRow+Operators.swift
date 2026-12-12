@@ -71,6 +71,17 @@ public extension PredicateBuilderRow {
     private static let all = Set(Kind.allCases), onText: Set<Kind> = [.string], onNumbers: Set<Kind> = [.number]
     private static let onTextOrNumbers: Set<Kind> = [.string, .number]
 
+    /// - Parameter op: One of the row's operators.
+    /// - Returns: What the row's menu calls it. A row that writes `ANY` says "any" before it, and "none" before the
+    ///   title of an operator inside `NOT` without its "not", since `NOT ANY` holds when no value does.
+    func title(of op: Operator) -> String {
+        guard isAny else { return op.title }
+        guard op.negated, let positive = Self.operators.first(where: {
+            !$0.negated && $0.type == op.type && $0.shape == op.shape
+        }) else { return "any " + op.title }
+        return "none " + positive.title
+    }
+
     /// - Parameter kind: What a key holds.
     /// - Returns: The operators offered for it, in the menu's order.
     static func operators(for kind: Kind) -> [Operator] {
@@ -104,12 +115,14 @@ public extension PredicateBuilderRow.Kind {
 
 // MARK: - Editing
 public extension PredicateBuilderRow {
-    /// Change the key. Its kind follows the schema, and keeps the row's for a key the schema doesn't know. An
-    /// operator the new kind isn't offered becomes `is`, and the value follows.
+    /// Change the key. Its kind follows the schema, and keeps the row's for a key the schema doesn't know. A key of
+    /// an array's objects or a list of strings is compared with `ANY` (``comparesWithAny(_:)``). An operator the new
+    /// kind isn't offered becomes `is`, and the value follows.
     ///
     /// - Parameter key: The key path, as typed or chosen.
     mutating func setKey(_ key: String) {
         self.key = key
+        isAny = Self.comparesWithAny(key)
         let kind = Self.kind(of: key) ?? (self.kind == .boolean ? .string : self.kind)
         guard kind != self.kind else { return }
         self.kind = kind

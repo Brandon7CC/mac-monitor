@@ -32,13 +32,17 @@ import EndpointSecurity
 ///
 /// An array of objects' objects are compared one at a time with `SUBQUERY(array, $x, conditions).@count`, which
 /// compares with a whole number, as in `SUBQUERY(event.exec.fds, $fd, $fd.fd == 0).@count > 0` (``RecordSchema``).
-/// Its conditions compare the variable's keys with constants.
+/// Its conditions compare the variable's keys with constants. `ANY` of one key of the objects, as in
+/// `ANY event.exec.fds.type == "PROX_FDTYPE_PIPE"`, is that key's `SUBQUERY` with a count over 0, and compiles to the
+/// same program (``NSComparisonPredicate/anyAsSubquery(of:)``). `NOT ANY` and `NONE` are `NOT` of it: no object
+/// holds. `ALL` is refused, as it is for an array of strings.
 ///
 /// What it refuses, each with its own ``SensorProblem``:
 /// - `MATCHES`, `ALL`, `BETWEEN`, functions, and aggregates but an array's `.@count`.
 /// - A `SUBQUERY` but of an array of objects, inside another, or not compared by its `.@count` on the left with a
 ///   whole number from 0 to 2,147,483,647. A key path of the record, or two keys, compared inside one.
-/// - A key path it doesn't read (``IndicatorField``) or one filled after capture.
+/// - A key path it doesn't read (``IndicatorField``), one filled after capture, or one inside an array of objects
+///   compared without `ANY`.
 /// - `.@count` of what isn't an array of the record, or under `ANY`.
 /// - A string compared with a number, ordered, or an array compared without `ANY` or `.@count`.
 /// - A key path compared with another by other than `==`, `!=`, `<`, `<=`, `>`, `>=`, `BEGINSWITH` and `ENDSWITH`,
@@ -149,8 +153,8 @@ public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
     /// It reads a key path whose value can't be compared on its own, and why: an object, or a value inside an array
     /// of objects that no `SUBQUERY` compares.
     case unservedKind(String, String)
-    /// It reads a key path inside an array of objects on its own, which a `SUBQUERY` over the array compares: the
-    /// key path, the array's, and the key of its objects to compare, as `type` or `pipe.pipe_id`.
+    /// It reads a key path inside an array of objects on its own, which `ANY` or a `SUBQUERY` over the array
+    /// compares: the key path, the array's, and the key of its objects to compare, as `type` or `pipe.pipe_id`.
     case insideList(String, collection: String, key: String)
     /// It counts with `.@count` what isn't an array of the event's record, as in `event.close.yara_scan.@count`.
     case uncountable(String)
@@ -182,8 +186,9 @@ public enum SensorProblem: Error, Equatable, Sendable, CustomStringConvertible {
         case .unservedField(let path): "'\(path)' isn't a key path of an event's record."
         case .unservedKind(let path, let reason): "'\(path)' can't be compared on its own: \(reason)."
         case .insideList(let path, let collection, let key):
-            "'\(path)' is inside a list of objects. In Text, match one of them with SUBQUERY(\(collection), "
-                + "$\(Self.variable(of: collection)), $\(Self.variable(of: collection)).\(key) == ...).@count > 0."
+            "'\(path)' is inside a list of objects. Compare one key of any of them with ANY \(collection).\(key) == "
+                + "..., or several of the same one with SUBQUERY(\(collection), $\(Self.variable(of: collection)), "
+                + "...).@count > 0."
         case .uncountable(let path):
             "'\(path)' can't be counted: .@count counts an array of an event's record, and "
                 + "\(path.split(separator: ".").dropLast().joined(separator: ".")) isn't one."
