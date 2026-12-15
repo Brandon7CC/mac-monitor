@@ -18,7 +18,7 @@ public enum IndicatorLimits {
     public static let maxFileBytes = 4 << 20
     /// The most indicators in the set.
     public static let maxIndicators = 2_048
-    /// The longest predicate, in characters, as Settings takes one (``StreamFilter/Predicate/maxLength``).
+    /// The longest predicate, in UTF-16 units, as Settings takes one (``StreamFilter/Predicate/maxLength``).
     public static let maxPredicateLength = StreamFilter.Predicate.maxLength
     /// The most nodes in all of the set's programs.
     public static let maxNodes = 65_536
@@ -108,8 +108,9 @@ public struct IndicatorFile {
 
 // MARK: - Validation
 extension IndicatorFile {
-    /// Check a set as the Security Extension keeps it: at most ``IndicatorLimits/maxIndicators``, no identity twice,
-    /// and every predicate within ``IndicatorLimits/maxPredicateLength``.
+    /// Check a set as the Security Extension keeps it: at most ``IndicatorLimits/maxIndicators``, and no identity
+    /// twice. A predicate's length isn't checked here. A build that counted it in characters saved some longer in
+    /// UTF-16 units, and such an indicator is kept, and not run, since the compiler refuses it.
     ///
     /// - Parameter indicators: The set, in order.
     /// - Throws: ``IndicatorFileError`` for the first problem.
@@ -119,7 +120,6 @@ extension IndicatorFile {
         seen.reserveCapacity(indicators.count)
         for indicator in indicators {
             guard seen.insert(indicator.id).inserted else { throw .duplicateID(indicator.id, indicator.name) }
-            try checkPredicateLength(of: indicator)
         }
     }
 
@@ -138,6 +138,7 @@ extension IndicatorFile {
                                         collections: IndicatorCollections) throws(IndicatorFileError) {
         try validate(indicators)
         for indicator in indicators {
+            try checkPredicateLength(of: indicator)
             if let problem = indicator.limitProblem { throw .pastLimit(indicator.name, problem) }
             /// One that needs a newer Mac Monitor never runs here, so its uses needn't resolve.
             var expanded = indicator
@@ -173,12 +174,12 @@ extension IndicatorFile {
 
     /// - Parameter indicator: An indicator.
     /// - Throws: ``IndicatorFileError/predicateTooLong(_:)`` when a predicate of its, a sequence's step's or a
-    ///   threshold's included, is past ``IndicatorLimits/maxPredicateLength`` characters. A short one in bytes is
-    ///   short in characters, so only a long one is counted.
+    ///   threshold's included, is past ``IndicatorLimits/maxPredicateLength`` UTF-16 units, as
+    ///   ``StreamFilter/Predicate`` counts them. Each character is one or more, so combining marks can't hide a long
+    ///   predicate behind a short count.
     private static func checkPredicateLength(of indicator: Indicator) throws(IndicatorFileError) {
-        for (_, predicate) in indicator.rule.predicates {
-            guard predicate.utf8.count > IndicatorLimits.maxPredicateLength,
-                  predicate.count > IndicatorLimits.maxPredicateLength else { continue }
+        let limit = IndicatorLimits.maxPredicateLength
+        for (_, predicate) in indicator.rule.predicates where predicate.utf16.count > limit {
             throw .predicateTooLong(indicator.name)
         }
     }

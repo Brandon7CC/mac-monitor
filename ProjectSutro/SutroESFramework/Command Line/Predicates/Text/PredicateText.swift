@@ -351,11 +351,13 @@ public extension PredicateText {
     }
 
     /// Does a predicate end inside a quoted string? `NSPredicate`'s scanner ends the whole process on some such text,
-    /// as `a == "x\` or an unclosed backtick, rather than raise, so it's refused before anything parses it.
+    /// as `a == "x\` or an unclosed backtick, rather than raise, so it's refused before anything parses it. The
+    /// scanner also stops at a NUL, so `a == "x\<NUL>"` ends inside a string there although it looks closed: text
+    /// with a NUL counts as open.
     ///
     /// - Parameter text: A predicate.
-    /// - Returns: Whether a string is still open at its end.
+    /// - Returns: Whether a string is still open at its end, or where the scanner stops reading.
     static func endsInsideQuote(_ text: String) -> Bool {
-        forEachUnquotedByte(in: text) { _ in } != nil
+        text.utf8.contains(0) || forEachUnquotedByte(in: text) { _ in } != nil
     }
 }

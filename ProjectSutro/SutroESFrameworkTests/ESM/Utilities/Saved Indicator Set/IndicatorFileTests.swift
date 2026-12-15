@@ -50,8 +50,9 @@ final class IndicatorFileTests: XCTestCase {
         }
     }
 
-    /// A set past 2,048 indicators, or with one identity twice, is refused, and so is a predicate past 4,096
-    /// characters. A predicate of 4,096 characters, more of them in bytes, isn't.
+    /// A set past 2,048 indicators, or with one identity twice, is refused. A predicate past 4,096 UTF-16 units is
+    /// refused when a request brings it, but a set that has one is kept. A predicate of 4,096 units, more of them in
+    /// bytes, isn't refused.
     func testTheSetsLimits() {
         let many = (0...IndicatorLimits.maxIndicators).map { ownIndicator("\($0)", Self.exec) }
         XCTAssertEqual(thrown(IndicatorFileError.self) { try IndicatorFile.validate(many) },
@@ -65,10 +66,11 @@ final class IndicatorFileTests: XCTestCase {
                        .duplicateID(first.id, "Twin"))
 
         let long = ownIndicator("Long", Self.exec + String(repeating: " ", count: 4_096))
-        XCTAssertEqual(thrown(IndicatorFileError.self) { try IndicatorFile.validate([long]) },
+        XCTAssertEqual(thrown(IndicatorFileError.self) { try IndicatorFile.validateIncoming([long]) },
                        .predicateTooLong("Long"))
+        XCTAssertNoThrow(try IndicatorFile.validate([long]))
         let wide = ownIndicator("Wide", String(repeating: "é", count: IndicatorLimits.maxPredicateLength))
-        XCTAssertNoThrow(try IndicatorFile.validate([wide]))
+        XCTAssertNoThrow(try IndicatorFile.validateIncoming([wide]))
     }
 
     /// What a request brings is checked further: an event type this build doesn't know is refused, alone or beside

@@ -280,6 +280,18 @@ final class IndicatorCollectionsExpansionTests: XCTestCase {
         XCTAssertEqual(Problem.tooLong.description, "It expands to more than 4,096 characters.")
     }
 
+    /// An expansion within 4,096 characters but past 4,096 UTF-16 units, as decomposed accents make one, is too long,
+    /// as a predicate's parse counts it.
+    func testAnExpansionPastTheLimitInUnitsIsTooLong() throws {
+        let docs = try IndicatorCollections([decomposedPaths(126)])
+        let predicate = collectionUser("Docs", in: "docs").rule.predicates[0].predicate
+        let text = try XCTUnwrap(docs.expandedUses(in: predicate))
+        XCTAssertLessThanOrEqual(text.count, StreamFilter.Predicate.maxLength)
+        XCTAssertGreaterThan(text.utf16.count, StreamFilter.Predicate.maxLength)
+        XCTAssertEqual(refusal(predicate, docs), .tooLong)
+        XCTAssertThrowsError(try StreamFilter.Predicate(text, for: .indicator))
+    }
+
     // MARK: Names
 
     /// The names a predicate uses, once each and in order, whether or not each is used the right way, without

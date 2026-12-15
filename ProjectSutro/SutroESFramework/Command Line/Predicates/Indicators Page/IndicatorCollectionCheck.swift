@@ -20,8 +20,8 @@ public struct IndicatorCollectionCheck {
     public struct User: Identifiable {
         /// The indicator.
         public let indicator: Indicator
-        /// How many characters the longest of its predicates that use the collection expands to, or `nil` when one
-        /// can't be expanded.
+        /// How long the longest of its predicates that use the collection expands to, in UTF-16 units as a
+        /// predicate's parse counts them, or `nil` when one can't be expanded.
         public let length: Int?
         /// Why the Security Extension couldn't run it with the collection as it's edited, or `nil` when it could.
         public let problem: String?
@@ -146,7 +146,7 @@ public struct IndicatorCollectionCheck {
         var length = 0
         for predicate in predicates {
             do throws(IndicatorCollections.UseProblem) {
-                length = max(length, try (collections.expandedUses(in: predicate) ?? predicate).count)
+                length = max(length, try (collections.expandedUses(in: predicate) ?? predicate).utf16.count)
             } catch {
                 return User(indicator: indicator, length: nil, problem: error.description)
             }

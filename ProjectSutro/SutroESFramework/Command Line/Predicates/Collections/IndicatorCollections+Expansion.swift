@@ -30,7 +30,7 @@ public extension IndicatorCollections {
         case pathKinds(String, kinds: [String], keyPath: String)
         /// A collection with no entries.
         case empty(String)
-        /// The expanded predicate is longer than a predicate may be.
+        /// The expanded predicate is longer than a predicate may be, in UTF-16 units as its parse counts them.
         case tooLong
         /// A problem in a sequence's step, by the step's name.
         case inStep(String, UseProblem)
@@ -79,7 +79,7 @@ public extension IndicatorCollections {
     ///   can't be compared with its field, or an expansion longer than a predicate may be.
     func expanded(_ predicate: String) throws(UseProblem) -> String {
         guard let expanded = try expandedUses(in: predicate) else { return predicate }
-        guard expanded.count <= StreamFilter.Predicate.maxLength else { throw .tooLong }
+        guard expanded.utf16.count <= StreamFilter.Predicate.maxLength else { throw .tooLong }
         return expanded
     }
 
@@ -228,7 +228,7 @@ extension IndicatorCollections {
                 }
             }
             let replacement = try collection.expansion(of: keyPath, any: any, flat: isFlat(start, end))
-            guard replacement.count <= StreamFilter.Predicate.maxLength else { throw .tooLong }
+            guard replacement.utf16.count <= StreamFilter.Predicate.maxLength else { throw .tooLong }
             return Use(range: NSRange(location: start, length: end - start), replacement: replacement)
         }
 

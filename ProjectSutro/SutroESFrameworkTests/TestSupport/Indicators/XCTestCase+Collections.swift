@@ -33,6 +33,17 @@ extension XCTestCase {
         IndicatorCollection(name: "programs", holds: .processes, entries: entries.map { .init(.literal, $0) })
     }
 
+    /// A collection of paths whose accents are decomposed, so each entry is two UTF-16 units longer than it is in
+    /// characters: `/Users/Shared/Résumé0.pdf` and on.
+    ///
+    /// - Parameter count: How many entries.
+    /// - Returns: The collection, named `docs`.
+    func decomposedPaths(_ count: Int) -> IndicatorCollection {
+        IndicatorCollection(name: "docs", holds: .paths, entries: (0..<count).map {
+            .init(.literal, "/Users/Shared/Re\u{301}sume\u{301}\($0).pdf")
+        })
+    }
+
     /// An indicator of someone's own that runs on an exec and uses a collection.
     ///
     /// - Parameters:

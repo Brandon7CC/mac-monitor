@@ -196,6 +196,18 @@ final class IndicatorCollectionDraftTests: XCTestCase {
         XCTAssertFalse(tooLong.canSave)
     }
 
+    /// The size is counted in UTF-16 units, as a predicate's parse counts it. An expansion within 4,096 characters but
+    /// past 4,096 units, as decomposed accents make one, shows a size past the limit and says it's too long.
+    func testTheSizeCountsUnits() throws {
+        let docs = decomposedPaths(126)
+        let set = IndicatorSet([collectionUser("Docs", in: "docs")], collections: try IndicatorCollections([docs]))
+        let check = IndicatorCollectionCheck(IndicatorCollectionDraft(docs), in: set)
+        let length = try XCTUnwrap(check.users.first?.length)
+        XCTAssertGreaterThan(length, StreamFilter.Predicate.maxLength)
+        XCTAssertEqual(check.users[0].size, "\(IndicatorCollection.grouped(length)) of 4,096 characters")
+        XCTAssertEqual(check.users[0].problem, "It expands to more than 4,096 characters.")
+    }
+
     /// The sheet edits the collection as it opened it. When the Mac's changed or was removed while the sheet was
     /// open, a line says so and Save stays off, so the other change isn't overwritten and a removed collection isn't
     /// added back. One removed can't be deleted. Once the Mac's is the collection being saved, nothing is said.

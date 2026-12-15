@@ -60,6 +60,34 @@ final class SavedIndicatorSetLimitTests: XCTestCase {
         XCTAssertEqual(two.problems, [])
     }
 
+    /// A predicate within 4,096 characters but past 4,096 UTF-16 units, as CRLF line breaks make one, was taken by
+    /// Mac Monitor 3.3, which counted characters. It doesn't set the saved file aside: the indicator is kept and
+    /// listed as one that can't run, and a change to another indicator is still taken.
+    func testAPredicateLongerInUnitsThanAnEarlierBuildCountedIsKept() throws {
+        let lines = (0..<166).map { "process.pid == \(10_000 + $0) OR\r\n" }.joined()
+        let legacy = ownIndicator("Legacy", Self.execCheck + " AND (\r\n" + lines + "process.pid == 1)")
+        let predicate = try XCTUnwrap(legacy.predicate)
+        XCTAssertLessThanOrEqual(predicate.count, StreamFilter.Predicate.maxLength)
+        XCTAssertGreaterThan(predicate.utf16.count, StreamFilter.Predicate.maxLength)
+        let saved = SavedIndicators(Indicator.defaults + [legacy])
+        let directory = try makeIndicatorDirectory()
+        try writeIndicatorFile(XCTUnwrap(IndicatorFile(saved).encoded()), in: directory)
+        let set = try makeSavedIndicatorSet(in: directory)
+        set.load()
+
+        let listed = set.send(IndicatorRequest(.list))
+        XCTAssertEqual(listed.indicators, saved.indicators)
+        XCTAssertEqual(listed.problems.map(\.id), [legacy.id])
+        XCTAssertEqual(names(in: directory), [IndicatorFile.layout.fileName])
+        let other = ownIndicator("Other", Self.execCheck + #" AND process.executable.name == "other""#)
+        let added = set.send(IndicatorRequest(.add, indicators: [other]))
+        XCTAssertEqual(added.status, .ok, added.failure ?? "")
+        let longer = ownIndicator("Longer", predicate)
+        let refused = set.send(IndicatorRequest(.add, indicators: [longer]))
+        XCTAssertEqual(refused.status, .invalid)
+        XCTAssertEqual(refused.failure, IndicatorFileError.predicateTooLong("Longer").description)
+    }
+
     /// Past the nodes in all, the latest indicators are withheld until the rest fit, each listed with the reason.
     func testASetPastTheNodesInAllWithholdsTheLatest() throws {
         let rules = (0..<330).map { index -> Indicator in

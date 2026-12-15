@@ -77,3 +77,50 @@ extension NSPredicate {
         }
     }
 }
+
+
+// MARK: - Nesting depth
+extension NSPredicate {
+    /// How deep its conditions and expressions nest, counted without recursion and only to one past `limit`: a
+    /// hostile predicate, as `1 + 1 + ...` is, can nest deep enough to overflow a recursive walk, or its own
+    /// `predicateFormat`, on a dispatch queue's stack. Each kind of expression is read only through what that kind
+    /// has, since the other accessors raise.
+    ///
+    /// - Parameter limit: The most levels worth counting.
+    /// - Returns: Its depth, or `limit + 1` when it's deeper than `limit`.
+    func nestingDepth(upTo limit: Int) -> Int {
+        var pending: [(node: AnyObject, depth: Int)] = [(self, 1)]
+        var deepest = 0
+        while let (node, depth) = pending.popLast() {
+            deepest = max(deepest, depth)
+            guard deepest <= limit else { return limit + 1 }
+            pending += Self.children(of: node).map { ($0, depth + 1) }
+        }
+        return deepest
+    }
+
+    /// - Parameter node: A predicate or an expression.
+    /// - Returns: The predicates and expressions it holds.
+    private static func children(of node: AnyObject) -> [AnyObject] {
+        switch node {
+        case let compound as NSCompoundPredicate:
+            return compound.subpredicates.compactMap { $0 as? NSPredicate }
+        case let comparison as NSComparisonPredicate:
+            return [comparison.leftExpression, comparison.rightExpression]
+        case let expression as NSExpression:
+            switch expression.expressionType {
+            case .function: return [expression.operand] + (expression.arguments ?? [])
+            case .aggregate: return expression.collection as? [NSExpression] ?? []
+            case .subquery:
+                let collection: [AnyObject] = (expression.collection as? NSExpression).map { [$0] } ?? []
+                return [expression.predicate] + collection
+            case .unionSet, .intersectSet, .minusSet: return [expression.left, expression.right]
+            case .conditional: return [expression.predicate, expression.true, expression.false]
+            case .block: return expression.arguments ?? []
+            default: return []
+            }
+        default:
+            return []
+        }
+    }
+}
