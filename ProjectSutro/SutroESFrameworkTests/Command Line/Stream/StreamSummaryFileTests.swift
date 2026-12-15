@@ -27,6 +27,19 @@ final class StreamSummaryFileTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    /// The user nobody, who owns nothing here.
+    private static let nobody = (uid: uid_t(4_294_967_294), gid: gid_t(4_294_967_294))
+
+    /// A user other than root, as the user who ran `sudo` is: the test's user, or nobody when the tests run as root.
+    ///
+    /// - Parameter item: A file or folder of the test's, given to nobody when the tests run as root, so it's theirs.
+    /// - Returns: Their user and group IDs.
+    private func userOtherThanRoot(owning item: URL? = nil) -> (uid: uid_t, gid: gid_t) {
+        guard geteuid() == 0 else { return (getuid(), getgid()) }
+        if let item { XCTAssertEqual(chown(item.path, Self.nobody.uid, Self.nobody.gid), 0) }
+        return Self.nobody
+    }
+
     /// A summary to write.
     ///
     /// - Parameter written: Its count of events written.
@@ -131,6 +144,86 @@ final class StreamSummaryFileTests: XCTestCase {
         let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         XCTAssertEqual((attributes[.ownerAccountID] as? NSNumber)?.uint32Value, getuid())
         XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o644)
+    }
+
+    // MARK: Root writing for the user who ran sudo
+    /// Under `sudo`, root writes only in a folder that's the user's or that anyone may add to. A folder of
+    /// another's, as `/etc` is, is refused before anything is created there.
+    func testAFolderOfAnothersIsRefusedForTheSudoUser() {
+        let path = directory.appendingPathComponent("summary.json").path
+        XCTAssertThrowsError(try StreamSummaryFile(path: path, owner: Self.nobody, writesForOwner: true)) { error in
+            XCTAssertEqual((error as? CommandLineFailure)?.message,
+                           "The summary file '\(path)' can't be written: its folder isn't the user's who ran sudo.")
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+        let usr = "/usr/summary.json"
+        XCTAssertThrowsError(try StreamSummaryFile(path: usr, owner: userOtherThanRoot(), writesForOwner: true)) {
+            XCTAssertEqual(($0 as? CommandLineFailure)?.message,
+                           "The summary file '\(usr)' can't be written: its folder isn't the user's who ran sudo.")
+        }
+    }
+
+    /// A link on the way is followed to its folder, which is then checked: a link to a folder of the user's is
+    /// written, and one to a folder of another's is refused.
+    func testALinkOnTheWayIsCheckedWhereItLeads() throws {
+        let own = directory.appendingPathComponent("own")
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: false)
+        let toOwn = directory.appendingPathComponent("to-own")
+        let toUsr = directory.appendingPathComponent("to-usr")
+        try FileManager.default.createSymbolicLink(atPath: toOwn.path, withDestinationPath: own.path)
+        try FileManager.default.createSymbolicLink(atPath: toUsr.path, withDestinationPath: "/usr")
+        let me = userOtherThanRoot(owning: own)
+        _ = try StreamSummaryFile(path: toOwn.appendingPathComponent("summary.json").path, owner: me,
+                                  writesForOwner: true)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: own.appendingPathComponent("summary.json").path))
+        let path = toUsr.appendingPathComponent("summary.json").path
+        XCTAssertThrowsError(try StreamSummaryFile(path: path, owner: me, writesForOwner: true)) { error in
+            XCTAssertEqual((error as? CommandLineFailure)?.message,
+                           "The summary file '\(path)' can't be written: its folder isn't the user's who ran sudo.")
+        }
+    }
+
+    /// In a folder anyone may add to, as `/tmp` is, a new file is created, and an existing one is emptied only when
+    /// it's already the user's.
+    func testAnOpenFolderTakesOnlyTheUsersOwnFile() throws {
+        let open = directory.appendingPathComponent("open")
+        try FileManager.default.createDirectory(at: open, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o1777])
+        let existing = open.appendingPathComponent("existing.json")
+        try Data("kept".utf8).write(to: existing)
+        XCTAssertThrowsError(try StreamSummaryFile(path: existing.path, owner: Self.nobody, writesForOwner: true)) {
+            XCTAssertEqual(($0 as? CommandLineFailure)?.message,
+                           "The summary file '\(existing.path)' can't be written: it isn't the user's who ran sudo.")
+        }
+        XCTAssertEqual(try Data(contentsOf: existing), Data("kept".utf8))
+        let user = userOtherThanRoot(owning: existing)
+        _ = try StreamSummaryFile(path: existing.path, owner: user, writesForOwner: true)
+        XCTAssertEqual(try Data(contentsOf: existing), Data())
+        let created = open.appendingPathComponent("created.json").path
+        _ = try StreamSummaryFile(path: created, owner: user, writesForOwner: true)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: created))
+    }
+
+    /// Root that ran `sudo` (`SUDO_UID` 0) may write anywhere without it, so its folder isn't checked.
+    func testRootThatRanSudoIsntChecked() throws {
+        _ = userOtherThanRoot(owning: directory)
+        let path = directory.appendingPathComponent("summary.json").path
+        XCTAssertNoThrow(try StreamSummaryFile(path: path, owner: (uid: 0, gid: 0), writesForOwner: true))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+    }
+
+    /// Run as root, as `sudo macmonitor` does: a file in a folder of root's isn't created or emptied for another
+    /// user. Skipped unless the tests run as root.
+    func testRootDoesntWriteInItsOwnFolderForAnotherUser() throws {
+        try XCTSkipUnless(geteuid() == 0, "Runs as root only.")
+        XCTAssertEqual(chmod(directory.path, 0o755), 0)
+        let existing = directory.appendingPathComponent("existing")
+        try Data("kept".utf8).write(to: existing)
+        let new = directory.appendingPathComponent("new").path
+        XCTAssertThrowsError(try StreamSummaryFile(path: new, owner: Self.nobody))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: new))
+        XCTAssertThrowsError(try StreamSummaryFile(path: existing.path, owner: Self.nobody))
+        XCTAssertEqual(try Data(contentsOf: existing), Data("kept".utf8))
     }
 
     /// The owner is the user who ran `sudo`, only when both IDs read.
