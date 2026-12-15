@@ -399,6 +399,7 @@
 		7E5A1C30000000000000000A /* LaunchedByParentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C300000000000000009 /* LaunchedByParentView.swift */; };
 		7E5A1C30000000000000000C /* ParentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C30000000000000000B /* ParentsView.swift */; };
 		7E5A1C30000000000000000E /* ProcessLineageSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C30000000000000000D /* ProcessLineageSidebar.swift */; };
+		ED10B99201BDC45F16F5CD69 /* ProcessLineageRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBA3C64C62FD16762231A20F /* ProcessLineageRow.swift */; };
 		7E5A1C7F0000000000000002 /* LaunchedByParentColumns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C7F0000000000000001 /* LaunchedByParentColumns.swift */; };
 		7E5A1C900000000000000002 /* ProcessTreeCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C900000000000000001 /* ProcessTreeCommands.swift */; };
 		0C8FE436226363A5C1C185F5 /* IndicatorCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D231E6406A7FEAB2B59918B /* IndicatorCommands.swift */; };
@@ -1394,6 +1395,7 @@
 		7E5A1C300000000000000009 /* LaunchedByParentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchedByParentView.swift; sourceTree = "<group>"; };
 		7E5A1C30000000000000000B /* ParentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentsView.swift; sourceTree = "<group>"; };
 		7E5A1C30000000000000000D /* ProcessLineageSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLineageSidebar.swift; sourceTree = "<group>"; };
+		FBA3C64C62FD16762231A20F /* ProcessLineageRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLineageRow.swift; sourceTree = "<group>"; };
 		7E5A1C7F0000000000000001 /* LaunchedByParentColumns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchedByParentColumns.swift; sourceTree = "<group>"; };
 		7E5A1C900000000000000001 /* ProcessTreeCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessTreeCommands.swift; sourceTree = "<group>"; };
 		7D231E6406A7FEAB2B59918B /* IndicatorCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCommands.swift; sourceTree = "<group>"; };
@@ -3501,6 +3503,7 @@
 				28EC62F52925AA7100EAC8AD /* SystemEventFactsView.swift */,
 				28CEF0E429776BE0003057D2 /* SystemEventJSONView.swift */,
 				7E5A1C30000000000000000D /* ProcessLineageSidebar.swift */,
+				FBA3C64C62FD16762231A20F /* ProcessLineageRow.swift */,
 				28B9A93929DC8AC7006619FF /* Event Metadata Views */,
 			);
 			path = "Event Facts Views";
@@ -6289,6 +6292,7 @@
 				CA11B0E00000000000000002 /* CalloutBadge.swift in Sources */,
 				F17E7E000000000000000014 /* FileTypeFact.swift in Sources */,
 				7E5A1C30000000000000000E /* ProcessLineageSidebar.swift in Sources */,
+				ED10B99201BDC45F16F5CD69 /* ProcessLineageRow.swift in Sources */,
 				28A2501D299FFD1B007B0753 /* SystemFileRenameMetadataView.swift in Sources */,
 				28B49C5429DCA3E800ADDABA /* SystemProcessCheckMetadataView.swift in Sources */,
 				28B865C92A30015D00F06441 /* VenturaStartButton.swift in Sources */,

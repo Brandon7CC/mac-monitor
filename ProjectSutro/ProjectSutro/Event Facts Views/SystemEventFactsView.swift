@@ -220,8 +220,8 @@ struct AppWrapperForFacts: View {
             // MARK: Process tree
             ProcessLineageSidebar(selection: $selectedEventTree)
                 /// The minimum as well: SwiftUI otherwise squeezes the sidebar to make room for the facts.
-                .frame(minWidth: 180)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
+                .frame(minWidth: 200)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 340)
         } detail: {
             if let tree = selectedEventTree {
                 SystemEventFactsView(allFilters: $allFilters, selectedMessage: tree,
