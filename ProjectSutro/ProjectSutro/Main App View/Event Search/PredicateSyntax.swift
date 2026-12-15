@@ -47,7 +47,9 @@ enum PredicateSyntax {
         let full = NSRange(location: 0, length: storage.length)
         storage.beginEditing()
         storage.setAttributes([.font: font, .foregroundColor: NSColor.labelColor], range: full)
-        for token in PredicateText.tokens(in: storage.string) {
+        let tokens = PredicateText.tokens(in: storage.string)
+        let bindings = PredicateText.SubqueryBindings(in: storage.string, tokens: tokens)
+        for token in tokens {
             switch token.kind {
             case .string: storage.addAttribute(.foregroundColor, value: stringColor, range: token.range)
             case .number: storage.addAttribute(.foregroundColor, value: numberColor, range: token.range)
@@ -69,7 +71,7 @@ enum PredicateSyntax {
                 }
                 /// Related events, which a SUBQUERY goes through, are where they should be on their own. A
                 /// SUBQUERY variable's keys are its array's objects'.
-                let record = PredicateText.recordKeys(of: token, in: storage.string)
+                let record = PredicateText.recordKeys(of: token, bindings: bindings)
                 let valid = token.kind == .keyPath && keys.count == 1 && PredicateRelation(rawValue: keys[0]) != nil
                     ? keys.count : audience.validKeyCount(of: record.keys) - record.base
                 for (index, key) in keys.enumerated() {

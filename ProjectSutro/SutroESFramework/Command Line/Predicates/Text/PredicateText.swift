@@ -68,22 +68,6 @@ public enum PredicateText {
         return token.kind == .variable ? Array(keys.dropFirst()) : keys
     }
 
-    /// A token's keys as the record has them: a `SUBQUERY` variable's after its array's, `event.exec.fds.fd` for
-    /// `$fd.fd` in `SUBQUERY(event.exec.fds, $fd, ...)`.
-    ///
-    /// - Parameters:
-    ///   - token: A key path or variable token.
-    ///   - text: The predicate it's in.
-    /// - Returns: The keys, and how many of them lead to the array, 0 but for such a variable.
-    public static func recordKeys(of token: Token, in text: String) -> (keys: [String], base: Int) {
-        let own = keys(of: token)
-        guard token.kind == .variable, let name = token.text.split(separator: ".").first?.dropFirst(),
-              let collection = collection(of: String(name), in: (text as NSString).substring(to: token.range.location))
-        else { return (own, 0) }
-        let base = collection.split(separator: ".").map(String.init)
-        return (base + own, base.count)
-    }
-
     // MARK: Booleans alone
     /// The predicate with each boolean key path that stands alone compared to `YES`:
     /// `event.exec.target.is_adhoc_signed AND ...` reads `event.exec.target.is_adhoc_signed == YES AND ...`, which
@@ -95,10 +79,11 @@ public enum PredicateText {
     public static func comparingBooleans(_ text: String) -> String {
         let string = text as NSString
         let tokens = tokens(in: text)
+        let bindings = SubqueryBindings(in: text, tokens: tokens)
         var insertions: [Int] = []
         for (index, token) in tokens.enumerated() where [.keyPath, .variable].contains(token.kind) {
-            guard RecordKeyPaths.shared.nodes[recordKeys(of: token, in: text).keys.joined(separator: ".")]?.type
-                    == "boolean" else {
+            guard RecordKeyPaths.shared.nodes[recordKeys(of: token, bindings: bindings).keys.joined(separator: ".")]?
+                    .type == "boolean" else {
                 continue
             }
             let previous = index > 0 ? tokens[index - 1] : nil
@@ -228,29 +213,6 @@ public enum PredicateText {
         var items = words.map { item(for: $0, variable: variable, base: base) }
         if variable.isEmpty { items = shaped(items, typed: typed, before: string.substring(to: start), for: audience) }
         return items.isEmpty ? nil : Completion(range: range, items: items)
-    }
-
-    /// The array of objects the last `SUBQUERY` before the cursor goes through with a variable.
-    ///
-    /// - Parameters:
-    ///   - variable: The variable's name, `fd` for `$fd`.
-    ///   - text: The predicate before the cursor.
-    /// - Returns: The array's key path, as `event.exec.fds` in `SUBQUERY(event.exec.fds, $fd, ...)`, or `nil` when
-    ///   that's not an array of objects, as for related events.
-    static func collection(of variable: String, in text: String) -> String? {
-        /// The keyword in any case, as `NSPredicate` reads it, and the variable as written, as it binds it.
-        let pattern = #"(?i:SUBQUERY)\s*\(\s*([\w.]+)\s*,\s*\$"# + NSRegularExpression.escapedPattern(for: variable)
-            + #"(?![\w])"#
-        /// The text with each string's characters blanked, so a `SUBQUERY(` in a constant isn't read as one.
-        let masked = NSMutableString(string: text)
-        for token in tokens(in: text) where token.kind == .string {
-            masked.replaceCharacters(in: token.range, with: String(repeating: " ", count: token.range.length))
-        }
-        guard let expression = try? NSRegularExpression(pattern: pattern),
-              let match = expression.matches(in: masked as String, range: NSRange(location: 0, length: masked.length))
-                .last else { return nil }
-        let path = masked.substring(with: match.range(at: 1))
-        return RecordKeyPaths.shared.isCollection(path) ? path : nil
     }
 
     /// - Parameters:

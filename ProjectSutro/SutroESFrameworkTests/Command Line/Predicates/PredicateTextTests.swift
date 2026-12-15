@@ -183,4 +183,32 @@ final class PredicateTextTests: XCTestCase {
         }
         XCTAssertFalse(PredicateText.endsInsideQuote(#"a == "x\\""#))
     }
+
+    // MARK: SUBQUERY variables in one pass
+    /// Each variable reads the last `SUBQUERY` before it that binds its name: the same name bound again later,
+    /// through related events, has no array of objects.
+    func testAVariableReadsTheLastBindingBeforeIt() {
+        let text = "SUBQUERY(event.exec.fds, $a, $a.fd == 1).@count > 0 AND "
+            + "SUBQUERY(process_group, $a, $a.process.pid == 1).@count > 0"
+        let bindings = PredicateText.SubqueryBindings(in: text)
+        let variables = PredicateText.tokens(in: text).filter { $0.kind == .variable && $0.text.contains(".") }
+        XCTAssertEqual(variables.map { PredicateText.recordKeys(of: $0, bindings: bindings).keys },
+                       [["event", "exec", "fds", "fd"], ["process", "pid"]])
+        XCTAssertEqual(variables.map { PredicateText.recordKeys(of: $0, in: text).base }, [3, 0])
+        XCTAssertNil(PredicateText.SubqueryBindings(in: #"a == "SUBQUERY(event.exec.fds, $b," AND $b.fd == 1"#)
+            .collection(of: "b", before: 60))
+    }
+
+    /// A predicate as long as one may be, made of variables, reads its booleans in one pass over its text: each
+    /// variable used to search the whole text before it again, which cost its length squared in the Security
+    /// Extension's compile.
+    func testManyVariablesReadInOnePass() {
+        let text = "SUBQUERY(event.exec.fds, $a, " + String(repeating: "$a.fd == 1 OR ", count: 285) + "$a.fd == 1)"
+            + ".@count > 0"
+        XCTAssertLessThanOrEqual(text.utf16.count, StreamFilter.Predicate.maxLength)
+        /// Five passes took 0.6 s before, and take about 5 ms.
+        let start = Date()
+        for _ in 0..<5 { XCTAssertEqual(PredicateText.comparingBooleans(text), text) }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.1)
+    }
 }
