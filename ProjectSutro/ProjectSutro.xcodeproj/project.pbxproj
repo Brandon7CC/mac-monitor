@@ -856,6 +856,7 @@
 		7E3A00000000000000000020 /* ProcessTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000010 /* ProcessTree.swift */; };
 		7E3A00000000000000000021 /* ProcessTree+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000011 /* ProcessTree+System.swift */; };
 		7E3A00000000000000000022 /* ProcessTree+Tracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000012 /* ProcessTree+Tracker.swift */; };
+		96311EEED8E0E4CD086566C4 /* ProcessTree+State.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3069776B3481D53E9E166BB7 /* ProcessTree+State.swift */; };
 		7E3A00000000000000000031 /* CaptureSession+Tree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000030 /* CaptureSession+Tree.swift */; };
 		D670C69BDBBF003781CE5A38 /* StreamCommand+Flows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */; };
 		7E3A00000000000000000051 /* StreamCommand+Tree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3A00000000000000000050 /* StreamCommand+Tree.swift */; };
@@ -1855,6 +1856,7 @@
 		7E3A00000000000000000010 /* ProcessTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessTree.swift; sourceTree = "<group>"; };
 		7E3A00000000000000000011 /* ProcessTree+System.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessTree+System.swift"; sourceTree = "<group>"; };
 		7E3A00000000000000000012 /* ProcessTree+Tracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessTree+Tracker.swift"; sourceTree = "<group>"; };
+		3069776B3481D53E9E166BB7 /* ProcessTree+State.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessTree+State.swift"; sourceTree = "<group>"; };
 		7E3A00000000000000000030 /* CaptureSession+Tree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CaptureSession+Tree.swift"; sourceTree = "<group>"; };
 		0C21856D9532E95F115B9316 /* StreamCommand+Flows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Flows.swift"; sourceTree = "<group>"; };
 		7E3A00000000000000000050 /* StreamCommand+Tree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamCommand+Tree.swift"; sourceTree = "<group>"; };
@@ -4141,6 +4143,7 @@
 				7E3A00000000000000000010 /* ProcessTree.swift */,
 				7E3A00000000000000000011 /* ProcessTree+System.swift */,
 				7E3A00000000000000000012 /* ProcessTree+Tracker.swift */,
+				3069776B3481D53E9E166BB7 /* ProcessTree+State.swift */,
 			);
 			path = "Process Tree";
 			sourceTree = "<group>";
@@ -5636,6 +5639,7 @@
 				7E3A00000000000000000020 /* ProcessTree.swift in Sources */,
 				7E3A00000000000000000021 /* ProcessTree+System.swift in Sources */,
 				7E3A00000000000000000022 /* ProcessTree+Tracker.swift in Sources */,
+				96311EEED8E0E4CD086566C4 /* ProcessTree+State.swift in Sources */,
 				7E3A00000000000000000031 /* CaptureSession+Tree.swift in Sources */,
 				CED0D83C10D5DEDF3A4F32A4 /* CaptureSession+Scanning.swift in Sources */,
 				1C0DE0000000000000000014 /* CaptureLane+State.swift in Sources */,

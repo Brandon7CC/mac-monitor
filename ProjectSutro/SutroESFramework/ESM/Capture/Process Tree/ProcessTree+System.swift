@@ -15,8 +15,14 @@ extension ProcessTree {
     struct Reads {
         /// A live process's parent pid and start time, in microseconds since 1970, or `nil` when it's gone.
         var bsd: (pid_t) -> (parent: pid_t, started: UInt64)?
+        /// The executable of the process an audit token names, or `nil` when that process is gone or has exec'd
+        /// since.
+        var path: (audit_token_t) -> String? = { ProcessPath.of(AuditToken(from: $0)) }
+        /// Did the image an audit token names come from an exec? `false` when that process is gone or has exec'd
+        /// since, and for a fork still running its parent's image.
+        var execd: (audit_token_t) -> Bool = { Reads.cameFromExec($0) }
 
-        /// The system's: `proc_pidinfo`.
+        /// The system's: `proc_pidinfo` and `proc_pidpath_audittoken`.
         static var live: Reads { Reads(bsd: bsd(_:)) }
 
         /// A live process's parent and start time (`proc_pidinfo` with `PROC_PIDTBSDINFO`), as
@@ -28,6 +34,18 @@ extension ProcessTree {
             RunningProcesses.bsdInfo(of: pid).map {
                 (Int32(bitPattern: $0.pbi_ppid), $0.pbi_start_tvsec * 1_000_000 + $0.pbi_start_tvusec)
             }
+        }
+
+        /// Did the image an audit token names come from an exec (`proc_pidinfo` and `proc_pidpath_audittoken`)? The
+        /// kernel sets `PROC_FLAG_EXEC` when a process execs, and a fork doesn't inherit it. The flag is read before
+        /// the token is checked, so an exec in between can't lend a fork's image the flag of the image after it.
+        ///
+        /// - Parameter token: The process's audit token.
+        /// - Returns: Whether its image came from an exec, or `false` when it's gone or has exec'd since.
+        static func cameFromExec(_ token: audit_token_t) -> Bool {
+            guard let info = RunningProcesses.bsdInfo(of: audit_token_to_pid(token)),
+                  info.pbi_flags & UInt32(PROC_FLAG_EXEC) != 0 else { return false }
+            return ProcessPath.of(AuditToken(from: token)) != nil
         }
     }
 }
@@ -58,6 +76,19 @@ extension ProcessTree {
             let slash = UnsafeRawBufferPointer(start: data, count: path.length).lastIndex(of: UInt8(ascii: "/"))
             let name = slash.map { $0 + 1 } ?? 0
             return names.contains { path.holds($0, at: name, whole: true) }
+        }
+
+        /// Is a path read from the system one of the programs?
+        ///
+        /// - Parameter path: An executable's path.
+        /// - Returns: Whether it matches a name or a path.
+        func matches(_ path: String) -> Bool {
+            var path = path
+            return path.withUTF8 { bytes in
+                bytes.withMemoryRebound(to: CChar.self) {
+                    matches(es_string_token_t(length: $0.count, data: $0.baseAddress))
+                }
+            }
         }
 
         /// Does an exec start one of the programs: its target's executable, or the script it runs (message version 2

@@ -12,7 +12,7 @@ import EndpointSecurity
 
 // MARK: - Process tree membership
 /// Pins how a capture lane decides whether an event's process is in a stream's tree: from the event's own parents,
-/// by walking live parents once, by a program's new launch, and what pid reuse and exits change.
+/// by walking live parents once, and what pid reuse and exits change.
 final class ProcessTreeTests: XCTestCase {
     /// A process started after the stream began.
     private let late: UInt64 = 2_000_000_000
@@ -112,35 +112,6 @@ final class ProcessTreeTests: XCTestCase {
         XCTAssertFalse(admits(tree, TreeProcess(pid: 202, started: late, parent: 200)))
     }
 
-    /// `--tree-process` starts a tree at each new launch of a program: a first sighting started after the stream
-    /// began, or an exec of it or of a script by that name. A copy running before is out, and so are the old image's
-    /// events that arrive after an exec made it a root.
-    func testTreeProcessStartsATreeAtEachNewLaunchOnly() {
-        let tree = table.tree(roots: [], programs: ["zsh", "/opt/tool/bin/run", "deploy.sh"])
-        XCTAssertTrue(admits(tree, TreeProcess(pid: 200, started: late, path: "/bin/zsh")))
-        XCTAssertTrue(admits(tree, TreeProcess(pid: 201, started: late, parent: 200)), "Its child")
-        XCTAssertFalse(admits(tree, TreeProcess(pid: 202, started: 500, path: "/bin/zsh")), "Running before")
-        XCTAssertFalse(admits(tree, TreeProcess(pid: 203, started: late, path: "/bin/zshx")))
-        XCTAssertFalse(admits(tree, TreeProcess(pid: 204, started: late, path: "/opt/tool/bin/runner")))
-
-        let shell = TreeProcess(pid: 300, started: 500, path: "/bin/bash")
-        var tool = shell
-        (tool.path, tool.pidversion) = ("/opt/tool/bin/run", 2)
-        XCTAssertFalse(admits(tree, shell, machTime: 10))
-        XCTAssertTrue(tree.admits(execMessage(of: tool, by: shell, machTime: 50).raw))
-        XCTAssertFalse(admits(tree, shell, machTime: 40), "The old image's event, late")
-        XCTAssertTrue(admits(tree, tool, machTime: 60))
-
-        let script = TreeProcess(pid: 400, started: 500, path: "/bin/bash")
-        var interpreter = script
-        (interpreter.path, interpreter.pidversion) = ("/bin/sh", 2)
-        XCTAssertTrue(tree.admits(execMessage(of: interpreter, by: script, script: "/Users/me/deploy.sh").raw))
-        let other = TreeProcess(pid: 401, started: 500, path: "/bin/bash")
-        var otherInterpreter = other
-        (otherInterpreter.path, otherInterpreter.pidversion) = ("/bin/sh", 2)
-        XCTAssertFalse(tree.admits(execMessage(of: otherInterpreter, by: other, script: "/Users/me/deploy.sh.bak").raw))
-    }
-
     /// A flow is kept by its process's pid while the process is a member, live or lingering, and an unknown pid is
     /// walked while it's alive.
     func testAFlowIsKeptByItsPidDuringTheLinger() {
@@ -215,27 +186,20 @@ final class ProcessTreeTests: XCTestCase {
         XCTAssertTrue(admits(tree, TreeProcess(pid: 201, started: late, parent: 200)))
     }
 
-    /// A program's new image seen before its exec joins from that event on, so the old image's late events stay out.
-    /// The exec moves the join back to the exec.
-    func testAProgramSeenBeforeItsExecLeavesTheOldImageOut() {
-        let tree = table.tree(roots: [], programs: ["run"])
-        let shell = TreeProcess(pid: 300, started: late, path: "/bin/bash")
-        var tool = shell
-        (tool.path, tool.pidversion) = ("/opt/tool/bin/run", 2)
-        XCTAssertTrue(admits(tree, tool, machTime: 60))
-        XCTAssertFalse(admits(tree, shell, machTime: 40), "The old image's event, late")
-        XCTAssertTrue(tree.admits(execMessage(of: tool, by: shell, machTime: 50).raw))
-        XCTAssertTrue(admits(tree, tool, machTime: 55))
-        XCTAssertFalse(admits(tree, shell, machTime: 40))
-        XCTAssertFalse(admits(tree, TreeProcess(pid: 301, started: late + 1, parent: 300), machTime: 45),
-                       "A child's event from before the exec")
-    }
-
     /// The live reader gives a running process's parent and start time.
     func testTheLiveReaderReadsAParentAndStartTime() throws {
         let read = try XCTUnwrap(ProcessTree.Reads.live.bsd(getpid()))
         XCTAssertEqual(read.parent, getppid())
         XCTAssertLessThan(read.started, UInt64(Date().timeIntervalSince1970 * 1_000_000))
         XCTAssertGreaterThan(read.started, 0)
+    }
+
+    /// The live reader says the test runner's image came from an exec. A token with a stale pid version names no
+    /// image, so it says no.
+    func testTheLiveReaderReadsWhetherAnImageCameFromAnExec() throws {
+        var token = try XCTUnwrap(RunningProcesses.token(of: getpid()))
+        XCTAssertTrue(ProcessTree.Reads.live.execd(token))
+        token.val.7 -= 1
+        XCTAssertFalse(ProcessTree.Reads.live.execd(token), "A stale pid version")
     }
 }

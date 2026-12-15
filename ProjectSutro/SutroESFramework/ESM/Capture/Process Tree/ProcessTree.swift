@@ -15,8 +15,9 @@ import os
 /// context), shared by a stream's capture lanes, its network lane and the lineage client.
 ///
 /// A process is its pid and its `es_process_t.start_time`. Parents, responsible processes and launchers carry no
-/// start time, so they match a member by pid, live or lingering. A lane judges a process at its first event
-/// (``admits(_:)``), and the lineage client's forks, execs and exits only add members (``note(_:to:at:)``).
+/// start time, so they match a member by pid, live or lingering. A lane judges a process at its first event, and a
+/// later image of one it left out at that image's first event (``admits(_:)``). The lineage client's forks, execs and
+/// exits only add members (``note(_:to:at:)``).
 ///
 /// **Threading:** thread-safe. Its lock is a leaf: nothing is read from the system or called while it's held.
 final class ProcessTree: @unchecked Sendable {
@@ -51,6 +52,18 @@ final class ProcessTree: @unchecked Sendable {
         /// Was its verdict reached only by walking live parents, as for a flow or an ancestor? A walk reads no
         /// responsible process and no launch, so a lane judges a walked "no" again by the process's own fields.
         var walked = false
+        /// The pid version of the image a lane left it out at. An exec can start a program's tree, so a lane judges a
+        /// later image again.
+        var image: Int32 = 0
+
+        /// Did a lane leave out an image before this one? An exec came between.
+        ///
+        /// - Parameter image: An event's image's pid version. Each fork and exec takes the next one from one counter,
+        ///   so a later image's is greater, read across the counter's wrap.
+        /// - Returns: Whether it's a lane's "no" on an earlier image.
+        func judgedOut(before image: Int32) -> Bool {
+            !inTree && !walked && image &- self.image > 0
+        }
     }
 
     /// How many live parents a walk reads at most.
@@ -96,7 +109,8 @@ final class ProcessTree: @unchecked Sendable {
     func admits(_ message: UnsafePointer<es_message_t>) -> Bool {
         let process = message.pointee.process.pointee
         let identity = Identity(process), time = message.pointee.mach_time
-        var known = state.withLock { $0.known(identity, at: time) }
+        let image = audit_token_to_pidversion(process.audit_token)
+        var known = state.withLock { $0.known(identity, image: image, at: time) }
         if known == nil { known = judge(process, identity, at: time) }
         switch message.pointee.event_type {
         case ES_EVENT_TYPE_NOTIFY_FORK where known == true:
@@ -126,12 +140,13 @@ final class ProcessTree: @unchecked Sendable {
 
     /// Judge a process the tree doesn't know yet, and remember the verdict. Any yes wins:
     /// 1. A member parent, responsible process (Launched by parent only) or parent launchd adopted it from.
-    /// 2. A program whose launches start trees, started after the stream began. The image may be an exec's new one,
-    ///    so it joins from this event on, and its exec moves the join back.
+    /// 2. A new launch of a program whose launches start trees (``newLaunch(_:_:at:)``). An exec's new image joins from
+    ///    this event on, and its exec moves the join back. A subshell of a new copy joins for its whole life.
     /// 3. A member among its live parents, walked only when its parent is unknown too.
     ///
     /// A walk that can't decide leaves the process out as a lane's own no, so its later events read nothing, and the
     /// lineage client can still add it. A process deeper than ``walkLimit`` in a chain older than the stream stays out.
+    /// A lane's no stands for the image it judged.
     ///
     /// - Parameters:
     ///   - process: The process.
@@ -139,25 +154,75 @@ final class ProcessTree: @unchecked Sendable {
     ///   - time: The event's `mach_time`.
     /// - Returns: Whether it's in the tree.
     private func judge(_ process: es_process_t, _ identity: Identity, at time: UInt64) -> Bool {
-        let rooted = identity.started >= began && programs.matches(process.executable.pointee.path)
+        let rooted = newLaunch(process, identity, at: time)
         let parents = Parents(process), launchedBy = followsLaunchedByParent
+        let image = audit_token_to_pidversion(process.audit_token)
         let decided: Bool? = state.withLock { state in
             if state.vouches(for: parents, started: identity.started, at: time, launchedBy: launchedBy) {
                 state.write(identity, inTree: true)
                 return true
             }
-            if rooted {
-                state.write(identity, inTree: true, joinedAt: time)
+            if let rooted {
+                state.write(identity, inTree: true, joinedAt: rooted)
                 return true
             }
             guard parents.parent <= ProcessKey.launchd || state.entries[parents.parent] != nil else { return nil }
-            state.write(identity, inTree: false)
+            state.write(identity, inTree: false, image: image)
             return false
         }
         if let decided { return decided }
         let inTree = walk(from: parents.parent) ?? false
-        state.withLock { $0.write(identity, inTree: inTree) }
+        state.withLock { $0.write(identity, inTree: inTree, image: image) }
         return inTree
+    }
+
+    /// Is a process a new launch of a program whose launches start trees, and from when? It runs one and started after
+    /// the stream began. A fork of a copy that ran before runs that copy's image until it execs. So unless its parent
+    /// is known not to run a program, it's a new launch only when its own image came from an exec, or its parent is a
+    /// new copy: started after the stream began, its image from an exec. An old shell's fork for each command it runs
+    /// stays out, and so does the command. A new copy it launches, and that copy's subshells, join before the copy's
+    /// exec is heard, but for the limit below.
+    ///
+    /// The parent's program is read live. It's known only when the parent token names the process it was forked from,
+    /// at an image no later than its own, and that image still runs. A job a subshell started, judged after the
+    /// subshell exited, was adopted by launchd or exec'd its last command, isn't taken for a new launch.
+    ///
+    /// An image came from an exec when a lane left out an earlier image of its process, or when the live process still
+    /// runs it and has exec'd. A new copy first judged after it exec'd again or exited, as `zsh -c` can when it runs
+    /// its last command in place, can't be told from an old shell's fork judged after it exec'd a command. It's out
+    /// until its exec is heard, so a lane drops its events before that.
+    ///
+    /// - Parameters:
+    ///   - process: The process.
+    ///   - identity: Its identity.
+    ///   - time: The event's `mach_time`.
+    /// - Returns: The `mach_time` it joins at, or `nil` when it's not a new launch. An image from an exec joins at the
+    ///   event, and its exec moves the join back. A subshell of a new copy runs that copy's image, so it joins at 0.
+    private func newLaunch(_ process: es_process_t, _ identity: Identity, at time: UInt64) -> UInt64? {
+        guard identity.started >= began, programs.matches(process.executable.pointee.path) else { return nil }
+        let parent = process.parent_audit_token
+        let forkedFrom = audit_token_to_pid(parent) == process.original_ppid
+            && audit_token_to_pidversion(parent) &- audit_token_to_pidversion(process.audit_token) <= 0
+        let parentRuns = forkedFrom ? reads.path(parent).map(programs.matches) : nil
+        if parentRuns == false || execd(process.audit_token, started: identity.started) { return time }
+        guard parentRuns == true, let started = reads.bsd(audit_token_to_pid(parent))?.started,
+              started >= began else { return nil }
+        return execd(parent, started: started) ? 0 : nil
+    }
+
+    /// Did the image an audit token names come from an exec? Either a lane left out an earlier image of its process,
+    /// or the live process still runs it and has exec'd.
+    ///
+    /// - Parameters:
+    ///   - token: The process's audit token.
+    ///   - started: The process's start time.
+    /// - Returns: Whether its image came from an exec.
+    private func execd(_ token: audit_token_t, started: UInt64) -> Bool {
+        let pid = audit_token_to_pid(token), image = audit_token_to_pidversion(token)
+        let judgedOut = state.withLock { state in
+            state.entries[pid].map { $0.started == started && $0.judgedOut(before: image) } ?? false
+        }
+        return judgedOut || reads.execd(token)
     }
 
     /// Walk up live parents from a process, nearest first, until one whose parent has an entry decides or launchd is
@@ -220,112 +285,6 @@ extension ProcessTree {
             self.parent = parent > 0 ? parent : process.ppid
             responsible = audit_token_to_pid(process.responsible_audit_token)
             original = process.original_ppid
-        }
-    }
-}
-
-
-// MARK: - State
-extension ProcessTree {
-    /// What a tree knows, behind its lock.
-    struct State: Sendable {
-        /// What it knows of each pid's latest process it judged.
-        var entries: [Int32: Entry] = [:]
-        /// The exits the lineage client heard, oldest first from ``goneHead`` on, to forget once they linger out.
-        var gone: [(identity: Identity, at: TimeInterval)] = []
-        var goneHead = 0
-        /// The apps Launch Services' notices say a process asked it to open, by the app's pid, with the launcher's pid
-        /// and when: joinable while the launcher is or becomes a member, until they linger out.
-        var pending: [Int32: (launcher: Int32, at: TimeInterval)] = [:]
-
-        /// Is a process known?
-        ///
-        /// - Parameters:
-        ///   - identity: The process.
-        ///   - time: An event's `mach_time`.
-        /// - Returns: Whether that event is in the tree, or `nil` when the process isn't known.
-        func known(_ identity: Identity, at time: UInt64) -> Bool? {
-            guard let entry = entries[identity.pid], entry.started == identity.started, entry.inTree || !entry.walked
-            else { return nil }
-            return entry.inTree && time >= entry.joinedAt
-        }
-
-        /// Is a pid's process a member, live or lingering? For a pid without a start time.
-        ///
-        /// - Parameters:
-        ///   - pid: The pid.
-        ///   - started: The start time of the process it would vouch for. A member that started later reused the pid
-        ///     of the process that was there then.
-        ///   - time: The `mach_time` of the event it would vouch for. A member that joined later doesn't.
-        /// - Returns: Whether it's in the tree.
-        func isMember(_ pid: Int32, startedBy started: UInt64 = .max, at time: UInt64 = .max) -> Bool {
-            guard pid > ProcessKey.launchd, let entry = entries[pid], entry.inTree else { return false }
-            return entry.started <= started && entry.joinedAt <= time
-        }
-
-        /// Do a process's own fields put it in the tree? Its Unix parent, or the parent launchd adopted it from, is a
-        /// member. When the tree follows Launched by parent, its responsible process too, or a launchd child whose
-        /// launcher is a member, as a launch notice named it.
-        ///
-        /// `original_ppid` never changes, so a days-old process can name a pid a new member has now. A member that
-        /// started after the process doesn't vouch for it. For a responsible pid this covers the process itself, not
-        /// processes it forks after the pid is reused.
-        ///
-        /// - Parameters:
-        ///   - parents: The process's parents.
-        ///   - started: The process's start time.
-        ///   - time: The event's `mach_time`.
-        ///   - launchedBy: Does the tree follow Launched by parent?
-        /// - Returns: Whether it's in.
-        func vouches(for parents: Parents, started: UInt64, at time: UInt64, launchedBy: Bool) -> Bool {
-            if isMember(parents.parent, at: time) || isMember(parents.original, startedBy: started, at: time) {
-                return true
-            }
-            guard launchedBy else { return false }
-            if parents.responsible != parents.pid, isMember(parents.responsible, startedBy: started, at: time) {
-                return true
-            }
-            guard parents.parent <= ProcessKey.launchd, let launch = pending[parents.pid] else { return false }
-            return isMember(launch.launcher, startedBy: started)
-        }
-
-        /// Write a verdict on a process. A yes always stands, and a no never replaces one. A lane's no settles a
-        /// walked one. A process with another start time than the pid's entry is another process, and replaces it. A
-        /// new member's pending app launches join with it.
-        ///
-        /// - Parameters:
-        ///   - identity: The process.
-        ///   - inTree: Is it in?
-        ///   - joinedAt: The `mach_time` it joined at, or 0 for its whole life.
-        ///   - walked: Was the verdict reached only by walking live parents?
-        mutating func write(_ identity: Identity, inTree: Bool, joinedAt: UInt64 = 0, walked: Bool = false) {
-            if inTree, !pending.isEmpty { joinApps(launchedBy: identity) }
-            guard var entry = entries[identity.pid], entry.started == identity.started else {
-                entries[identity.pid] = Entry(started: identity.started, inTree: inTree, joinedAt: joinedAt,
-                                              walked: walked)
-                return
-            }
-            guard inTree else {
-                if !walked, entry.walked { entries[identity.pid]?.walked = false }
-                return
-            }
-            entry.joinedAt = entry.inTree ? min(entry.joinedAt, joinedAt) : joinedAt
-            entry.inTree = true
-            entries[identity.pid] = entry
-        }
-
-        /// Join the apps a new member asked Launch Services to open before it joined, whose entries say they're out.
-        /// An app with no entry yet joins when it's judged. An app is pending no more once it joins.
-        ///
-        /// - Parameter launcher: The new member.
-        private mutating func joinApps(launchedBy launcher: Identity) {
-            pending[launcher.pid] = nil
-            for (app, launch) in pending where launch.launcher == launcher.pid {
-                guard var entry = entries[app], !entry.inTree, !entry.exited, entry.started >= launcher.started
-                else { continue }
-                (entry.inTree, entry.joinedAt) = (true, 0)
-                entries[app] = entry
-            }
         }
     }
 }

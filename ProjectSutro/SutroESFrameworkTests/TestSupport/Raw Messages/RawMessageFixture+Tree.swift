@@ -27,6 +27,8 @@ struct TreeProcess {
     var path = "/usr/bin/true"
     /// The pid version, which each exec raises.
     var pidversion: UInt32 = 1
+    /// The parent's pid version, as `parent_audit_token` names the parent's image.
+    var parentPidversion: UInt32 = 1
     /// Is it a platform binary?
     var platform = true
 
@@ -54,7 +56,7 @@ extension RawMessageFixture {
         made.pointee.audit_token = Self.auditToken(pid: described.pid, pidversion: described.pidversion)
         made.pointee.ppid = described.parent
         made.pointee.original_ppid = described.originalPPID ?? described.parent
-        made.pointee.parent_audit_token = Self.auditToken(pid: described.parent)
+        made.pointee.parent_audit_token = Self.auditToken(pid: described.parent, pidversion: described.parentPidversion)
         made.pointee.responsible_audit_token = Self.auditToken(pid: described.responsible ?? described.pid)
         made.pointee.start_time = timeval(tv_sec: Int(described.started / 1_000_000),
                                           tv_usec: Int32(described.started % 1_000_000))

@@ -11,20 +11,28 @@ import EndpointSecurity
 
 
 // MARK: - A scripted process table
-/// What a ``ProcessTree`` reads from the system, scripted: the live processes' parents and start times. It counts the
-/// processes read.
+/// What a ``ProcessTree`` reads from the system, scripted: the live processes' parents, start times and executables,
+/// and which images came from an exec. It counts the processes read for their parents.
 final class FakeProcessTable {
     /// The live processes: each pid's parent and start time.
     var processes: [pid_t: (parent: pid_t, started: UInt64)] = [:]
+    /// The live processes' executables, by pid, launchd's from the start.
+    var paths: [pid_t: String] = [1: "/sbin/launchd"]
+    /// The pid version of each pid's image, when that image came from an exec.
+    var execs: [pid_t: UInt32] = [:]
     /// How many processes were read.
     private(set) var reads = 0
 
     /// The reads a tree makes of this table.
     var treeReads: ProcessTree.Reads {
-        ProcessTree.Reads { [unowned self] pid in
+        ProcessTree.Reads(bsd: { [unowned self] pid in
             reads += 1
             return processes[pid]
-        }
+        }, path: { [unowned self] token in
+            paths[pid_t(bitPattern: token.val.5)]
+        }, execd: { [unowned self] token in
+            execs[pid_t(bitPattern: token.val.5)] == token.val.7
+        })
     }
 
     /// A tree that reads this table.
