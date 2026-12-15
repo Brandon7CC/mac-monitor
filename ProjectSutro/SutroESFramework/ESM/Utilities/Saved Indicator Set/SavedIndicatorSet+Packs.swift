@@ -21,7 +21,8 @@ import OSLog
 ///    (``IndicatorPack/decode(_:)``)
 /// 4. It's a later release than the installed pack and the one this build links in
 /// 5. Every indicator of its that this build should run compiles
-/// 6. The Mac's set, saved against it, is within ``IndicatorLimits``, compiled too
+/// 6. The Mac's set, saved against it, is within ``IndicatorLimits``, compiled too. Past a set-wide limit, only the
+///    pack's new indicators and those the set withholds now may be withheld
 /// 7. Its file is kept, exactly as it was signed, beside the saved set (``IndicatorPackFile/installedLayout``)
 ///
 /// The set saved against the pack keeps what someone changed: an indicator nobody edited takes the pack's, with the
@@ -193,9 +194,15 @@ extension SavedIndicatorSet {
         let nextCompiled: CompiledIndicators
         do throws(IndicatorFileError) {
             try IndicatorFile.validate(resolved.indicators)
-            nextCompiled = CompiledIndicators(resolved.indicators, defaults: nextShipped, pack: next.sequence,
-                                              collections: resolved.collections, reusing: compiled)
-            try IndicatorFile.validate(nextCompiled)
+            /// A set loaded past a set-wide limit keeps the indicators it withholds, so a pack is refused only when it
+            /// would withhold one the set runs now. A new one the pack brings comes last, and may be withheld.
+            let limit: IndicatorFileError?
+            (nextCompiled, limit) = CompiledIndicators.withinLimits(resolved.indicators, defaults: nextShipped,
+                                                                    pack: next.sequence,
+                                                                    collections: resolved.collections,
+                                                                    reusing: compiled)
+            let running = Set(saved.indicators.map(\.id)).subtracting(compiled.withheld)
+            if let limit, !nextCompiled.withheld.isDisjoint(with: running) { throw limit }
         } catch {
             throw .pastLimit(error.description)
         }
