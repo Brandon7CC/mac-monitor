@@ -59,8 +59,9 @@ public extension PredicateBuilderRow {
         ("is at least", .greaterThanOrEqualTo, false, .scalar, onNumbers, 1),
         ("is in", .in, false, .set, onTextOrNumbers, 3),
         ("is not in", .in, true, .set, onTextOrNumbers, 3),
-        ("is in collection", .in, false, .collection, onTextOrNumbers, 3),
-        ("is not in collection", .in, true, .collection, onTextOrNumbers, 3),
+        /// A collection's entries are text, which a number never equals.
+        ("is in collection", .in, false, .collection, onText, 3),
+        ("is not in collection", .in, true, .collection, onText, 3),
         ("is nil", .equalTo, false, .none, all, 4),
         ("is not nil", .notEqualTo, false, .none, all, 4),
     ] as [(String, NSComparisonPredicate.Operator, Bool, ValueShape, Set<Kind>, Int)]).map {

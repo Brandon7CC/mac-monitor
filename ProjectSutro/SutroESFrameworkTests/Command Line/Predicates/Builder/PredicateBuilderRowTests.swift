@@ -138,6 +138,25 @@ final class PredicateBuilderRowTests: XCTestCase {
                         "is not in", "is nil", "is not nil"])
     }
 
+    /// A collection's row takes no `[c]` or `[d]`, which `IN $name` refuses, and a number's row isn't offered
+    /// collections, whose text entries never equal a number. Text with `IN[c] $name` stays in Text.
+    func testCollectionsAreOfferedOnTextAloneWithoutOptions() throws {
+        let view = try XCTUnwrap(PredicateBuilder.rowViews(in: try builderRoundTrip(
+            "process.executable.path IN $programs", collections: ["programs"]).editor).first)
+        let titles = view.operatorMenu.menu?.items.filter { !$0.isSeparatorItem }.map(\.title) ?? []
+        XCTAssertFalse(titles.contains("Ignore Case [c]"))
+        var row = try PredicateBuilderRow(NSPredicate(format: "process.executable.path IN $programs"))
+        row.options = [.caseInsensitive]
+        XCTAssertEqual(row.predicate.predicateFormat, "process.executable.path IN $programs")
+        XCTAssertThrowsError(try PredicateBuilderRow(NSPredicate(format: "process.executable.path IN[c] $programs")))
+        let number = try XCTUnwrap(PredicateBuilder.rowViews(in: try builderRoundTrip("process.process_age_ms > 5",
+                                                                                      collections: ["programs"])
+            .editor).first)
+        let numberTitles = number.operatorMenu.menu?.items.map(\.title) ?? []
+        XCTAssertFalse(numberTitles.contains("is in collection"))
+        XCTAssertThrowsError(try PredicateBuilderRow(NSPredicate(format: "process.pid IN $programs")))
+    }
+
     /// - Parameter view: A row view showing a set.
     /// - Returns: The set's tokens as they're shown, joined with commas.
     private func tokens(in view: PredicateBuilderRowView) -> String {

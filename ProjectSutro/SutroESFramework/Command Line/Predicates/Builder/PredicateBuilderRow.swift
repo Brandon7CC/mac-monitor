@@ -98,9 +98,10 @@ public struct PredicateBuilderRow: Equatable {
         (self.key, self.kind, self.op, self.options, self.value, self.isAny) = (key, kind, op, options, value, isAny)
     }
 
-    /// Does the operator take `[c]` and `[d]`? Only a comparison with text does.
+    /// Does the operator take `[c]` and `[d]`? Only a comparison with text does. A collection doesn't: its own
+    /// Ignore Case says how it compares, and `IN[c] $name` is refused.
     public var takesOptions: Bool {
-        kind == .string && op.shape != .none
+        kind == .string && ![.none, .collection].contains(op.shape)
     }
 
     /// The predicate the row shows: what ``ComparisonRowTemplate`` reads back from it.
