@@ -21,8 +21,9 @@ public enum PredicateText {
     }
 
     /// Each kind of token and the pattern that matches it, tried in this order, so a keyword is read before a key path.
+    /// A backslash in a string escapes any character, a line break included, as `NSPredicate` reads it.
     private static let patterns: [(kind: Token.Kind, pattern: String)] = [
-        (.string, #""(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?"#),
+        (.string, #""(?:[^"\\]|\\[\s\S])*"?|'(?:[^'\\]|\\[\s\S])*'?"#),
         (.keyword, #"\b(?:AND|OR|NOT|ANY|ALL|NONE|IN|CONTAINS|BEGINSWITH|ENDSWITH|MATCHES|LIKE|BETWEEN|TRUEPREDICATE"#
             + #"|FALSEPREDICATE|TRUE|FALSE|NIL|NULL|YES|NO)\b(?:\[[cd]+\])?"#),
         (.comparison, #"(?:==|!=|>=|<=|=|<|>)(?:\[[cd]+\])?"#),

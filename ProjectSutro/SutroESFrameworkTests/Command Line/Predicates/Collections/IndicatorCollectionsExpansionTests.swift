@@ -358,4 +358,12 @@ final class IndicatorCollectionsExpansionTests: XCTestCase {
         guard let compound = predicate as? NSCompoundPredicate else { return [predicate] }
         return compound.subpredicates.flatMap { leaves(of: $0 as! NSPredicate) }
     }
+
+    /// A backslash and a line break inside a string keep it open, as `NSPredicate` reads it, so a use written inside
+    /// the string is text, not a use: an entry's quotes can't close the string and add predicate syntax.
+    func testAUseInsideAStringAfterAnEscapedLineBreakIsText() throws {
+        let text = "event.exec.target.path == \"q\\\nevent.exec.target.path IN $lits \""
+        XCTAssertEqual(PredicateText.tokens(in: text).filter { $0.kind == .string }.count, 1)
+        XCTAssertEqual(try expanded(text), text)
+    }
 }
