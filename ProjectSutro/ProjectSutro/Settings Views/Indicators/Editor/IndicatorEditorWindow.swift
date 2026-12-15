@@ -27,7 +27,13 @@ struct IndicatorEditorWindow: View {
         let canChange = store.canChangeIndicators
         IndicatorEditor(indicator: editing.indicator, model: search.queries, collections: store.collections,
                         canChange: canChange, runs: store.engine.runs, isShipped: store.isShipped, set: store.set,
-                        save: { store.save($0, from: editing.original) },
+                        save: { indicator, finished in
+                            store.save(indicator, from: editing.original) { reason in
+                                /// The editor shows a refusal, so Settings doesn't show it again.
+                                if reason != nil { store.engine.failure = nil }
+                                finished(reason)
+                            }
+                        },
                         delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
                         about: editing.isNew ? nil : IndicatorAbout(editing.indicator, baseline: store.engine.baseline,
                                                                     pack: store.engine.pack,

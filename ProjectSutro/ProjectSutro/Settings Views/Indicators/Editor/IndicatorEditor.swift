@@ -59,7 +59,12 @@ struct IndicatorEditor: View {
     let isShipped: (UUID) -> Bool
     /// The Mac's indicators, which the preview says already mark what it finds, or `nil` to say nothing.
     let set: IndicatorSet?
-    let save: (Indicator) -> Void
+    /// Keeps the indicator, then calls back with `nil` once the Mac's set has it, or with why it doesn't.
+    let save: (Indicator, @escaping (String?) -> Void) -> Void
+    /// Is Save waiting for the Security Extension's answer?
+    @State private var isSaving = false
+    /// Why the Security Extension didn't save the indicator, while its alert shows.
+    @State private var refusal: String?
     /// Removes the indicator. `nil` for one that isn't saved yet.
     let delete: ((Indicator) -> Void)?
     /// Where the indicator comes from and what it runs on, or `nil` for one that isn't saved yet.
@@ -73,7 +78,7 @@ struct IndicatorEditor: View {
     ///   - runs: Does the Security Extension run a kind of rule (``IndicatorEngine/runs(_:)``)?
     ///   - isShipped: Does Mac Monitor ship an indicator, by its identity?
     ///   - set: The Mac's indicators, or `nil` to say none already marks what the preview finds.
-    ///   - save: Keeps the indicator.
+    ///   - save: Keeps the indicator, then calls back with `nil` once the Mac's set has it, or with why it doesn't.
     ///   - delete: Removes it, or `nil` when it's new or can't be.
     ///   - about: Where it comes from and what it runs on, or `nil` when it's new.
     ///   - events: Events to open Start from an Event with as the editor opens, or none.
@@ -81,7 +86,8 @@ struct IndicatorEditor: View {
     ///   - source: The event the indicator was already started from, by its id, or `nil`.
     init(indicator: Indicator, model: EventQueryModel?, collections: IndicatorCollections, canChange: Bool = true,
          runs: @escaping (Indicator.Rule.Kind) -> Bool, isShipped: @escaping (UUID) -> Bool = { _ in false },
-         set: IndicatorSet? = nil, save: @escaping (Indicator) -> Void, delete: ((Indicator) -> Void)? = nil,
+         set: IndicatorSet? = nil, save: @escaping (Indicator, @escaping (String?) -> Void) -> Void,
+         delete: ((Indicator) -> Void)? = nil,
          about: IndicatorAbout? = nil, events: [UUID] = [], openedEvents: @escaping () -> Void = {},
          source: UUID? = nil) {
         _indicator = State(initialValue: indicator)
@@ -140,8 +146,11 @@ struct IndicatorEditor: View {
         .frame(minWidth: 560, idealWidth: 720, maxWidth: 900, minHeight: 520, idealHeight: 780)
         .navigationTitle(indicator.name.trimmingCharacters(in: .whitespaces).isEmpty ? "New Indicator" : indicator.name)
         .background(WindowCloseGuard(isEdited: indicator != opened, found: { window = $0 }) { _ in
-            guard indicator != opened else { return true }
-            confirmsClose = true
+            switch IndicatorEditing.closeAnswer(isEdited: indicator != opened, isSaving: isSaving) {
+            case .close: return true
+            case .ask: confirmsClose = true
+            case .wait: break
+            }
             return false
         })
         .confirmationDialog(closeQuestion, isPresented: $confirmsClose) {
@@ -165,6 +174,12 @@ struct IndicatorEditor: View {
                 factSheet = FactSheet(target: .event, events: startEvents)
                 openedEvents()
             }
+        }
+        .alert("The Security Extension didn't save the indicator",
+               isPresented: Binding { refusal != nil } set: { if !$0 { refusal = nil } }) {
+            Button("OK") {}
+        } message: {
+            Text(refusal ?? "")
         }
         .alert("No events are recorded", isPresented: $hasNoEvents) {
             Button("OK") {}
@@ -193,7 +208,8 @@ struct IndicatorEditor: View {
 
     /// - Parameter blocker: Why Save is off, or `nil` when it's on.
     /// - Returns: The bar below the form: Delete Indicator at the left, why Save is off, then Cancel and Save. Cancel
-    ///   and Escape ask before losing changes, as the close button does.
+    ///   and Escape ask before losing changes, as the close button does. Cancel, Escape and Save are off while a save
+    ///   waits.
     private func actionBar(_ blocker: String?) -> some View {
         HStack {
             if delete != nil {
@@ -204,18 +220,26 @@ struct IndicatorEditor: View {
                 Text(blocker).foregroundStyle(.secondary).lineLimit(2).help(blocker)
             }
             Spacer()
-            Button("Cancel", role: .cancel) { window?.performClose(nil) }.keyboardShortcut(.cancelAction)
+            Button("Cancel", role: .cancel) { window?.performClose(nil) }
+                .keyboardShortcut(.cancelAction)
+                .disabled(isSaving)
             Button("Save") { saveAndClose() }
                 .keyboardShortcut(.defaultAction)
-                .disabled(blocker != nil)
+                .disabled(blocker != nil || isSaving)
                 .help(blocker ?? "")
         }
     }
 
-    /// Keep the indicator, and close the window.
+    /// Keep the indicator, and close the window once the Security Extension has it. The window doesn't close while
+    /// it waits (``IndicatorEditing/closeAnswer(isEdited:isSaving:)``). A refusal, or no answer, shows here and the
+    /// window stays open with the edits.
     private func saveAndClose() {
-        save(indicator)
-        window?.close()
+        guard !isSaving else { return }
+        isSaving = true
+        save(indicator) { reason in
+            isSaving = false
+            if let reason { refusal = reason } else { window?.close() }
+        }
     }
 
     /// The rule part, as its views edit it. Every change writes the indicator's rule, which stays the rule it opened

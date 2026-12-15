@@ -235,18 +235,19 @@ extension IndicatorStore {
     var canChangeIndicators: Bool { engine.canChangeIndicators }
 
     /// Keep an indicator as it's been edited: its view switches as this user's, and, as the Mac's, only what changed
-    /// from the copy the editor or row started from (``IndicatorEngine/change(_:from:)``), so a change `macmonitor`
-    /// or another user made meanwhile stays.
+    /// from the copy the editor or row started from (``IndicatorEngine/change(_:from:completion:)``), so a change
+    /// `macmonitor` or another user made meanwhile stays.
     ///
     /// - Parameters:
     ///   - indicator: The indicator, new or changed.
     ///   - original: The indicator as the editor or row started from it, or `nil` for a new one.
-    func save(_ indicator: Indicator, from original: Indicator?) {
+    ///   - completion: Called with `nil` once the Mac's set has it, or with why it doesn't.
+    func save(_ indicator: Indicator, from original: Indicator?, completion: @escaping (String?) -> Void = { _ in }) {
         if overlay.keep(indicator, mac: engine.indicators.first { $0.id == indicator.id }) {
             overlay.save(to: defaults)
             rebuild()
         }
-        engine.change(indicator, from: original)
+        engine.change(indicator, from: original, completion: completion)
     }
 
     /// Turn indicators on or off, in one request.

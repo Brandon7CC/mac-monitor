@@ -297,14 +297,36 @@ public extension IndicatorEngine {
     /// So another writer's change to anything else, such as `macmonitor` turning it off while the editor was open,
     /// stays, and one removed meanwhile is refused rather than brought back.
     ///
+    /// The switch goes first, and the fields only once it's taken. When the fields are refused, the switch is put
+    /// back, so a refused change leaves the Mac's indicator as it was.
+    ///
     /// - Parameters:
     ///   - edited: The indicator as edited. Its view switches are the user's (``IndicatorOverlay``), never sent.
     ///   - original: The indicator as the editor opened it, or `nil` for a new one.
-    func change(_ edited: Indicator, from original: Indicator?) {
-        guard let original else { return add([edited]) }
-        if edited.isEnabled != original.isEnabled { setEnabled([edited.id], edited.isEnabled) }
+    ///   - completion: Called once the Mac's set has it, with `nil`, or with why it doesn't, which is also
+    ///     ``failure``. Called at once when nothing the Mac keeps changed.
+    func change(_ edited: Indicator, from original: Indicator?, completion: @escaping (String?) -> Void = { _ in }) {
+        let refusal: (IndicatorReply?) -> String? = { [weak self] reply in
+            reply?.status == .ok ? nil : self?.failure ?? Self.updateNotice
+        }
+        guard let original else { return add([edited]) { completion(refusal($0)) } }
         let fields = original.changedFields(to: edited)
-        if !fields.isEmpty { update([edited], fields: fields) }
+        let sendFields = { [weak self] (finished: @escaping (String?) -> Void) in
+            guard !fields.isEmpty else { return finished(nil) }
+            self?.update([edited], fields: fields) { finished(refusal($0)) }
+        }
+        guard edited.isEnabled != original.isEnabled else { return sendFields(completion) }
+        setEnabled([edited.id], edited.isEnabled) { [weak self] reply in
+            if let reason = refusal(reply) { return completion(reason) }
+            sendFields { reason in
+                guard let reason else { return completion(nil) }
+                /// The switch goes back. The refusal stays the failure, whatever the reply to that says.
+                self?.setEnabled([edited.id], original.isEnabled) { _ in
+                    self?.failure = reason
+                    completion(reason)
+                }
+            }
+        }
     }
 
     /// - Parameters:

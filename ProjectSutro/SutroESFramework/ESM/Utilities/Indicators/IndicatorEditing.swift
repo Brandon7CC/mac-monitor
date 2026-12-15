@@ -10,10 +10,10 @@ import Foundation
 
 // MARK: - An editor's indicator
 /// What an indicator editor's window opened: an indicator, and whether it's a new one, decided once as it opens.
-/// Saving sends ``IndicatorEngine/change(_:from:)`` its ``original``, so an edit of an indicator another writer removed
-/// while the editor was open is refused as an update rather than added back, whatever the set has by then. It's the
-/// value the window shows. Two are equal when they edit the same indicator, so Edit brings forward the window already
-/// open on it even after the indicator changed in Settings.
+/// Saving sends ``IndicatorEngine/change(_:from:completion:)`` its ``original``, so an edit of an indicator another
+/// writer removed while the editor was open is refused as an update rather than added back, whatever the set has by
+/// then. The editor stays open and says why. It's the value the window shows. Two are equal when they edit the same
+/// indicator, so Edit brings forward the window already open on it even after the indicator changed in Settings.
 public struct IndicatorEditing: Identifiable, Hashable, Codable {
     /// The indicator to start the editor from.
     public let indicator: Indicator
@@ -80,4 +80,31 @@ public struct IndicatorEditing: Identifiable, Hashable, Codable {
 
     /// - Parameter hasher: Takes the indicator's identity only.
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+
+// MARK: Closing
+public extension IndicatorEditing {
+    /// What an editor's window does when its close button, File > Close, Cancel or Escape asks it to close.
+    enum CloseAnswer: Equatable, Sendable {
+        /// It closes. Nothing is unsaved.
+        case close
+        /// It asks whether to save the changes first.
+        case ask
+        /// It stays open and asks nothing. A save waits for the Security Extension's answer, which decides.
+        case wait
+    }
+
+    /// How an editor's window answers a request to close. While a save waits, the window stays, so the edits the
+    /// Security Extension then takes aren't ones the user chose to lose, and a refusal has the editor to show it.
+    ///
+    /// - Parameters:
+    ///   - isEdited: Does the editor have changes unsaved?
+    ///   - isSaving: Is a save waiting for the Security Extension's answer?
+    /// - Returns: ``CloseAnswer/wait`` while a save waits, else ``CloseAnswer/ask`` with changes unsaved, else
+    ///   ``CloseAnswer/close``.
+    static func closeAnswer(isEdited: Bool, isSaving: Bool) -> CloseAnswer {
+        guard !isSaving else { return .wait }
+        return isEdited ? .ask : .close
+    }
 }
