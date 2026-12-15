@@ -285,6 +285,7 @@
 		4D4D0000000000000000005D /* FileInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005C /* FileInput.swift */; };
 		4D4D00000000000000000060 /* IndicatorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000005F /* IndicatorEngine.swift */; };
 		6C0CA1000000000000000002 /* IndicatorEngine+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */; };
+		3E25BCD80AB067D2BFE1158B /* IndicatorEngine+Changes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2930DF9A65470F829B89BB5C /* IndicatorEngine+Changes.swift */; };
 		3D4F00000000000000000018 /* IndicatorPackOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000017 /* IndicatorPackOffer.swift */; };
 		4D4D00000000000000000062 /* EventIndicatorMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000061 /* EventIndicatorMatcher.swift */; };
 		4D4D00000000000000000064 /* IndicatorViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000063 /* IndicatorViews.swift */; };
@@ -1285,6 +1286,7 @@
 		4D4D0000000000000000005C /* FileInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInput.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000005F /* IndicatorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorEngine.swift; sourceTree = "<group>"; };
 		6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorEngine+Collections.swift"; sourceTree = "<group>"; };
+		2930DF9A65470F829B89BB5C /* IndicatorEngine+Changes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorEngine+Changes.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000017 /* IndicatorPackOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPackOffer.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000061 /* EventIndicatorMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventIndicatorMatcher.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000063 /* IndicatorViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorViews.swift; sourceTree = "<group>"; };
@@ -3798,6 +3800,7 @@
 				4D4D00000000000000000063 /* IndicatorViews.swift */,
 				4D4D0000000000000000005F /* IndicatorEngine.swift */,
 				6C0CA1000000000000000001 /* IndicatorEngine+Collections.swift */,
+				2930DF9A65470F829B89BB5C /* IndicatorEngine+Changes.swift */,
 				3D4F00000000000000000017 /* IndicatorPackOffer.swift */,
 				66D85DBCDAC9C92823AE6317 /* IndicatorChangeNotice.swift */,
 				898DF51886A942885BF43BE5 /* EndpointSecurityManager+Indicators.swift */,
@@ -6161,6 +6164,7 @@
 				283C4D4829E0E16F009FF6D3 /* SubscriptionEngine.swift in Sources */,
 				4D4D00000000000000000060 /* IndicatorEngine.swift in Sources */,
 				6C0CA1000000000000000002 /* IndicatorEngine+Collections.swift in Sources */,
+				3E25BCD80AB067D2BFE1158B /* IndicatorEngine+Changes.swift in Sources */,
 				3D4F00000000000000000018 /* IndicatorPackOffer.swift in Sources */,
 				4D4D0000000000000000006D /* SensorSupport.swift in Sources */,
 				4D4D00000000000000000064 /* IndicatorViews.swift in Sources */,
