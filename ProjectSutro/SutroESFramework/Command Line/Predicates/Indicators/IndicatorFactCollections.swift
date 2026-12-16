@@ -61,7 +61,7 @@ public final class IndicatorFactCollections {
     /// - Returns: Whether it's checked.
     static func fits(_ holds: IndicatorCollection.Holds, keyPath: String) -> Bool {
         let kind: IndicatorCollection.Holds? = switch keyPath.split(separator: ".").last {
-        case "command_line": .commandLines
+        case "command_line", "command_lines": .commandLines
         case "remote_hostname": .hosts
         case "file_type", "mach_o_type": .fileTypes
         default: nil

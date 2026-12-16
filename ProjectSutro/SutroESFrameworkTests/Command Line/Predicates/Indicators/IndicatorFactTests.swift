@@ -134,6 +134,8 @@ final class IndicatorFactTests: XCTestCase {
         XCTAssertTrue(fits(.hosts, "event.new_flow.remote_hostname"))
         XCTAssertFalse(fits(.paths, "event.new_flow.remote_hostname"))
         XCTAssertTrue(fits(.commandLines, "event.exec.command_line"))
+        XCTAssertTrue(fits(.commandLines, "launched_by.command_lines"))
+        XCTAssertFalse(fits(.paths, "lineage.command_lines"))
         XCTAssertTrue(fits(.fileTypes, "event.close.file_type"))
         XCTAssertTrue(fits(.other, "event.close.file_type"))
     }
