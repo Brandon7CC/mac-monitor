@@ -16,11 +16,11 @@ import AppKit
 /// change.
 final class PredicateBuilderRowView: NSView {
     /// The row it shows.
-    private(set) var row = PredicateBuilderRow.blank
+    var row = PredicateBuilderRow.blank
     /// The row as it was before the key began to change, which each key typed or picked changes afresh. The field
     /// completes each letter to a key path, which may be of another kind, and that mustn't cost the row its operator
     /// or value. Any other edit ends the run.
-    private var rowBeforeKey: PredicateBuilderRow?
+    var rowBeforeKey: PredicateBuilderRow?
     /// The Mac's collections' names, which the collection menu lists.
     let collections: [String]
     /// The key chooser and its list, which offers key paths and narrows them as a key is typed.
@@ -45,9 +45,15 @@ final class PredicateBuilderRowView: NSView {
         let field = adopt(SetValueField(), label: "Values")
         field.cell?.wraps = false
         field.cell?.isScrollable = true
+        field.chevronClicked = { [weak self] in self?.showValuePicker() }
+        field.leftWindow = { [weak self] in self?.valuePopover?.close() }
         return field
     }()
     private(set) lazy var collectionMenu = adopt(NSPopUpButton(), label: "Collection")
+    /// The value picker's popover, while it shows.
+    var valuePopover: NSPopover?
+    /// Was the set's typing ended to open the picker, so its values get the focus back once it closes?
+    var refocusesSet = false
     /// What the key chooser lists.
     var keys: KeyPathChoices { completer.choices }
     /// The key chooser's list, below the field while it shows.
@@ -111,7 +117,7 @@ final class PredicateBuilderRowView: NSView {
 
     /// Show what follows the key, for the row as it is now: the operator menu for its kind, and the control its
     /// value takes, holding the value.
-    private func refresh() {
+    func refresh() {
         keyField.toolTip = row.key.isEmpty ? nil : row.key
         fillOperatorMenu()
         let shown = valueView
@@ -160,7 +166,7 @@ final class PredicateBuilderRowView: NSView {
     }
 
     /// The set's members as its tokens hold them.
-    private var setMembers: [String] {
+    var setMembers: [String] {
         (setField.objectValue as? [Any] ?? []).compactMap { $0 as? String }
     }
 
@@ -258,10 +264,14 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
         }
     }
 
-    /// In the key chooser, the key list's keys (``KeyPathCompleter/command(_:)``). Every other key, and every key in
-    /// the value, does what it always does.
+    /// In the key chooser, the key list's keys (``KeyPathCompleter/command(_:)``). In a set's values, Down Arrow opens
+    /// the value picker once the typing ends. Every other key does what it always does.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        control === keyField && completer.command(selector)
+        if control is SetValueField, selector == #selector(NSResponder.moveDown(_:)) {
+            DispatchQueue.main.async { [weak self] in self?.showValuePicker() }
+            return true
+        }
+        return control === keyField && completer.command(selector)
     }
 
     /// Pick a key path, as the list does: the field shows it and the row takes it.
@@ -309,13 +319,13 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
     }
 
     /// Tell the editor the row changed, by sending its action, which reads the editor's predicate again.
-    private func changed() {
+    func changed() {
         guard let editor, let action = editor.action else { return }
         editor.sendAction(action, to: editor.target)
     }
 
     /// The editor the row is in, or `nil` before it's in one.
-    private var editor: NSRuleEditor? {
+    var editor: NSRuleEditor? {
         var view = superview
         while let current = view, !(current is NSRuleEditor) { view = current.superview }
         return view as? NSRuleEditor

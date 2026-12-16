@@ -97,6 +97,19 @@ extension EventQueryModel {
 }
 
 
+// MARK: - Seen values
+extension EventQueryModel {
+    /// The values the trace has at a key path, counted on a context of its own (``SeenValues``).
+    ///
+    /// - Parameter keyPath: A record key path.
+    /// - Returns: The values, the most common first, or `nil` when they can't be counted or the fetch failed.
+    func seenValues(at keyPath: String) async -> [SeenValues.Value]? {
+        let context = controller.container.newBackgroundContext()
+        return await context.perform { try? SeenValues.count(keyPath, in: context) }
+    }
+}
+
+
 /// The indicators a preview counts, handed to its context's queue, which alone reads them. They're values that never
 /// change, so they're safe to send.
 private struct OverlapInput: @unchecked Sendable {

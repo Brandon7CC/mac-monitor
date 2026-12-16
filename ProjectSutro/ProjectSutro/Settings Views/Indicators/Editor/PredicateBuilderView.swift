@@ -13,17 +13,18 @@ import SutroESFramework
 // MARK: - Builder
 /// A predicate field's builder: `NSPredicateEditor` with the builder's row templates, scrolling inside the field. It
 /// loads the mode's predicate each time the mode asks, and hands each edit to the mode, which says what text to write.
-/// A row dragged to another place is an edit too. Rows move only while the field is enabled.
+/// A row dragged to another place is an edit too. Rows move only while the field is enabled. A set row's value picker
+/// offers the Mac's collections and the trace's values (``EnvironmentValues/predicateSeenValues``).
 struct PredicateBuilderView: NSViewRepresentable {
     @Binding var text: String
     @ObservedObject var state: PredicateFieldState
-    /// The Mac's collections' names, which a row's collection menu lists.
-    let collections: [String]
+    /// The Mac's collections, which a row's collection menu lists by name.
+    let collections: IndicatorCollections
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let editor = PredicateBuilder.editor(collections: collections)
+        let editor = PredicateBuilder.editor(collections: collections.names)
         editor.target = context.coordinator
         editor.action = #selector(Coordinator.edited(_:))
         editor.setAccessibilityLabel("Predicate builder")
@@ -43,7 +44,11 @@ struct PredicateBuilderView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.parent = self
-        (scrollView.documentView as? PredicateBuilderEditor)?.reorders = context.environment.isEnabled
+        if let editor = scrollView.documentView as? PredicateBuilderEditor {
+            editor.reorders = context.environment.isEnabled
+            let seen = context.environment.predicateSeenValues
+            editor.valueSource = PredicateValueSource(collections: collections) { await seen?($0) }
+        }
         guard let editor = scrollView.documentView as? NSPredicateEditor,
               context.coordinator.generation != state.mode.generation else { return }
         context.coordinator.generation = state.mode.generation
@@ -111,6 +116,13 @@ struct PredicateBuilderView: NSViewRepresentable {
             }
         }
     }
+}
+
+
+// MARK: - Trace values
+extension EnvironmentValues {
+    /// Counts the values the trace has at a key path, for a set row's value picker, or `nil` with no trace.
+    @Entry var predicateSeenValues: ((String) async -> [SeenValues.Value]?)? = nil
 }
 
 

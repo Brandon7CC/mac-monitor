@@ -14,6 +14,8 @@ import AppKit
 /// its own. A move loads the moved predicate (``PredicateBuilder/move(from:to:in:)``) and sends the editor's action,
 /// as an edit in a row does.
 public final class PredicateBuilderEditor: NSPredicateEditor {
+    /// What a set row's value picker offers from outside the builder, or `nil` for only what the schema lists.
+    public var valueSource: PredicateValueSource?
     /// Can rows move? Off in a field that can't be changed, which hides every handle.
     public var reorders = true {
         didSet { if reorders != oldValue { updateHandles() } }
