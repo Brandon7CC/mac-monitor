@@ -7,14 +7,14 @@
 
 
 /// `SOCK_*`: each socket type's name, from `<sys/socket.h>`.
-private let typeNames = ConstantNames([
+let socketTypeNames = ConstantNames([
     SOCK_STREAM: "SOCK_STREAM", SOCK_DGRAM: "SOCK_DGRAM", SOCK_SEQPACKET: "SOCK_SEQPACKET", SOCK_RAW: "SOCK_RAW",
     SOCK_RDM: "SOCK_RDM",
 ])
 
 /// `AF_*`: each address family's name, from `<sys/socket.h>`. Of two names for one family the first wins: `AF_UNIX`,
 /// `AF_ISO` and `AF_ISDN`, not `AF_LOCAL`, `AF_OSI` and `AF_E164`.
-private let domainNames = ConstantNames([
+let socketDomainNames = ConstantNames([
     AF_UNSPEC: "AF_UNSPEC", AF_UNIX: "AF_UNIX", AF_LOCAL: "AF_LOCAL", AF_INET: "AF_INET", AF_IMPLINK: "AF_IMPLINK",
     AF_PUP: "AF_PUP", AF_CHAOS: "AF_CHAOS", AF_NS: "AF_NS", AF_ISO: "AF_ISO", AF_OSI: "AF_OSI", AF_ECMA: "AF_ECMA",
     AF_DATAKIT: "AF_DATAKIT", AF_CCITT: "AF_CCITT", AF_SNA: "AF_SNA", AF_DECnet: "AF_DECnet", AF_DLI: "AF_DLI",
@@ -28,7 +28,7 @@ private let domainNames = ConstantNames([
 
 /// `IPPROTO_*`: each protocol's name, from `<netinet/in.h>`. Of two names for one protocol the first wins: 0 is
 /// "DEFAULT", not `IPPROTO_IP` or `IPPROTO_HOPOPTS`, and 4 is `IPPROTO_IPV4`, not `IPPROTO_IPIP`.
-private let protocolNames = ConstantNames([
+let socketProtocolNames = ConstantNames([
     0: "DEFAULT", IPPROTO_IP: "IPPROTO_IP", IPPROTO_HOPOPTS: "IPPROTO_HOPOPTS", IPPROTO_ICMP: "IPPROTO_ICMP",
     IPPROTO_IGMP: "IPPROTO_IGMP", IPPROTO_GGP: "IPPROTO_GGP", IPPROTO_IPV4: "IPPROTO_IPV4",
     IPPROTO_IPIP: "IPPROTO_IPIP", IPPROTO_TCP: "IPPROTO_TCP", IPPROTO_ST: "IPPROTO_ST", IPPROTO_EGP: "IPPROTO_EGP",
@@ -69,7 +69,7 @@ private let protocolNames = ConstantNames([
 /// - Parameter type: A socket's type, `SOCK_*`.
 /// - Returns: Its name, or "UNKNOWN".
 public func resolve(type: Int32) -> String {
-    typeNames.name(of: Int(type))
+    socketTypeNames.name(of: Int(type))
 }
 
 /// An address family's name.
@@ -77,7 +77,7 @@ public func resolve(type: Int32) -> String {
 /// - Parameter domain: A socket's domain, `AF_*`.
 /// - Returns: Its name, or "UNKNOWN(n)" for a family `<sys/socket.h>` doesn't name.
 public func resolve(domain: Int32) -> String {
-    domainNames.names[Int(domain)] ?? "UNKNOWN(\(domain))"
+    socketDomainNames.names[Int(domain)] ?? "UNKNOWN(\(domain))"
 }
 
 /// A protocol's name.
@@ -85,5 +85,5 @@ public func resolve(domain: Int32) -> String {
 /// - Parameter protocol: A socket's protocol, `IPPROTO_*`.
 /// - Returns: Its name, or "UNKNOWN(n)" for a protocol `<netinet/in.h>` doesn't name.
 public func resolve(protocol: Int32) -> String {
-    protocolNames.names[Int(`protocol`)] ?? "UNKNOWN(\(`protocol`))"
+    socketProtocolNames.names[Int(`protocol`)] ?? "UNKNOWN(\(`protocol`))"
 }

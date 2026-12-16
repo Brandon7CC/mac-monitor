@@ -45,7 +45,7 @@ public struct TCCModifyEvent: Codable, IdentityHashable {
 // MARK: - Mac Monitor enrichment
 extension TCCModifyEvent: ESEnrichable {
     /// `es_tcc_identity_type_t`: what the identity is.
-    private static let identityTypeNames = ConstantNames([
+    static let identityTypeNames = ConstantNames([
         ES_TCC_IDENTITY_TYPE_BUNDLE_ID.rawValue: "ES_TCC_IDENTITY_TYPE_BUNDLE_ID",
         ES_TCC_IDENTITY_TYPE_POLICY_ID.rawValue: "ES_TCC_IDENTITY_TYPE_POLICY_ID",
         ES_TCC_IDENTITY_TYPE_EXECUTABLE_PATH.rawValue: "ES_TCC_IDENTITY_TYPE_EXECUTABLE_PATH",
@@ -53,7 +53,7 @@ extension TCCModifyEvent: ESEnrichable {
     ], unknown: "Unknown")
     
     /// `es_tcc_event_type_t`: how the right changed.
-    private static let updateTypeNames = ConstantNames([
+    static let updateTypeNames = ConstantNames([
         ES_TCC_EVENT_TYPE_UNKNOWN.rawValue: "ES_TCC_EVENT_TYPE_UNKNOWN",
         ES_TCC_EVENT_TYPE_CREATE.rawValue: "ES_TCC_EVENT_TYPE_CREATE",
         ES_TCC_EVENT_TYPE_MODIFY.rawValue: "ES_TCC_EVENT_TYPE_MODIFY",
@@ -61,7 +61,7 @@ extension TCCModifyEvent: ESEnrichable {
     ], unknown: "Unknown")
     
     /// `es_tcc_authorization_right_t`: what TCC decided.
-    private static let rightNames = ConstantNames([
+    static let rightNames = ConstantNames([
         ES_TCC_AUTHORIZATION_RIGHT_DENIED.rawValue: "ES_TCC_AUTHORIZATION_RIGHT_DENIED",
         ES_TCC_AUTHORIZATION_RIGHT_UNKNOWN.rawValue: "ES_TCC_AUTHORIZATION_RIGHT_UNKNOWN",
         ES_TCC_AUTHORIZATION_RIGHT_ALLOWED.rawValue: "ES_TCC_AUTHORIZATION_RIGHT_ALLOWED",
@@ -72,7 +72,7 @@ extension TCCModifyEvent: ESEnrichable {
     ], unknown: "Unknown")
     
     /// `es_tcc_authorization_reason_t`: why TCC decided it.
-    private static let reasonNames = ConstantNames([
+    static let reasonNames = ConstantNames([
         ES_TCC_AUTHORIZATION_REASON_NONE.rawValue: "ES_TCC_AUTHORIZATION_REASON_NONE",
         ES_TCC_AUTHORIZATION_REASON_ERROR.rawValue: "ES_TCC_AUTHORIZATION_REASON_ERROR",
         ES_TCC_AUTHORIZATION_REASON_USER_CONSENT.rawValue: "ES_TCC_AUTHORIZATION_REASON_USER_CONSENT",

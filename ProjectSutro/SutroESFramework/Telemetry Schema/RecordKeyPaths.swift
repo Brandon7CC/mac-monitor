@@ -19,7 +19,8 @@ public final class RecordKeyPaths {
         public let type: String
         /// Its keys, by name, sorted.
         public fileprivate(set) var children: [String] = []
-        /// The values it takes, when the schema lists them, such as `es_event_type`'s.
+        /// The values it takes, when the schema lists them, such as `es_event_type`'s: its `enum`, or its `examples`
+        /// when it may hold others too.
         public fileprivate(set) var values: [String] = []
         /// What it is, as the schema describes it, if it does.
         public fileprivate(set) var summary: String?
@@ -84,8 +85,9 @@ public final class RecordKeyPaths {
         var entry = Node(type: type, isInArray: inArray)
         /// An array of strings, such as `mode_added`, takes its items' values.
         entry.values = alternatives.flatMap { alternative in
-            [alternative["enum"], (alternative["items"] as? [String: Any])?["enum"]]
-                .flatMap { ($0 as? [Any] ?? []).compactMap { $0 as? String } }
+            [alternative, alternative["items"] as? [String: Any] ?? [:]].flatMap { schema in
+                [schema["enum"], schema["examples"]].flatMap { ($0 as? [Any] ?? []).compactMap { $0 as? String } }
+            }
         }
         /// The key's own description, else its type's.
         entry.summary = node["description"] as? String

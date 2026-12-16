@@ -43,13 +43,12 @@ public struct Profile: Codable, Hashable {
 extension Profile: ESEnrichable {
     /// Derive the install source's name.
     public mutating func enrich() {
-        switch es_profile_source_t(rawValue: UInt32(truncatingIfNeeded: install_source)) {
-        case ES_PROFILE_SOURCE_MANAGED:
-            self.install_source_string = "ES_PROFILE_SOURCE_MANAGED"
-        case ES_PROFILE_SOURCE_INSTALL:
-            self.install_source_string = "ES_PROFILE_SOURCE_INSTALL"
-        default:
-            self.install_source_string = "UNKNOWN"
-        }
+        install_source_string = Self.installSourceNames.name(of: Int(install_source))
     }
+
+    /// The names of `es_profile_source_t`'s values.
+    static let installSourceNames = ConstantNames([
+        ES_PROFILE_SOURCE_MANAGED.rawValue: "ES_PROFILE_SOURCE_MANAGED",
+        ES_PROFILE_SOURCE_INSTALL.rawValue: "ES_PROFILE_SOURCE_INSTALL",
+    ])
 }
