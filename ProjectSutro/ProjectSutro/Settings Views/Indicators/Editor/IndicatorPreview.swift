@@ -162,6 +162,7 @@ struct IndicatorPreview: View {
                     Text(example.context).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
                 }
                 .font(.caption.monospaced())
+                .textSelection(.enabled)
                 .help("\(EventNames.chartLabel(example.type)): \(example.context)")
             }
         }
