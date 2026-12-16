@@ -11,7 +11,7 @@ import AppKit
 // MARK: - Row view
 /// One row of the predicate builder in one view: its handle, the key chooser, the operator menu, and the value. The
 /// value is a text field, a YES and NO menu, a set's tokens, a collection menu or nothing, by the operator. `[c]` and
-/// `[d]` are at the end of the operator menu, and its title shows them, as `contains [c]`. The view holds the row it
+/// `[d]` are at the end of the operator menu, and its title shows them, as `CONTAINS[c]`. The view holds the row it
 /// shows (``PredicateBuilderRow``), changes it as its controls are used, and sends the editor's action after each
 /// change.
 final class PredicateBuilderRowView: NSView {
@@ -129,8 +129,8 @@ final class PredicateBuilderRowView: NSView {
         case .collection(let name):
             let names = collections.contains(name) || name.isEmpty ? collections : collections + [name]
             collectionMenu.removeAllItems()
-            collectionMenu.addItems(withTitles: names.map { "$" + $0 })
-            collectionMenu.selectItem(withTitle: "$" + name)
+            collectionMenu.addItems(withTitles: names)
+            collectionMenu.selectItem(withTitle: name)
         case .none:
             break
         }
@@ -188,7 +188,7 @@ final class PredicateBuilderRowView: NSView {
         guard row.takesOptions else { return "" }
         let letters = [(NSComparisonPredicate.Options.caseInsensitive, "c"), (.diacriticInsensitive, "d")]
             .filter { row.options.contains($0.0) }.map(\.1).joined()
-        return letters.isEmpty ? "" : " [\(letters)]"
+        return letters.isEmpty ? "" : "[\(letters)]"
     }
 }
 
@@ -208,7 +208,7 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
             }
             refresh()
         } else if let menu = sender as? NSPopUpButton, menu === valueView {
-            row.value = row.op.shape == .collection ? .collection(String(menu.titleOfSelectedItem?.dropFirst() ?? ""))
+            row.value = row.op.shape == .collection ? .collection(menu.titleOfSelectedItem ?? "")
                 : .boolean(menu.indexOfSelectedItem == 0)
         } else {
             return

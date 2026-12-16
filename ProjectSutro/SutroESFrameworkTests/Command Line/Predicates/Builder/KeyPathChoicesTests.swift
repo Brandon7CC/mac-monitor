@@ -115,7 +115,7 @@ final class KeyPathChoicesTests: XCTestCase {
             let offered = KeyPathChoices.all.contains(path)
             XCTAssertEqual(offered, PredicateEventTypes.payloads[path] != nil || compiles, path)
         }
-        let plain = PredicateBuilderRow.operators.filter { ["is", "is not", "is not nil"].contains($0.title) }
+        let plain = PredicateBuilderRow.operators.filter { ["==", "!=", "!= nil"].contains($0.title) }
         for path in KeyPathChoices.all where PredicateEventTypes.payloads[path] == nil && path != "es_event_type" {
             var row = PredicateBuilderRow.blank
             row.setKey(path)
@@ -132,7 +132,7 @@ final class KeyPathChoicesTests: XCTestCase {
     }
 
     /// A row on a key of an array's objects, or on a list of strings, compares any of them: picking one writes
-    /// `ANY`, and a rule with `ANY` of one shows as that row. Its operators say "any", and "none" for one inside
+    /// `ANY`, and a rule with `ANY` of one shows as that row. Its operators say `ANY`, and `NONE` for one inside
     /// `NOT`, which holds when no value does.
     func testARowOnAKeyInsideAListWritesAny() throws {
         let shown = try builderRoundTrip("ANY event.exec.fds.pipe.pipe_id == 4242")
@@ -140,22 +140,22 @@ final class KeyPathChoicesTests: XCTestCase {
         let view = try XCTUnwrap(PredicateBuilder.rowViews(in: shown.editor).first)
         XCTAssertEqual(view.row.key, "event.exec.fds.pipe.pipe_id")
         XCTAssertEqual(view.row.kind, .number)
-        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "any is")
+        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "ANY ==")
         view.pickKey("event.exec.fds.type")
         XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"ANY event.exec.fds.type == "4242""#)
         XCTAssertEqual(PredicateBuilderRow.operators(for: .string).map(view.row.title(of:)), [
-            "any is", "any is not", "any contains", "none contains", "any begins with", "none begins with",
-            "any ends with", "none ends with", "any is like", "none is like", "any matches", "none matches",
-            "any is in", "none is in", "any is in collection", "none is in collection", "any is nil", "any is not nil",
+            "ANY ==", "ANY !=", "ANY CONTAINS", "NONE CONTAINS", "ANY BEGINSWITH", "NONE BEGINSWITH",
+            "ANY ENDSWITH", "NONE ENDSWITH", "ANY LIKE", "NONE LIKE", "ANY MATCHES", "NONE MATCHES",
+            "ANY IN", "NONE IN", "ANY IN $", "NONE IN $", "ANY == nil", "ANY != nil",
         ])
         view.pickKey("process.signing_id")
         XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"process.signing_id == "4242""#)
-        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "is")
+        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "==")
         let shownTitles = [
-            (#"NONE event.exec.fds.type CONTAINS "PIPE""#, "none contains"),
-            (#"NOT ANY event.exec.fds.fd IN {0, 1}"#, "none is in"),
-            (#"ANY event.exec.args == "-c""#, "any is"),
-            (#"NONE lineage.paths BEGINSWITH "/tmp/""#, "none begins with"),
+            (#"NONE event.exec.fds.type CONTAINS "PIPE""#, "NONE CONTAINS"),
+            (#"NOT ANY event.exec.fds.fd IN {0, 1}"#, "NONE IN"),
+            (#"ANY event.exec.args == "-c""#, "ANY =="),
+            (#"NONE lineage.paths BEGINSWITH "/tmp/""#, "NONE BEGINSWITH"),
         ]
         for (text, title) in shownTitles {
             let shown = try builderRoundTrip(text)

@@ -149,7 +149,7 @@ public final class CompoundRowTemplate: NSPredicateEditorRowTemplate {
     }
 
     /// `AND` and `OR` are groups. `NOT` is a group below a row's match, so `NOT` of a comparison a row shows, such as
-    /// `does not contain`, is that row.
+    /// `NOT CONTAINS`, is that row.
     public override func match(for predicate: NSPredicate) -> Double {
         guard let compound = predicate as? NSCompoundPredicate else { return 0 }
         return compound.compoundPredicateType == .not ? 0.5 : 1

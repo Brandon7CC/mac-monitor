@@ -38,32 +38,33 @@ public extension PredicateBuilderRow {
         public let group: Int
     }
 
-    /// Every operator a row shows, in the menu's order. Text and numbers share `is`, `is not`, the sets, the
-    /// collections and `nil`. `NOT` is offered where it reads as one operator, such as `does not contain`.
+    /// Every operator a row shows, in the menu's order, titled as the predicate's text writes it. Text and numbers
+    /// share `==`, `!=`, the sets, the collections and `nil`. `NOT` is offered where it reads as one operator, such as
+    /// `NOT CONTAINS`. A collection's title is `IN $`, which its name follows in the value's menu.
     static let operators: [Operator] = ([
-        ("is", .equalTo, false, .scalar, all, 0),
-        ("is not", .notEqualTo, false, .scalar, all, 0),
-        ("contains", .contains, false, .scalar, onText, 1),
-        ("does not contain", .contains, true, .scalar, onText, 1),
-        ("begins with", .beginsWith, false, .scalar, onText, 1),
-        ("does not begin with", .beginsWith, true, .scalar, onText, 1),
-        ("ends with", .endsWith, false, .scalar, onText, 1),
-        ("does not end with", .endsWith, true, .scalar, onText, 1),
-        ("is like", .like, false, .scalar, onText, 2),
-        ("is not like", .like, true, .scalar, onText, 2),
-        ("matches", .matches, false, .scalar, onText, 2),
-        ("does not match", .matches, true, .scalar, onText, 2),
-        ("is less than", .lessThan, false, .scalar, onNumbers, 1),
-        ("is at most", .lessThanOrEqualTo, false, .scalar, onNumbers, 1),
-        ("is greater than", .greaterThan, false, .scalar, onNumbers, 1),
-        ("is at least", .greaterThanOrEqualTo, false, .scalar, onNumbers, 1),
-        ("is in", .in, false, .set, onTextOrNumbers, 3),
-        ("is not in", .in, true, .set, onTextOrNumbers, 3),
+        ("==", .equalTo, false, .scalar, all, 0),
+        ("!=", .notEqualTo, false, .scalar, all, 0),
+        ("CONTAINS", .contains, false, .scalar, onText, 1),
+        ("NOT CONTAINS", .contains, true, .scalar, onText, 1),
+        ("BEGINSWITH", .beginsWith, false, .scalar, onText, 1),
+        ("NOT BEGINSWITH", .beginsWith, true, .scalar, onText, 1),
+        ("ENDSWITH", .endsWith, false, .scalar, onText, 1),
+        ("NOT ENDSWITH", .endsWith, true, .scalar, onText, 1),
+        ("LIKE", .like, false, .scalar, onText, 2),
+        ("NOT LIKE", .like, true, .scalar, onText, 2),
+        ("MATCHES", .matches, false, .scalar, onText, 2),
+        ("NOT MATCHES", .matches, true, .scalar, onText, 2),
+        ("<", .lessThan, false, .scalar, onNumbers, 1),
+        ("<=", .lessThanOrEqualTo, false, .scalar, onNumbers, 1),
+        (">", .greaterThan, false, .scalar, onNumbers, 1),
+        (">=", .greaterThanOrEqualTo, false, .scalar, onNumbers, 1),
+        ("IN", .in, false, .set, onTextOrNumbers, 3),
+        ("NOT IN", .in, true, .set, onTextOrNumbers, 3),
         /// A collection's entries are text, which a number never equals.
-        ("is in collection", .in, false, .collection, onText, 3),
-        ("is not in collection", .in, true, .collection, onText, 3),
-        ("is nil", .equalTo, false, .none, all, 4),
-        ("is not nil", .notEqualTo, false, .none, all, 4),
+        ("IN $", .in, false, .collection, onText, 3),
+        ("NOT IN $", .in, true, .collection, onText, 3),
+        ("== nil", .equalTo, false, .none, all, 4),
+        ("!= nil", .notEqualTo, false, .none, all, 4),
     ] as [(String, NSComparisonPredicate.Operator, Bool, ValueShape, Set<Kind>, Int)]).map {
         Operator(title: $0, type: $1, negated: $2, shape: $3, kinds: $4, group: $5)
     }
@@ -73,14 +74,14 @@ public extension PredicateBuilderRow {
     private static let onTextOrNumbers: Set<Kind> = [.string, .number]
 
     /// - Parameter op: One of the row's operators.
-    /// - Returns: What the row's menu calls it. A row that writes `ANY` says "any" before it, and "none" before the
-    ///   title of an operator inside `NOT` without its "not", since `NOT ANY` holds when no value does.
+    /// - Returns: What the row's menu calls it. A row that writes `ANY` says `ANY` before it, and `NONE` before the
+    ///   title of an operator inside `NOT` without its `NOT`, since `NOT ANY` holds when no value does.
     func title(of op: Operator) -> String {
         guard isAny else { return op.title }
         guard op.negated, let positive = Self.operators.first(where: {
             !$0.negated && $0.type == op.type && $0.shape == op.shape
-        }) else { return "any " + op.title }
-        return "none " + positive.title
+        }) else { return "ANY " + op.title }
+        return "NONE " + positive.title
     }
 
     /// - Parameter kind: What a key holds.
@@ -118,7 +119,7 @@ public extension PredicateBuilderRow.Kind {
 public extension PredicateBuilderRow {
     /// Change the key. Its kind follows the schema, and keeps the row's for a key the schema doesn't know. A key of
     /// an array's objects or a list of strings is compared with `ANY` (``comparesWithAny(_:)``). An operator the new
-    /// kind isn't offered becomes `is`, and the value follows.
+    /// kind isn't offered becomes `==`, and the value follows.
     ///
     /// - Parameter key: The key path, as typed or chosen.
     mutating func setKey(_ key: String) {

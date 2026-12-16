@@ -80,12 +80,12 @@ final class PredicateBuilderEditingTests: XCTestCase {
         view.textField.stringValue = "/bin/zsh"
         typed(in: view.textField, of: view)
         XCTAssertEqual(text(of: editor), #"process.executable.path == "/bin/zsh""#)
-        pick("contains", in: view.operatorMenu)
+        pick("CONTAINS", in: view.operatorMenu)
         XCTAssertEqual(text(of: editor), #"process.executable.path CONTAINS "/bin/zsh""#)
         pick("Ignore Case [c]", in: view.operatorMenu)
-        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "contains [c]")
+        XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "CONTAINS[c]")
         XCTAssertEqual(text(of: editor), #"process.executable.path CONTAINS[c] "/bin/zsh""#)
-        pick("does not end with", in: view.operatorMenu)
+        pick("NOT ENDSWITH", in: view.operatorMenu)
         XCTAssertEqual(text(of: editor), #"NOT process.executable.path ENDSWITH[c] "/bin/zsh""#)
         XCTAssertEqual(counter.count, 4)
     }
@@ -93,17 +93,17 @@ final class PredicateBuilderEditingTests: XCTestCase {
     /// A set keeps the text as its one member, and a collection starts at the Mac's first.
     func testSetsAndCollections() throws {
         let (editor, view) = try row(#"process.executable.path == "/bin/sh""#, collections: ["launch_folders", "x"])
-        pick("is in", in: view.operatorMenu)
+        pick("IN", in: view.operatorMenu)
         XCTAssertEqual(view.row.value, .set(["/bin/sh"]))
         XCTAssertEqual(text(of: editor), #"process.executable.path IN {"/bin/sh"}"#)
         view.setField.objectValue = ["/bin/sh", ""]
         typed(in: view.setField, of: view)
         XCTAssertEqual(text(of: editor), #"process.executable.path IN {"/bin/sh", ""}"#)
-        pick("is in collection", in: view.operatorMenu)
+        pick("IN $", in: view.operatorMenu)
         XCTAssertEqual(text(of: editor), "process.executable.path IN $launch_folders")
-        pick("$x", in: view.collectionMenu)
+        pick("x", in: view.collectionMenu)
         XCTAssertEqual(text(of: editor), "process.executable.path IN $x")
-        pick("is not nil", in: view.operatorMenu)
+        pick("!= nil", in: view.operatorMenu)
         XCTAssertEqual(text(of: editor), "process.executable.path != nil")
         let shown = view.subviews.filter { !$0.isHidden }
         XCTAssertTrue(shown.allSatisfy { $0 === view.keyField || $0 === view.operatorMenu })
@@ -115,7 +115,7 @@ final class PredicateBuilderEditingTests: XCTestCase {
         let (editor, view) = try row(#"process.executable.path CONTAINS "sh""#)
         typeKey("event.exec.target.is_adhoc_signed", in: view)
         XCTAssertEqual(view.row.kind, .boolean)
-        XCTAssertEqual(view.row.op.title, "is")
+        XCTAssertEqual(view.row.op.title, "==")
         XCTAssertEqual(text(of: editor), "event.exec.target.is_adhoc_signed == YES")
         pick("NO", in: view.booleanMenu)
         XCTAssertEqual(text(of: editor), "event.exec.target.is_adhoc_signed == NO")
@@ -169,7 +169,7 @@ final class PredicateBuilderEditingTests: XCTestCase {
         view.textField.stringValue = ""
         typed(in: view.textField, of: view)
         XCTAssertEqual(text(of: editor), "")
-        pick("is in", in: view.operatorMenu)
+        pick("IN", in: view.operatorMenu)
         view.setField.objectValue = ["1", "x"]
         typed(in: view.setField, of: view)
         view.setField.objectValue = ["1", "2"]

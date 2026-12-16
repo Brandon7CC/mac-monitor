@@ -45,7 +45,7 @@ public struct PredicateBuilderRow: Equatable {
     /// Is it `ANY` of a key of an array's objects or of a list of strings (``comparesWithAny(_:)``)?
     public internal(set) var isAny = false
 
-    /// A row nobody has filled in yet: no key, `is`, and no text.
+    /// A row nobody has filled in yet: no key, `==`, and no text.
     public static let blank = PredicateBuilderRow(key: "", kind: .string, op: operators[0], options: [],
                                                   value: .text(""))
 

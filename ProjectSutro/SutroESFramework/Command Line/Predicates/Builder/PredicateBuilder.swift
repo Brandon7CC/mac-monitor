@@ -45,7 +45,7 @@ public enum PredicateBuilder {
     }
 
     /// Why the builder can't show a predicate exactly, as its templates match it. A comparison, or `NOT` of one with
-    /// an operator such as `does not contain`, is a row. `AND` and `OR` are groups of any number of rows. Any other
+    /// an operator such as `NOT CONTAINS`, is a row. `AND` and `OR` are groups of any number of rows. Any other
     /// `NOT` is a None group of its one predicate, or of an `OR`'s predicates.
     ///
     /// - Parameter predicate: A parsed predicate.

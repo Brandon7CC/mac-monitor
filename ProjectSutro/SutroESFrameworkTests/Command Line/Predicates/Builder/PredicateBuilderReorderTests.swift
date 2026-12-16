@@ -157,7 +157,7 @@ final class PredicateBuilderReorderTests: XCTestCase {
 
     /// A move goes by the rows the editor shows, which can differ from the rows its predicate shows. A None group
     /// left holding one Any group reads back as None of that group's rows, and a None group left holding one
-    /// `contains` row reads back as one `does not contain` row. Rows move in and out of both as they're shown.
+    /// `CONTAINS` row reads back as one `NOT CONTAINS` row. Rows move in and out of both as they're shown.
     func testAMoveGoesByTheRowsShown() throws {
         let format = { (text: String) in try self.indicatorPredicate(text).predicateFormat }
         let ids = ["a", "b", "d"].map { #"process.signing_id == "\#($0)""# }
