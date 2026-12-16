@@ -181,6 +181,8 @@ final class PickerLineView: NSTableCellView {
     private let detail = NSTextField(labelWithString: "")
     private let bar = SeenBar()
     private let count = NSTextField(labelWithString: "")
+    /// The count's width, which every line of the list shares so their bars start at one point.
+    private lazy var countWidth = count.widthAnchor.constraint(equalToConstant: Self.countWidth(most: 0))
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -192,7 +194,7 @@ final class PickerLineView: NSTableCellView {
         detail.lineBreakMode = .byTruncatingTail
         detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         count.textColor = .secondaryLabelColor
-        count.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+        count.font = Self.countFont
         count.alignment = .right
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
@@ -200,7 +202,7 @@ final class PickerLineView: NSTableCellView {
         stack.spacing = 6
         Self.fill(self, with: stack)
         bar.widthAnchor.constraint(equalToConstant: SeenBar.width).isActive = true
-        count.widthAnchor.constraint(greaterThanOrEqualToConstant: 34).isActive = true
+        countWidth.isActive = true
     }
 
     required init?(coder: NSCoder) {
@@ -230,6 +232,22 @@ final class PickerLineView: NSTableCellView {
         bar.share = number.map { SeenBar.share(of: $0, most: most) }
         bar.isHidden = number == nil
         count.stringValue = number.map { $0.formatted() } ?? ""
+        countWidth.constant = Self.countWidth(most: most)
+    }
+
+    /// A count's font.
+    private static let countFont = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize,
+                                                                    weight: .regular)
+
+    /// The width that fits every count in a list.
+    ///
+    /// The most common value's count is the longest, as every digit is the same width.
+    ///
+    /// - Parameter most: The most events any value has.
+    /// - Returns: The width of that count, and no less than 34 points.
+    static func countWidth(most: Int) -> CGFloat {
+        let text = most.formatted() as NSString
+        return max(34, (text.size(withAttributes: [.font: countFont]).width + 4).rounded(.up))
     }
 
     /// Lay a stack out across a line, centered.
