@@ -31,6 +31,8 @@ final class ValuePicker: NSViewController {
     let outline = ValuePickerOutline()
     /// What the set holds, or why what was typed wasn't added.
     let status = NSTextField(labelWithString: "")
+    /// Says why the list is empty, over it.
+    let emptyNote = NSTextField(wrappingLabelWithString: "")
     private let collectionButton = NSPopUpButton(frame: .zero, pullsDown: true)
     /// The lines shown, each group's values its children.
     private(set) var items: [ValuePickerItem] = []
@@ -89,6 +91,14 @@ final class ValuePicker: NSViewController {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -20).isActive = true
         }
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 160).isActive = true
+        // Over the list, not in it: the scroll view lays out its own subviews.
+        emptyNote.textColor = .secondaryLabelColor
+        emptyNote.alignment = .center
+        emptyNote.preferredMaxLayoutWidth = 360
+        emptyNote.translatesAutoresizingMaskIntoConstraints = false
+        stack.addSubview(emptyNote)
+        emptyNote.centerXAnchor.constraint(equalTo: scroll.centerXAnchor).isActive = true
+        emptyNote.centerYAnchor.constraint(equalTo: scroll.centerYAnchor).isActive = true
         view = stack
         preferredContentSize = NSSize(width: 440, height: 400)
         reload()
@@ -150,6 +160,8 @@ final class ValuePicker: NSViewController {
                 outline.expandItem(item)
             }
         }
+        emptyNote.stringValue = model.emptyNote ?? ""
+        emptyNote.isHidden = model.emptyNote == nil
         showCount()
     }
 

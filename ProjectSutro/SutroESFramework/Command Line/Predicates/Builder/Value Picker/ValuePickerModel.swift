@@ -83,6 +83,14 @@ struct ValuePickerModel {
         return lines
     }
 
+    /// What the picker says when it lists no line, or `nil` when it lists some.
+    var emptyNote: String? {
+        guard lines.isEmpty else { return nil }
+        return filter.trimmingCharacters(in: .whitespaces).isEmpty
+            ? "No suggestions for this key. Type a \(takesNumbersOnly ? "number" : "value") and press Return."
+            : "Nothing matches. Press Return to add it."
+    }
+
     /// - Parameter group: A group.
     /// - Returns: Its values that the search finds.
     func children(of group: ValueChoices.Group) -> [String] {

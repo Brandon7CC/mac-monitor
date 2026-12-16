@@ -11,7 +11,8 @@ import Foundation
 // MARK: - Values a key takes
 /// What a builder row's value picker offers for a key path besides the trace's values: the values the telemetry schema
 /// lists for it, each with a short description where one helps, and groups of values that go together, such as the
-/// file types of archives. A lineage key's code signing type takes a process's values.
+/// file types of archives. The schema lists the values of each key named from a table, from that same table, so the
+/// picker offers what the records hold.
 enum ValueChoices {
     /// A value the schema lists for a key.
     struct Known: Hashable {
@@ -27,18 +28,13 @@ enum ValueChoices {
     }
 
     /// - Parameter keyPath: A row's key path.
-    /// - Returns: The values the schema lists for it, in the schema's order. None when it lists none.
+    /// - Returns: The values the schema lists for it, or for a lineage key the process's key it reads, in the
+    ///   schema's order. None when it lists none.
     static func known(for keyPath: String) -> [Known] {
-        let key = lastKey(of: keyPath)
-        var values = RecordKeyPaths.shared.nodes[keyPath]?.values ?? []
-        if values.isEmpty, ["codesigning_type", "codesigning_types"].contains(key) {
-            values = CodeSigningType.allCases.map(\.rawValue)
-        }
-        if values.isEmpty, key == "mach_o_type" {
-            values = MachOHeader.names.sorted { $0.key < $1.key }.map(\.value)
-        }
-        let described = descriptions[key == "codesigning_types" ? "codesigning_type" : key] ?? [:]
-        return values.map { Known(value: $0, description: described[$0]) }
+        let schemaKeyPath = LineageField.processKeyPath(of: keyPath) ?? keyPath
+        let described = descriptions[lastKey(of: schemaKeyPath)] ?? [:]
+        return (RecordKeyPaths.shared.nodes[schemaKeyPath]?.values ?? [])
+            .map { Known(value: $0, description: described[$0]) }
     }
 
     /// - Parameter keyPath: A row's key path.
@@ -103,6 +99,8 @@ enum ValueChoices {
             "changed": "Its size changed first", "unavailable": "XProtect's rules weren't loaded",
             "timed_out": "libyara timed out", "too_many_matches": "libyara stopped at too many matches",
         ],
+        "codesigning_flag_names": Dictionary(uniqueKeysWithValues: ProcessHelpers.codeSigningFlags(Int64(UInt32.max))
+            .map { ($0.name, $0.summary) }),
         "mach_o_type": [
             "MH_EXECUTE": "Executable", "MH_DYLIB": "Dynamic library", "MH_BUNDLE": "Bundle, loaded as it runs",
             "MH_OBJECT": "Object file", "MH_CORE": "Core file", "MH_DYLINKER": "The dynamic linker",

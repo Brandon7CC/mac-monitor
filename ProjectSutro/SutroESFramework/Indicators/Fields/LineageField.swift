@@ -154,6 +154,14 @@ enum LineageField {
         return ("array", "Every ancestor's, nearest first, for ANY.")
     }
 
+    /// - Parameter keyPath: A key path.
+    /// - Returns: The key path of a process's record that holds the values a lineage field reads, such as
+    ///   `process.codesigning_type` for `lineage.codesigning_types`, or `nil` for any other key path.
+    static func processKeyPath(of keyPath: String) -> String? {
+        guard let offset = all.firstIndex(where: { $0.path == keyPath }), offset < processOffset else { return nil }
+        return "process." + Attribute.allCases[offset % Attribute.allCases.count].key
+    }
+
     /// - Parameter offset: A field's place among the lineage fields (``all``).
     /// - Returns: The chain it reads. The event's own process's command line reads none, and is counted as lineage's.
     static func chain(at offset: Int) -> Chain {

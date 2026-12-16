@@ -50,6 +50,33 @@ final class SeenValuesTests: XCTestCase {
         XCTAssertEqual(signing?.first { $0.value == "" }?.count, 1)
     }
 
+    /// The names of a number's bits are counted from the stored number: each name once for each event whose record
+    /// lists it, as the records have them.
+    func testBitNamesCountAsTheRecordsList() throws {
+        let messages = try SyntheticCorpus.records().filter { $0.variant.name == "full" }.map(\.message)
+        let records = try messages.map(export)
+        let store = try makeExportStore(messages)
+        let entity = try XCTUnwrap(store.managedObjectModel.entitiesByName["ESMessage"])
+        let named = ["codesigning_flag_names", "protection_names", "max_protection_names", "flag_names"]
+        let keyPaths = RecordKeyPaths.shared.nodes.keys.filter { keyPath in
+            named.contains { keyPath.hasSuffix("." + $0) } && SeenValues.source(of: keyPath, in: entity) != nil
+        }
+        XCTAssertTrue(keyPaths.contains("process.codesigning_flag_names"))
+        XCTAssertTrue(keyPaths.contains("event.mmap.protection_names"))
+        let context = store.newBackgroundContext()
+        for keyPath in keyPaths.sorted() {
+            var expected: [String: Int] = [:]
+            for record in records where (record["es_event_type"] as? String)?.hasPrefix("ES_EVENT_TYPE_") == true {
+                for name in (record as NSDictionary).value(forKeyPath: keyPath) as? [String] ?? [] {
+                    expected[name, default: 0] += 1
+                }
+            }
+            let counted = try context.performAndWait { try SeenValues.count(keyPath, in: context) }
+            let seen = try XCTUnwrap(counted, keyPath)
+            XCTAssertEqual(Dictionary(uniqueKeysWithValues: seen.map { ($0.value, $0.count) }), expected, keyPath)
+        }
+    }
+
     /// The most common value comes first, and a key path a grouped fetch can't count has none.
     func testOrderAndUncountedKeys() throws {
         var messages = try SyntheticCorpus.records().filter { $0.variant.name == "full" }.map(\.message)

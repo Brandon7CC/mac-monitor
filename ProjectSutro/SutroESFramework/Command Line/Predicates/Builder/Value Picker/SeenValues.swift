@@ -12,7 +12,8 @@ import CoreData
 /// The values a key path has in the event store, each with how many events have it, for a builder row's value picker.
 /// They're counted with one grouped fetch, so only key paths the store keeps as a column or an attribute are read: a
 /// column of ``StoreNarrowing/columns``, or a key path of ``StoredEventValues/keyPaths`` whose stored value is the
-/// record's. Any other key path, such as an array or a lineage key, has none.
+/// record's. The names of a number's bits, such as `codesigning_flag_names`, are counted from the number the store
+/// keeps. Any other key path, such as an array or a lineage key, has none.
 public enum SeenValues {
     /// A value and how many events have it.
     public struct Value: Hashable, Sendable {
@@ -39,6 +40,26 @@ public enum SeenValues {
         /// its record, and its record has no event type or version, so other values are read from Endpoint Security
         /// events only.
         let holdsFlows: Bool
+        /// The key of the names worked out from the stored number (``bitNames``), or `nil` when the stored value is
+        /// the one counted.
+        var bitNamesKey: String?
+    }
+
+    /// The names a record works out from a number's bits, by their key: the number's key beside them, which the store
+    /// keeps, and the names a number has.
+    private static let bitNames: [String: (number: String, names: (Int64) -> [String])] = [
+        "codesigning_flag_names": ("codesigning_flags", ProcessHelpers.codeSigningFlagNames),
+        "protection_names": ("protection", { mapping(.protection, $0) }),
+        "max_protection_names": ("max_protection", { mapping(.protection, $0) }),
+        "flag_names": ("flags", { mapping(.flags, $0) }),
+    ]
+
+    /// - Parameters:
+    ///   - table: An mmap bitmask's names.
+    ///   - value: The stored number, an `int32_t`.
+    /// - Returns: The names of its bits.
+    private static func mapping(_ table: MemoryMappingNames, _ value: Int64) -> [String] {
+        table.names(Int32(truncatingIfNeeded: value))
     }
 
     /// Values each event has its own of, which would be counted once each.
@@ -50,8 +71,14 @@ public enum SeenValues {
     /// - Returns: Where its values are stored, or `nil` when one grouped fetch can't count them.
     static func source(of keyPath: String, in entity: NSEntityDescription) -> Source? {
         guard !perEvent.contains(keyPath), !keyPath.hasSuffix("audit_token_string") else { return nil }
-        let payload = keyPath.split(separator: ".").prefix(2).joined(separator: ".")
-        let eventType = PredicateEventTypes.payloads[payload]
+        let keys = keyPath.split(separator: ".").map(String.init)
+        let eventType = PredicateEventTypes.payloads[keys.prefix(2).joined(separator: ".")]
+        if let last = keys.last, let bits = bitNames[last] {
+            let number = (keys.dropLast() + [bits.number]).joined(separator: ".")
+            guard isAttribute(number, of: entity) else { return nil }
+            return Source(storeKeyPath: number, eventType: eventType, nilIsEmpty: false, holdsFlows: false,
+                          bitNamesKey: last)
+        }
         if let column = StoreNarrowing.columns[keyPath] {
             return Source(storeKeyPath: column.name, eventType: eventType, nilIsEmpty: false,
                           holdsFlows: keyPath.hasPrefix("process."))
@@ -101,11 +128,17 @@ public enum SeenValues {
         let request = ESMessage.request(NSDictionary.self, where: events)
         request.propertiesToFetch = [source.storeKeyPath, count]
         request.propertiesToGroupBy = [source.storeKeyPath]
+        let bits = source.bitNamesKey.flatMap { bitNames[$0] }
         var counts: [String: Int] = [:]
         for row in try context.fetch(request) {
             guard let n = (row["count"] as? NSNumber)?.intValue, n > 0 else { continue }
-            let value = row[source.storeKeyPath].flatMap(Self.text) ?? (source.nilIsEmpty ? "" : nil)
-            if let value { counts[value, default: 0] += n }
+            let stored = row[source.storeKeyPath]
+            let values = if let bits {
+                (stored as? NSNumber).map { bits.names($0.int64Value) } ?? []
+            } else {
+                [stored.flatMap(Self.text) ?? (source.nilIsEmpty ? "" : nil)].compactMap { $0 }
+            }
+            for value in values { counts[value, default: 0] += n }
         }
         return counts.map { Value($0.key, count: $0.value) }
             .sorted { $0.count != $1.count ? $0.count > $1.count : $0.value < $1.value }
