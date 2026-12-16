@@ -648,6 +648,13 @@
 		D0C575E2BD5329AF067BC01B /* PredicateBuilderEditor+Dropping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */; };
 		503702C38313168133524A00 /* PredicateBuilderEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */; };
 		E8020584E7122046237E2494 /* PredicateRowHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */; };
+		A0AEDA6987FD6BD787C47F1D /* ValueChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A56F46CD9B106F633638FCC /* ValueChoices.swift */; };
+		8738F8151DBDB3003609004B /* SeenValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 844F24231C10164E11D84E23 /* SeenValues.swift */; };
+		1AD73040ADC9BC0B0539AF2C /* ValuePickerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E7EE2CA96F2A224CB4D41A0 /* ValuePickerModel.swift */; };
+		61F4EA1CD72FB837E7F5F9B0 /* PredicateValueSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B142382134ADE3ADE2D0269 /* PredicateValueSource.swift */; };
+		31A532344221E738DA4EA945 /* ValuePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8982E12162F45B881FBA0CF5 /* ValuePicker.swift */; };
+		0F392463114C2C6B52AC7170 /* ValuePicker+Outline.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF402E3CFE5AC18A402BD56 /* ValuePicker+Outline.swift */; };
+		398516FCE7819E3BE0094560 /* PredicateBuilderRowView+Picking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A78661DBAC92CB63F69AA8 /* PredicateBuilderRowView+Picking.swift */; };
 		B24F0D88367A025CFAFED49F /* SetValueField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219B464DEC522AD9CAF84433 /* SetValueField.swift */; };
 		D3595F3070EF79F1E3911AFC /* PredicateBuilder+Moving.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */; };
 		B1B100000000000000000004 /* PredicateBuilder+Templates.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000003 /* PredicateBuilder+Templates.swift */; };
@@ -1674,6 +1681,13 @@
 		45746B149CFE2EA0D75B8956 /* PredicateBuilderEditor+Dropping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderEditor+Dropping.swift"; sourceTree = "<group>"; };
 		26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderEditor.swift; sourceTree = "<group>"; };
 		7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateRowHandle.swift; sourceTree = "<group>"; };
+		3A56F46CD9B106F633638FCC /* ValueChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValueChoices.swift; sourceTree = "<group>"; };
+		844F24231C10164E11D84E23 /* SeenValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeenValues.swift; sourceTree = "<group>"; };
+		4E7EE2CA96F2A224CB4D41A0 /* ValuePickerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValuePickerModel.swift; sourceTree = "<group>"; };
+		6B142382134ADE3ADE2D0269 /* PredicateValueSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateValueSource.swift; sourceTree = "<group>"; };
+		8982E12162F45B881FBA0CF5 /* ValuePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValuePicker.swift; sourceTree = "<group>"; };
+		DDF402E3CFE5AC18A402BD56 /* ValuePicker+Outline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ValuePicker+Outline.swift"; sourceTree = "<group>"; };
+		47A78661DBAC92CB63F69AA8 /* PredicateBuilderRowView+Picking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderRowView+Picking.swift"; sourceTree = "<group>"; };
 		219B464DEC522AD9CAF84433 /* SetValueField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetValueField.swift; sourceTree = "<group>"; };
 		287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilder+Moving.swift"; sourceTree = "<group>"; };
 		B1B100000000000000000003 /* PredicateBuilder+Templates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilder+Templates.swift"; sourceTree = "<group>"; };
@@ -5123,6 +5137,19 @@
 			path = "Stream Filter";
 			sourceTree = "<group>";
 		};
+		06B9859E531F54D4F3F8EF73 /* Value Picker */ = {
+			isa = PBXGroup;
+			children = (
+				3A56F46CD9B106F633638FCC /* ValueChoices.swift */,
+				844F24231C10164E11D84E23 /* SeenValues.swift */,
+				4E7EE2CA96F2A224CB4D41A0 /* ValuePickerModel.swift */,
+				6B142382134ADE3ADE2D0269 /* PredicateValueSource.swift */,
+				8982E12162F45B881FBA0CF5 /* ValuePicker.swift */,
+				DDF402E3CFE5AC18A402BD56 /* ValuePicker+Outline.swift */,
+			);
+			path = "Value Picker";
+			sourceTree = "<group>";
+		};
 		B1B100000000000000000100 /* Builder */ = {
 			isa = PBXGroup;
 			children = (
@@ -5131,6 +5158,8 @@
 				26132183DBCAF8C839BA3EE8 /* PredicateBuilderEditor.swift */,
 				7AF2E85D1C31418AE507FE59 /* PredicateRowHandle.swift */,
 				219B464DEC522AD9CAF84433 /* SetValueField.swift */,
+				47A78661DBAC92CB63F69AA8 /* PredicateBuilderRowView+Picking.swift */,
+				06B9859E531F54D4F3F8EF73 /* Value Picker */,
 				287F99B83F03F00B071201D3 /* PredicateBuilder+Moving.swift */,
 				B1B100000000000000000003 /* PredicateBuilder+Templates.swift */,
 				B1B100000000000000000005 /* PredicateBuilderRow.swift */,
@@ -5830,6 +5859,13 @@
 				503702C38313168133524A00 /* PredicateBuilderEditor.swift in Sources */,
 				E8020584E7122046237E2494 /* PredicateRowHandle.swift in Sources */,
 				B24F0D88367A025CFAFED49F /* SetValueField.swift in Sources */,
+				A0AEDA6987FD6BD787C47F1D /* ValueChoices.swift in Sources */,
+				8738F8151DBDB3003609004B /* SeenValues.swift in Sources */,
+				1AD73040ADC9BC0B0539AF2C /* ValuePickerModel.swift in Sources */,
+				61F4EA1CD72FB837E7F5F9B0 /* PredicateValueSource.swift in Sources */,
+				31A532344221E738DA4EA945 /* ValuePicker.swift in Sources */,
+				0F392463114C2C6B52AC7170 /* ValuePicker+Outline.swift in Sources */,
+				398516FCE7819E3BE0094560 /* PredicateBuilderRowView+Picking.swift in Sources */,
 				D3595F3070EF79F1E3911AFC /* PredicateBuilder+Moving.swift in Sources */,
 				B1B100000000000000000004 /* PredicateBuilder+Templates.swift in Sources */,
 				B1B100000000000000000006 /* PredicateBuilderRow.swift in Sources */,

@@ -45,7 +45,7 @@ enum MachOHeader {
                                                UInt32(truncatingIfNeeded: CPU_ARCH_ABI64_32)]
 
     /// The names of `mach-o/loader.h`'s file types, by value.
-    private static let names: [UInt32: String] = [
+    static let names: [UInt32: String] = [
         UInt32(MH_OBJECT): "MH_OBJECT", UInt32(MH_EXECUTE): "MH_EXECUTE", UInt32(MH_FVMLIB): "MH_FVMLIB",
         UInt32(MH_CORE): "MH_CORE", UInt32(MH_PRELOAD): "MH_PRELOAD", UInt32(MH_DYLIB): "MH_DYLIB",
         UInt32(MH_DYLINKER): "MH_DYLINKER", UInt32(MH_BUNDLE): "MH_BUNDLE", UInt32(MH_DYLIB_STUB): "MH_DYLIB_STUB",

@@ -16,7 +16,8 @@ final class KeyPathField: NSTextField {
     static let chevronWidth: CGFloat = 18
     /// Called when the chevron is clicked.
     var chevronClicked: () -> Void = {}
-    private let chevron = NSButton()
+    private lazy var chevron = Self.chevron(describing: "Show key paths", target: self,
+                                            action: #selector(clickedChevron))
 
     override class var cellClass: AnyClass? {
         get { Cell.self }
@@ -25,13 +26,6 @@ final class KeyPathField: NSTextField {
 
     init() {
         super.init(frame: .zero)
-        chevron.image = NSImage(systemSymbolName: "chevron.down", accessibilityDescription: "Show key paths")?
-            .withSymbolConfiguration(.init(pointSize: 9, weight: .semibold))
-        chevron.isBordered = false
-        chevron.contentTintColor = .secondaryLabelColor
-        chevron.refusesFirstResponder = true
-        chevron.target = self
-        chevron.action = #selector(clickedChevron)
         addSubview(chevron)
     }
 
@@ -41,20 +35,51 @@ final class KeyPathField: NSTextField {
 
     override func layout() {
         super.layout()
-        chevron.frame = NSRect(x: bounds.maxX - Self.chevronWidth - 2, y: 0, width: Self.chevronWidth,
-                               height: bounds.height)
+        chevron.frame = Self.chevronFrame(in: bounds)
     }
 
+    /// The chevron was clicked.
     @objc private func clickedChevron() {
         chevronClicked()
+    }
+
+    /// A field's chevron, as a combo box has at its end.
+    ///
+    /// - Parameters:
+    ///   - description: What it shows, for VoiceOver.
+    ///   - target: The field.
+    ///   - action: What a click does.
+    /// - Returns: The chevron, which never takes the focus from the field.
+    static func chevron(describing description: String, target: AnyObject, action: Selector) -> NSButton {
+        let chevron = NSButton()
+        chevron.image = NSImage(systemSymbolName: "chevron.down", accessibilityDescription: description)?
+            .withSymbolConfiguration(.init(pointSize: 9, weight: .semibold))
+        chevron.isBordered = false
+        chevron.contentTintColor = .secondaryLabelColor
+        chevron.refusesFirstResponder = true
+        chevron.target = target
+        chevron.action = action
+        return chevron
+    }
+
+    /// - Parameter bounds: A field's bounds.
+    /// - Returns: Where its chevron goes, at its end.
+    static func chevronFrame(in bounds: NSRect) -> NSRect {
+        NSRect(x: bounds.maxX - chevronWidth - 2, y: 0, width: chevronWidth, height: bounds.height)
+    }
+
+    /// - Parameter rect: A field's inside.
+    /// - Returns: The part clear of its chevron.
+    static func clearOfChevron(_ rect: NSRect) -> NSRect {
+        var clear = rect
+        clear.size.width = max(rect.width - chevronWidth, 0)
+        return clear
     }
 
     /// The field's cell, which draws and edits its text clear of the chevron.
     final class Cell: NSTextFieldCell {
         override func drawingRect(forBounds rect: NSRect) -> NSRect {
-            var drawn = super.drawingRect(forBounds: rect)
-            drawn.size.width = max(drawn.width - KeyPathField.chevronWidth, 0)
-            return drawn
+            KeyPathField.clearOfChevron(super.drawingRect(forBounds: rect))
         }
 
         override func cellSize(forBounds rect: NSRect) -> NSSize {

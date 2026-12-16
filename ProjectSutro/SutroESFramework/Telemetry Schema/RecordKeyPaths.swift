@@ -82,7 +82,11 @@ public final class RecordKeyPaths {
         let types = alternatives.flatMap { ($0["type"] as? [String]) ?? [($0["type"] as? String) ?? "object"] }
         let type = types.first { $0 != "null" } ?? "null"
         var entry = Node(type: type, isInArray: inArray)
-        entry.values = alternatives.flatMap { ($0["enum"] as? [Any] ?? []).compactMap { $0 as? String } }
+        /// An array of strings, such as `mode_added`, takes its items' values.
+        entry.values = alternatives.flatMap { alternative in
+            [alternative["enum"], (alternative["items"] as? [String: Any])?["enum"]]
+                .flatMap { ($0 as? [Any] ?? []).compactMap { $0 as? String } }
+        }
         /// The key's own description, else its type's.
         entry.summary = node["description"] as? String
             ?? alternatives.lazy.compactMap { $0["description"] as? String }.first
