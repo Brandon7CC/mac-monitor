@@ -81,7 +81,7 @@ struct PredicateField<Leading: View>: View {
     @ViewBuilder private var editorView: some View {
         switch state.mode.mode {
         case .builder:
-            PredicateBuilderView(text: $text, state: state, collections: collections.names)
+            PredicateBuilderView(text: $text, state: state, collections: collections)
                 .frame(height: min(max(state.builderHeight, state.oneRow), height * 2.2))
         case .text:
             let line = PredicateTextLines.self

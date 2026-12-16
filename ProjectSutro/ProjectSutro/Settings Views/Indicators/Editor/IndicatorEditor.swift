@@ -133,6 +133,7 @@ struct IndicatorEditor: View {
                 if let about { IndicatorAboutSection(about: about) }
             }
             .formStyle(.grouped)
+            .environment(\.predicateSeenValues, model.map { model in { await model.seenValues(at: $0) } })
         } bar: {
             actionBar(blocker)
         }
