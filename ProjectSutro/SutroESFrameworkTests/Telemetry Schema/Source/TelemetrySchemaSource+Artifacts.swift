@@ -124,7 +124,8 @@ extension TelemetrySchemaSource {
                        absent: Absence("the code is unsigned, or its signature was never read")),
             enrichment("team_id", .string, "The process's team ID.",
                        absent: Absence("the code has none, or its signature was never read")),
-            enrichment("codesigning_type", .string, "How the process is signed, as a process's `codesigning_type` "
+            enrichment("codesigning_type", .values(CodeSigningType.allCases.map(\.rawValue)),
+                       "How the process is signed, as a process's `codesigning_type` "
                         + "says it.", absent: Absence("its signature was never read")),
         ])
     }
@@ -152,12 +153,14 @@ extension TelemetrySchemaSource {
             eslogger("team_id", .nullable(.string)),
             eslogger("cdhash", .pattern(.cdhash)),
             enrichment("is_adhoc_signed", .boolean, "Whether `codesigning_flags` has CS_ADHOC."),
-            enrichment("codesigning_flag_names", .array(.string),
+            enrichment("codesigning_flag_names",
+                       .array(.values(ProcessHelpers.codeSigningFlagNames(Int64(UInt32.max)))),
                        "The names of the flags `codesigning_flags` sets, from cs_blobs.h, in bit order: CS_VALID, "
                        + "CS_RUNTIME (the hardened runtime), CS_LINKER_SIGNED."),
             eslogger("cs_validation_category", .integer,
                      absent: Absence("the message's version is before 10 (macOS 26)")),
-            enrichment("cs_validation_category_string", .string, "The name of `cs_validation_category`.",
+            enrichment("cs_validation_category_string", .values(Process.validationCategoryNames.all),
+                       "The name of `cs_validation_category`.",
                      absent: Absence("`cs_validation_category` is")),
             eslogger("is_es_client", .boolean),
             eslogger("is_platform_binary", .boolean),
@@ -220,12 +223,13 @@ extension TelemetrySchemaSource {
     static var action: SchemaObject {
         let auth = SchemaObject("An ES_RESULT_TYPE_AUTH result.", [
             eslogger("auth", .integer),
-            enrichment("auth_human", .string, "The name of `auth`: ES_AUTH_RESULT_ALLOW or ES_AUTH_RESULT_DENY."),
+            enrichment("auth_human", .values(AuthResult.authNames.all),
+                       "The name of `auth`: ES_AUTH_RESULT_ALLOW or ES_AUTH_RESULT_DENY."),
         ])
         let flags = SchemaObject("An ES_RESULT_TYPE_FLAGS result.", [eslogger("flags", .integer)])
         let result = SchemaObject("A notify event's result.", [
             eslogger("result_type", .integer),
-            enrichment("result_type_human", .string, "The name of `result_type`.",
+            enrichment("result_type_human", .values(ActionResult.resultTypeNames.named), "The name of `result_type`.",
                      absent: Absence("`result_type` is neither ES_RESULT_TYPE_AUTH nor ES_RESULT_TYPE_FLAGS",
                                      observable: false)),
             eslogger("result", .either([.object(auth), .object(flags)]),
@@ -289,7 +293,8 @@ extension TelemetrySchemaSource {
 
     /// A background task's launch item: `es_btm_launch_item_t`.
     static var launchItem: SchemaObject {
-        SchemaObject("A launch item: es_btm_launch_item_t.", named("item_type", "The item's es_btm_item_type_t.") + [
+        SchemaObject("A launch item: es_btm_launch_item_t.", named("item_type", "The item's es_btm_item_type_t.",
+                                                                   LaunchItem.itemTypeNames) + [
             eslogger("item_url", .string),
             enrichment("item_path", .string, "`item_url` as a path."),
             eslogger("app_url", .nullable(.string)),

@@ -8,20 +8,17 @@
 import Foundation
 
 
-/// @note see `man mprotect`
-private func decodeProtectionFlags(_ protection: Int32) -> [String] {
-    /// No permissions at all.
+/// The names of the bits an mprotect's `protection` has, from `<mach/vm_prot.h>`: read, write and execute, and
+/// `VM_PROT_NONE` for 0 (`man mprotect`).
+///
+/// - Parameter protection: The protection.
+/// - Returns: The names, in bit order.
+func decodeProtectionFlags(_ protection: Int32) -> [String] {
     guard protection != VM_PROT_NONE else { return ["VM_PROT_NONE"] }
-    
-    var flags: [String] = []
-    /// The pages can be read.
-    if protection & VM_PROT_READ != 0 { flags.append("VM_PROT_READ") }
-    /// The pages can be written.
-    if protection & VM_PROT_WRITE != 0 { flags.append("VM_PROT_WRITE") }
-    /// The pages can be executed.
-    if protection & VM_PROT_EXECUTE != 0 { flags.append("VM_PROT_EXECUTE") }
-    
-    return flags
+    let names: [(bit: Int32, name: String)] = [
+        (VM_PROT_READ, "VM_PROT_READ"), (VM_PROT_WRITE, "VM_PROT_WRITE"), (VM_PROT_EXECUTE, "VM_PROT_EXECUTE"),
+    ]
+    return names.filter { protection & $0.bit != 0 }.map(\.name)
 }
 
 /// @brief Control protection of pages

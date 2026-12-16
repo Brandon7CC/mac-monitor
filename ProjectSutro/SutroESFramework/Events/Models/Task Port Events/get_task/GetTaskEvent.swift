@@ -34,7 +34,7 @@ public struct GetTaskEvent: Codable, IdentityHashable {
 // MARK: - Mac Monitor enrichment
 extension GetTaskEvent: ESEnrichable {
     /// `es_get_task_type_t`: the call that asked for the task port.
-    private static let typeNames = ConstantNames([
+    static let typeNames = ConstantNames([
         ES_GET_TASK_TYPE_EXPOSE_TASK.rawValue: "ES_GET_TASK_TYPE_EXPOSE_TASK",
         ES_GET_TASK_TYPE_IDENTITY_TOKEN.rawValue: "ES_GET_TASK_TYPE_IDENTITY_TOKEN",
         ES_GET_TASK_TYPE_TASK_FOR_PID.rawValue: "ES_GET_TASK_TYPE_TASK_FOR_PID",

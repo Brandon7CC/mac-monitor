@@ -23,8 +23,8 @@ final class SchemaGenerator {
     
     /// The order the schema writes a schema object's keywords in: identity first, `$defs` last.
     static let keywordOrder = ["$schema", "$id", "title", "description", "x-mac-monitor-origin", "$ref", "type",
-                               "const", "enum", "pattern", "minProperties", "maxProperties", "properties", "required",
-                               "additionalProperties", "items", "anyOf", "$defs"]
+                               "const", "enum", "examples", "pattern", "minProperties", "maxProperties", "properties",
+                               "required", "additionalProperties", "items", "anyOf", "$defs"]
     
     /// Each property's location, with its key.
     private(set) var keys: [String: KeyPlace] = [:]
@@ -72,6 +72,7 @@ final class SchemaGenerator {
         case .pattern(let pattern): return ["type": .string("string"), "pattern": .string(pattern.rawValue)]
         case .constant(let text): return ["type": .string("string"), "const": .string(text)]
         case .values(let list): return ["type": .string("string"), "enum": .array(list.map(OrderedJSON.string))]
+        case .known(let list): return ["type": .string("string"), "examples": .array(list.map(OrderedJSON.string))]
         case .integers(let list): return ["type": .string("integer"), "enum": .array(list.map(OrderedJSON.integer))]
         case .array(let element): return ["type": .string("array"), "items": schema(element, at: "\(location)/items")]
         case .object(let object): return self.object(object, at: location)

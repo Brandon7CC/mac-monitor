@@ -47,7 +47,7 @@ public struct XPCConnectEvent: Codable, IdentityHashable {
 // MARK: - Mac Monitor enrichment
 extension XPCConnectEvent: ESEnrichable {
     /// `es_xpc_domain_type_t`: the type of the service's domain.
-    private static let domainTypeNames = ConstantNames([
+    static let domainTypeNames = ConstantNames([
         ES_XPC_DOMAIN_TYPE_GUI.rawValue: "GUI",
         ES_XPC_DOMAIN_TYPE_PID.rawValue: "PID",
         ES_XPC_DOMAIN_TYPE_PORT.rawValue: "PORT",

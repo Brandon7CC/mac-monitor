@@ -44,7 +44,7 @@ public struct ProcessSocketEvent: Codable, IdentityHashable {
 // MARK: - Mac Monitor enrichment
 extension ProcessSocketEvent: ESEnrichable {
     /// `es_proc_suspend_resume_type_t`: the call made on the target.
-    private static let typeNames = ConstantNames([
+    static let typeNames = ConstantNames([
         ES_PROC_SUSPEND_RESUME_TYPE_RESUME.rawValue: "ES_PROC_SUSPEND_RESUME_TYPE_RESUME",
         ES_PROC_SUSPEND_RESUME_TYPE_SUSPEND.rawValue: "ES_PROC_SUSPEND_RESUME_TYPE_SUSPEND",
         ES_PROC_SUSPEND_RESUME_TYPE_SHUTDOWN_SOCKETS.rawValue: "ES_PROC_SUSPEND_RESUME_TYPE_SHUTDOWN_SOCKETS",

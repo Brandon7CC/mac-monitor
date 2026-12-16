@@ -37,7 +37,7 @@ public struct ESAuthorizationResult: Identifiable, Codable, Hashable {
 
     /// `es_authorization_rule_class_t`: how the right is judged (on user properties, by a tree of sub-rules or by
     /// one or more plugins), or whether it's always granted or denied.
-    private static let ruleClassNames = ConstantNames([
+    static let ruleClassNames = ConstantNames([
         ES_AUTHORIZATION_RULE_CLASS_USER.rawValue: "ES_AUTHORIZATION_RULE_CLASS_USER",
         ES_AUTHORIZATION_RULE_CLASS_RULE.rawValue: "ES_AUTHORIZATION_RULE_CLASS_RULE",
         ES_AUTHORIZATION_RULE_CLASS_MECHANISM.rawValue: "ES_AUTHORIZATION_RULE_CLASS_MECHANISM",

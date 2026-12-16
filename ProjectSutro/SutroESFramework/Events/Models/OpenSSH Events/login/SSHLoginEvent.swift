@@ -52,7 +52,7 @@ public struct SSHLoginEvent: Codable, IdentityHashable {
 // MARK: - Mac Monitor enrichment
 extension SSHLoginEvent: ESEnrichable {
     /// `es_openssh_login_result_type_t`: how the login ended.
-    private static let resultTypeNames = ConstantNames([
+    static let resultTypeNames = ConstantNames([
         ES_OPENSSH_AUTH_SUCCESS.rawValue: "ES_OPENSSH_AUTH_SUCCESS",
         ES_OPENSSH_LOGIN_EXCEED_MAXTRIES.rawValue: "ES_OPENSSH_LOGIN_EXCEED_MAXTRIES",
         ES_OPENSSH_INVALID_USER.rawValue: "ES_OPENSSH_INVALID_USER",

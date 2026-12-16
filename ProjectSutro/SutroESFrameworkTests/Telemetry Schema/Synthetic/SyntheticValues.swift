@@ -5,8 +5,9 @@
 //  Created by Brandon Dalton on 10/5/26.
 //
 
-import Foundation
 import EndpointSecurity
+import Foundation
+@testable import SutroESFramework
 
 
 // MARK: - Variants
@@ -106,6 +107,8 @@ enum SyntheticValues {
         case "ancestor_keys": return "4242.7"
         /// A written file's scan, the one `status` string.
         case "status": return "scanned"
+        /// An authorization judgement's result keeps its rule class's name as decoded, which the schema lists.
+        case "rule_class_string": return ESAuthorizationResult.ruleClassNames.name(of: 0)
         case _ where key.hasSuffix("_url"): return "file:///synthetic/\(key)"
         case _ where key.hasSuffix("path") || key == "dir" || key == "file_path": return "/synthetic/\(key)"
         default: return "synthetic \(key)"

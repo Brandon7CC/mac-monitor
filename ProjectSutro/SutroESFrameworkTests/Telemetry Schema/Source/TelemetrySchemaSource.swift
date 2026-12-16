@@ -97,7 +97,8 @@ enum TelemetrySchemaSource {
             enrichment("es_event_type", .values(events.map(\.constant).sorted()), "The SDK's name for `event_type`."),
             eslogger("action", .ref("action")),
             eslogger("action_type", .integer),
-            enrichment("action_type_string", .string, "The name of `action_type`: ES_ACTION_TYPE_NOTIFY."),
+            enrichment("action_type_string", .values(Message.actionTypeNames.all),
+                       "The name of `action_type`: ES_ACTION_TYPE_NOTIFY."),
             enrichment("context", .string, "A summary of the event, as Mac Monitor's event list shows it."),
             enrichment("target_path", .string, "The path the event is about, or \"Not supported\"."),
         ])
