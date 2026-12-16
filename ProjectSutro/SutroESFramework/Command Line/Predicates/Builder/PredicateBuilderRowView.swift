@@ -41,8 +41,8 @@ final class PredicateBuilderRowView: NSView {
         menu.addItems(withTitles: ["YES", "NO"])
         return menu
     }()
-    private(set) lazy var setField: NSTokenField = {
-        let field = adopt(NSTokenField(), label: "Values")
+    private(set) lazy var setField: SetValueField = {
+        let field = adopt(SetValueField(), label: "Values")
         field.cell?.wraps = false
         field.cell?.isScrollable = true
         return field
@@ -120,12 +120,12 @@ final class PredicateBuilderRowView: NSView {
         switch row.value {
         case .text(let text):
             if textField.stringValue != text { textField.stringValue = text }
-            textField.toolTip = text.isEmpty ? nil : text
+            textField.toolTip = help(for: row.value)
         case .boolean(let isYes):
             booleanMenu.selectItem(at: isYes ? 0 : 1)
         case .set(let members):
             if setMembers != members { setField.objectValue = members }
-            setField.toolTip = members.isEmpty ? nil : setField.stringValue
+            setField.toolTip = help(for: row.value)
         case .collection(let name):
             let names = collections.contains(name) || name.isEmpty ? collections : collections + [name]
             collectionMenu.removeAllItems()
@@ -145,6 +145,17 @@ final class PredicateBuilderRowView: NSView {
         case .set: setField
         case .collection: collectionMenu
         case .none: nil
+        }
+    }
+
+    /// - Parameter value: A text or set value.
+    /// - Returns: Its help: the text, or a set's members one a line. `nil` when it's empty.
+    private func help(for value: PredicateBuilderRow.Value) -> String? {
+        switch value {
+        case .text(let text): text.isEmpty ? nil : text
+        case .set(let members) where !members.isEmpty:
+            members.map { $0.isEmpty ? Self.emptyMember : $0 }.joined(separator: "\n")
+        default: nil
         }
     }
 
@@ -226,7 +237,7 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
         } else if control === valueView {
             let taken = row.setTyped(typedValue)
             (control as? NSTextField)?.textColor = taken ? .controlTextColor : .systemRed
-            control.toolTip = taken ? (control.stringValue.isEmpty ? nil : control.stringValue) : "Type a number."
+            control.toolTip = taken ? help(for: typedValue) : "Type a number."
             guard taken else { return }
             rowBeforeKey = nil
         } else {
