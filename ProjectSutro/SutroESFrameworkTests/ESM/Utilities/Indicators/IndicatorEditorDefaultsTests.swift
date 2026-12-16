@@ -41,19 +41,6 @@ final class IndicatorEditorDefaultsTests: XCTestCase {
         XCTAssertEqual(Indicator.Color.swatches(keeping: .red), Indicator.Color.swatches)
     }
 
-    /// The summary is the severity, the tactic with its technique, and the table marks.
-    func testDetailsSummary() {
-        var indicator = Indicator.new()
-        XCTAssertEqual(indicator.detailsSummary, "Medium · No tactic · Dot")
-        indicator.severity = .low
-        indicator.tactic = .commandAndControl
-        indicator.technique = "T1105"
-        indicator.tableMarks = [.dot, .symbol]
-        XCTAssertEqual(indicator.detailsSummary, "Low · Command and Control, T1105 · Dot, Symbol")
-        indicator.tableMarks = []
-        XCTAssertEqual(indicator.detailsSummary, "Low · Command and Control, T1105 · Not in tables")
-    }
-
     /// A copy has a new identity and name, no revision, and is on. Its rule and look are kept.
     func testAStartingCopy() {
         var shipped = Indicator(name: "Download tool", description: "Ran one", symbol: "globe", color: .blue,

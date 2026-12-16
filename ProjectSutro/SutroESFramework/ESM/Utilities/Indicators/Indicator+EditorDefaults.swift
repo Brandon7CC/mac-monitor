@@ -30,15 +30,6 @@ public extension Indicator {
         symbol == Self.newSymbol && color == Self.newColor && tactic == nil && technique == nil
     }
 
-    /// Its details in one line, as the editor's folded Details row shows them: "Medium · Command and Control, T1105 ·
-    /// Dot". That's its severity, its tactic with its technique, and how the event tables mark it.
-    var detailsSummary: String {
-        let technique = technique.map { ", \($0)" } ?? ""
-        let marks = TableMarks.each.filter { tableMarks.contains($0.mark) }.map(\.title)
-        return [severity.name, (tactic?.name ?? "No tactic") + technique,
-                marks.isEmpty ? "Not in tables" : marks.joined(separator: ", ")].joined(separator: " · ")
-    }
-
     /// A copy to start a new indicator from. It's someone's own, so it has no pack revision, and it's on.
     ///
     /// - Returns: The indicator with a new identity and " copy" after its name, its rule and look kept.

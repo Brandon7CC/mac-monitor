@@ -12,11 +12,12 @@ import SutroESFramework
 
 // MARK: - Editing
 /// An indicator to add or change. A header holds its symbol and color, its name and what it means
-/// (``IndicatorHeader``). Then the Rule card: the rule is a predicate on one event, a sequence or a threshold, picked
+/// (``IndicatorHeader``). Then Details: its severity, its ATT&CK tactic and technique, and how it marks the tables
+/// (``IndicatorDetails``). Then the Rule card: the rule is a predicate on one event, a sequence or a threshold, picked
 /// with the Kind control (``IndicatorRuleSection``), with what its predicate in focus finds among the events the main
-/// window shows, and why the Security Extension can't run it, as it's typed. Last, Details: its severity, its ATT&CK
-/// tactic and technique, and how it marks the tables (``IndicatorDetails``). All but how it marks the tables is the
-/// Mac's, and can't be changed while the Mac's indicators can't. It fills its own window (``IndicatorEditorWindow``),
+/// window shows, and why the Security Extension can't run it, as it's typed. A saved indicator ends with About
+/// (``IndicatorAboutSection``). All but how it marks the tables is the Mac's, and can't be changed while the Mac's
+/// indicators can't. It fills its own window (``IndicatorEditorWindow``),
 /// titled with the indicator's name, which asks before closing with changes unsaved.
 struct IndicatorEditor: View {
     @State private var indicator: Indicator
@@ -126,9 +127,10 @@ struct IndicatorEditor: View {
                          + "one can.")
                         .foregroundStyle(.secondary)
                 }
+                IndicatorDetails(indicator: $indicator, canChange: canChange)
                 IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model,
                                      indicator: indicator, source: focusedSource, overlap: overlap)
-                IndicatorDetails(indicator: $indicator, canChange: canChange, about: about)
+                if let about { IndicatorAboutSection(about: about) }
             }
             .formStyle(.grouped)
         } bar: {
