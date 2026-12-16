@@ -42,6 +42,56 @@ final class ValueChoicesTests: XCTestCase {
                        ["MH_EXECUTE", "MH_DYLIB", "MH_BUNDLE"])
     }
 
+    /// A process's code signing flags take every cs_blobs.h name, each with what it means.
+    func testCodeSigningFlagNamesAreKnownAndDescribed() {
+        let known = ValueChoices.known(for: "event.exec.target.codesigning_flag_names")
+        XCTAssertEqual(known.map(\.value), ProcessHelpers.codeSigningFlagNames(Int64(UInt32.max)))
+        XCTAssertEqual(known.count, 28)
+        XCTAssertEqual(known.first { $0.value == "CS_RUNTIME" }?.description, "Hardened runtime")
+        XCTAssertTrue(known.allSatisfy { $0.description != nil })
+    }
+
+    /// A name worked out from a number is from a table, which the schema lists, so the picker offers what the records
+    /// hold: socket types, signals, mmap flags. A name with a number in it for a value the table lacks lists the
+    /// table's.
+    func testNamesFromTablesAreKnown() {
+        let cases: [(String, [String])] = [
+            ("event.uipc_connect.type_string", socketTypeNames.all),
+            ("event.uipc_connect.domain_string", socketDomainNames.named),
+            ("event.signal.signal_name", signalNames + ["UNKNOWN"]),
+            ("event.mmap.flag_names", MemoryMappingNames.flags.all),
+            ("event.tcc_modify.right_string", TCCModifyEvent.rightNames.all),
+            ("action_type_string", ["ES_ACTION_TYPE_AUTH", "ES_ACTION_TYPE_NOTIFY", "UNKNOWN_ACTION"]),
+        ]
+        for (keyPath, values) in cases {
+            XCTAssertEqual(ValueChoices.known(for: keyPath).map(\.value), values, keyPath)
+        }
+    }
+
+    /// Every key the schema says is the name of a value, or the names of a number's flags, lists the values it takes,
+    /// so a new one can't leave the picker empty. User and host names are any text.
+    func testEveryNamedKeyListsItsValues() {
+        let anyText: Set<String> = ["euid_human", "ruid_human", "uid_human", "remote_hostname"]
+        let unlisted = RecordKeyPaths.shared.nodes.filter { keyPath, node in
+            guard let summary = node.summary, summary.hasPrefix("The name of") || summary.hasPrefix("The names of"),
+                  let key = keyPath.split(separator: ".").last, !anyText.contains(String(key)) else { return false }
+            return node.values.isEmpty
+        }
+        XCTAssertEqual(unlisted.keys.sorted(), [])
+    }
+
+    /// Each value given a description is one the schema lists for a key of that name, so none goes stale.
+    func testDescriptionsAreOfListedValues() {
+        for keyPath in RecordKeyPaths.shared.nodes.keys {
+            for known in ValueChoices.known(for: keyPath) where known.description != nil {
+                XCTAssertTrue(RecordKeyPaths.shared.nodes[keyPath]?.values.contains(known.value) == true, keyPath)
+            }
+        }
+        let described = Set(RecordKeyPaths.shared.nodes.keys.flatMap { ValueChoices.known(for: $0) }
+            .filter { $0.description != nil }.map(\.value))
+        XCTAssertTrue(described.isSuperset(of: ["ADHOC", "CS_ADHOC", "MH_DYLIB", "public", "inbound"]))
+    }
+
     /// A key with no listed values, such as a path, has none and no groups.
     func testAPathHasNoChoices() {
         XCTAssertTrue(ValueChoices.known(for: "process.executable.path").isEmpty)

@@ -52,6 +52,23 @@ final class ValuePickerRowTests: XCTestCase {
         XCTAssertEqual(view.row.value, .set([]))
     }
 
+    /// A search that finds nothing says so over the list, with room to show, not inside the scroll view, which lays
+    /// out its own subviews.
+    func testTheEmptyNoteShowsOverTheList() throws {
+        let (_, view) = try row(#"process.executable.path IN {"/bin/sh"}"#)
+        view.setField.clickChevron()
+        let picker = try picker(of: view)
+        XCTAssertTrue(picker.emptyNote.isHidden)
+        picker.searchField.stringValue = "zzq"
+        picker.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+        picker.view.layoutSubtreeIfNeeded()
+        XCTAssertFalse(picker.emptyNote.isHidden)
+        XCTAssertEqual(picker.emptyNote.stringValue, "Nothing matches. Press Return to add it.")
+        XCTAssertTrue(picker.emptyNote.superview === picker.view)
+        XCTAssertTrue(picker.view.subviews.last === picker.emptyNote)
+        XCTAssertGreaterThan(picker.emptyNote.frame.width, 100)
+    }
+
     /// A collection takes the set's place, and `NOT IN` stays `NOT IN`.
     func testACollectionTakesTheSetsPlace() throws {
         for (loaded, written) in [(#"process.executable.path IN {"/bin/sh"}"#, "process.executable.path IN $x"),

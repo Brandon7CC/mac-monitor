@@ -33,6 +33,19 @@ final class ValuePickerModelTests: XCTestCase {
         return values
     }
 
+    /// With no line to list, the picker says why: no suggestions, or nothing the search finds.
+    func testTheEmptyNote() {
+        var model = ValuePickerModel(keyPath: "process.executable.path", members: [])
+        XCTAssertEqual(model.emptyNote, "No suggestions for this key. Type a value and press Return.")
+        model.filter = "zz"
+        XCTAssertEqual(model.emptyNote, "Nothing matches. Press Return to add it.")
+        model.filter = ""
+        model.seen = [SeenValues.Value("/bin/zsh", count: 3)]
+        XCTAssertNil(model.emptyNote)
+        XCTAssertEqual(ValuePickerModel(keyPath: "process.pid", members: [], takesNumbersOnly: true).emptyNote,
+                       "No suggestions for this key. Type a number and press Return.")
+    }
+
     /// The set first, then the schema's values it doesn't have, then the trace's values the others don't list.
     func testSectionsListEachValueOnce() {
         var model = ValuePickerModel(keyPath: "process.codesigning_type", members: ["ADHOC", "UNSIGNED"])
