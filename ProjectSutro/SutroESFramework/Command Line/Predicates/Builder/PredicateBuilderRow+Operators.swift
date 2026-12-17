@@ -116,15 +116,10 @@ public extension PredicateBuilderRow {
         return "NONE " + positive.title
     }
 
-    /// - Parameter kind: What a key holds.
-    /// - Returns: The operators offered for it, in the menu's order.
-    static func operators(for kind: Kind) -> [Operator] {
-        operators.filter { $0.kinds.contains(kind) }
-    }
-
-    /// Can the row's key be `nil`? Not a key `ANY` compares, whose values are never `nil`. For any other, the
-    /// telemetry schema says (``RecordSchema/canBeNil(_:event:)``), and a key it doesn't have, such as an ancestor's,
-    /// can be `nil`.
+    /// Can the row's key be `nil`? Not a key `ANY` compares, whose values are never `nil`. Not an array's size, which
+    /// is compared as a number and which a rule reads only through `.@count`: no check for `nil` is offered for it,
+    /// by decision. For any other, the telemetry schema says (``RecordSchema/canBeNil(_:event:)``), and a key it
+    /// doesn't have, such as an ancestor's, can be `nil`.
     ///
     /// - Parameter event: The event the predicate is about, as `exec`, or `nil` for any event.
     /// - Returns: Is a check for `nil` ever true?
@@ -184,7 +179,7 @@ public extension PredicateBuilderRow {
     /// - Parameters:
     ///   - key: The key path, as typed or chosen.
     ///   - event: The event the predicate is about, as `exec`, or `nil` for any event.
-    mutating func setKey(_ key: String, event: String? = nil) {
+    mutating func setKey(_ key: String, event: String?) {
         self.key = key
         isAny = Self.comparesWithAny(key)
         if isAny { useAnotherKey(false) }
