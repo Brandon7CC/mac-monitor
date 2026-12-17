@@ -20,6 +20,9 @@ import Foundation
 /// They're grouped in sections. When the predicate is about one event, as `event.exec != nil` is, that event's key
 /// paths come first, then the process's, the record's own, the ancestors', and every other event's last. While a key
 /// is typed, each section lists the key paths that start with it, then the ones that hold it elsewhere, ignoring case.
+///
+/// With an event picked in the builder's Event menu (``Scope/onlyEvent``), the list holds that event's key paths,
+/// then the process's, the record's and the ancestors', and no other event's.
 public final class KeyPathChoices {
     /// A key path the list offers.
     struct Choice: Hashable {
@@ -36,6 +39,14 @@ public final class KeyPathChoices {
     struct Section: Hashable {
         let title: String
         let choices: [Choice]
+    }
+
+    /// What narrows the list besides what's typed.
+    struct Scope: Equatable {
+        /// The event the predicate is about, as `exec`, whose key paths come first, or `nil`.
+        var event: String?
+        /// Does it leave out the other events' key paths? A builder with an event picked does.
+        var onlyEvent = false
     }
 
     /// Every key path it offers, sorted.
@@ -71,27 +82,38 @@ public final class KeyPathChoices {
 
     /// The text typed, which narrows the list. Empty lists every key path.
     var typed = "" {
-        didSet { sections = Self.sections(typed, event: event) }
+        didSet { sections = Self.sections(typed, scope: scope) }
+    }
+    /// What narrows the list besides what's typed.
+    var scope = Scope() {
+        didSet { if scope != oldValue { sections = Self.sections(typed, scope: scope) } }
     }
     /// The event the predicate is about, as `exec`, whose key paths come first, or `nil`.
     var event: String? {
-        didSet { sections = Self.sections(typed, event: event) }
+        get { scope.event }
+        set { scope.event = newValue }
     }
     /// The sections listed now.
-    private(set) var sections = KeyPathChoices.sections("", event: nil)
+    private(set) var sections = KeyPathChoices.sections("", scope: Scope())
+    /// The event whose keys the list shows without their start, or `nil`: the event of a list that holds that event's
+    /// keys alone.
+    var shortenedEvent: String? { scope.onlyEvent ? scope.event : nil }
     /// The key paths listed now, in order.
     var matches: [String] { sections.flatMap { $0.choices.map(\.path) } }
 
-    /// - Parameter typed: Text typed in the key chooser.
+    /// - Parameters:
+    ///   - typed: Text typed in the key chooser.
+    ///   - event: The event the predicate is about, or `nil`. With one, a key path's start `event.<name>.` may be left
+    ///     out of what's typed.
     /// - Returns: The key paths that start with it, then the ones that hold it elsewhere, ignoring case, or every
     ///   one for nothing typed.
-    static func matching(_ typed: String) -> [String] {
+    static func matching(_ typed: String, event: String? = nil) -> [String] {
         guard !typed.isEmpty else { return all }
-        let lowered = typed.lowercased()
+        let lowered = typed.lowercased(), eventKey = event?.lowercased()
         var starting: [String] = [], holding: [String] = []
         for path in all {
             let lower = path.lowercased()
-            if lower.hasPrefix(lowered) {
+            if lower.hasPrefix(lowered) || PredicateEvent.shortKey(lower, event: eventKey).hasPrefix(lowered) {
                 starting.append(path)
             } else if lower.contains(lowered) {
                 holding.append(path)
@@ -103,16 +125,33 @@ public final class KeyPathChoices {
     /// - Parameters:
     ///   - typed: Text typed in the key chooser.
     ///   - event: The event the predicate is about, or `nil`.
-    /// - Returns: The key paths ``matching(_:)`` lists, in sections, in order, leaving out the empty ones.
+    /// - Returns: The key paths ``matching(_:event:)`` lists, in sections, in order, leaving out the empty ones.
     static func sections(_ typed: String, event: String?) -> [Section] {
+        sections(typed, scope: Scope(event: event))
+    }
+
+    /// - Parameters:
+    ///   - typed: Text typed in the key chooser.
+    ///   - scope: What narrows the list besides what's typed.
+    /// - Returns: The key paths ``matching(_:event:)`` lists, in sections, in order, leaving out the empty ones.
+    static func sections(_ typed: String, scope: Scope) -> [Section] {
         var grouped = [String: [Choice]]()
-        for path in matching(typed) {
+        for path in matching(typed, event: scope.event) where isListed(path, scope) {
             guard let choice = choices[path] else { continue }
-            grouped[title(of: path, event: event), default: []].append(choice)
+            grouped[title(of: path, event: scope.event), default: []].append(choice)
         }
-        let order = event.map { [eventTitle($0), "Process", "Record", "Ancestors", "Other events"] }
-            ?? ["Record", "Process", "Ancestors", "Events"]
+        let order = scope.event.map { [eventTitle($0), "Process", "Record", "Ancestors"]
+            + (scope.onlyEvent ? [] : ["Other events"]) } ?? ["Record", "Process", "Ancestors", "Events"]
         return order.compactMap { title in grouped[title].map { Section(title: title, choices: $0) } }
+    }
+
+    /// - Parameters:
+    ///   - path: A key path.
+    ///   - scope: What narrows the list.
+    /// - Returns: Is it listed? Not another event's, for a list of one event's.
+    private static func isListed(_ path: String, _ scope: Scope) -> Bool {
+        guard scope.onlyEvent, let event = scope.event, path.hasPrefix("event.") else { return true }
+        return PredicateEvent.owns(event, path)
     }
 
     /// - Parameters:
@@ -130,9 +169,14 @@ public final class KeyPathChoices {
     /// The start of a key path that names where it is, which the list shows in gray: an event's payload, as
     /// `event.exec.`, the process's, as `process.`, or an ancestor's, as `lineage.`. A record's own keys have none.
     ///
-    /// - Parameter path: A key path.
-    /// - Returns: Its start, with the dot after it, or an empty string.
-    static func prefix(of path: String) -> String {
+    /// - Parameters:
+    ///   - path: A key path.
+    ///   - event: The event the list shows the keys of without their start (``PredicateEvent/shortKey(_:event:)``),
+    ///     or `nil`.
+    /// - Returns: The start of the key path as the list shows it, with the dot after it, or an empty string. An
+    ///   event's own keys have none, as the section's title says where they are.
+    static func prefix(of path: String, event: String? = nil) -> String {
+        if PredicateEvent.shortKey(path, event: event) != path { return "" }
         let keys = path.split(separator: ".", omittingEmptySubsequences: false)
         guard keys.count > 1 else { return "" }
         if keys[0] == "event" { return keys.count > 2 ? "event.\(keys[1])." : "event." }

@@ -19,6 +19,11 @@ final class KeyPathCompleter {
     let list = KeyPathList()
     /// The event whose key paths come first, asked each time the list shows.
     var event: () -> String? = { nil }
+    /// Does the list hold that event's key paths alone, with no other event's, and show them without their start?
+    /// Asked each time the list shows.
+    var onlyEvent: () -> Bool = { false }
+    /// What the field shows for a key path: the key path itself, or the event's keys without their start.
+    var display: (String) -> String = { $0 }
     /// The key path the list selects when it opens from the chevron or Down Arrow.
     var current: () -> String = { "" }
     /// Told a key path was picked, once the field shows it.
@@ -75,16 +80,19 @@ final class KeyPathCompleter {
     ///
     /// - Parameter key: The key path to select, or `nil` for the first.
     func show(selecting key: String?) {
-        choices.event = event()
-        list.show(choices.sections, below: field, selecting: key)
+        var scope = choices.scope
+        (scope.event, scope.onlyEvent) = (event(), onlyEvent())
+        choices.scope = scope
+        list.show(choices.sections, below: field, selecting: key, shortening: choices.shortenedEvent)
     }
 
     /// Show a key path in the field, with the insertion point after it, and say it was picked.
     ///
     /// - Parameter key: The key path.
     func pick(_ key: String) {
-        field.stringValue = key
-        field.currentEditor()?.selectedRange = NSRange(location: key.utf16.count, length: 0)
+        let shown = display(key)
+        field.stringValue = shown
+        field.currentEditor()?.selectedRange = NSRange(location: shown.utf16.count, length: 0)
         picked(key)
     }
 }

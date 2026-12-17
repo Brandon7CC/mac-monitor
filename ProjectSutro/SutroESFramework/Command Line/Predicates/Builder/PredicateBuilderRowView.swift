@@ -11,9 +11,9 @@ import AppKit
 // MARK: - Row view
 /// One row of the predicate builder in one view: its handle, the key chooser, the operator menu, and the value. The
 /// value is a text field, a YES and NO menu, a set's tokens, a collection menu or nothing, by the operator. `[c]` and
-/// `[d]` are at the end of the operator menu, and its title shows them, as `CONTAINS[c]`. The view holds the row it
-/// shows (``PredicateBuilderRow``), changes it as its controls are used, and sends the editor's action after each
-/// change.
+/// `[d]` are at the end of the operator menu, and its title shows them, as `CONTAINS[c]`. With an event picked in the
+/// Event menu, the key shows without its `event.<name>.` start (``PredicateEvent``). The view holds the row it shows
+/// (``PredicateBuilderRow``), changes it as its controls are used, and sends the editor's action after each change.
 final class PredicateBuilderRowView: NSView {
     /// The row it shows.
     var row = PredicateBuilderRow.blank
@@ -74,7 +74,7 @@ final class PredicateBuilderRowView: NSView {
     init(collections: [String]) {
         self.collections = collections
         super.init(frame: NSRect(x: 0, y: 0, width: 360, height: Self.height))
-        completer.event = { [weak self] in KeyPathChoices.event(in: self?.editor?.objectValue as? NSPredicate) }
+        configure(completer)
         completer.current = { [weak self] in self?.row.key ?? "" }
         completer.picked = { [weak self] in self?.keyPicked($0) }
         /// The options are checked as the row has them, apart from the operator picked.
@@ -111,8 +111,14 @@ final class PredicateBuilderRowView: NSView {
     func show(_ row: PredicateBuilderRow) {
         self.row = row
         rowBeforeKey = nil
-        if keyField.stringValue != row.key { keyField.stringValue = row.key }
+        showKey()
         refresh()
+    }
+
+    /// Show the row's key in the key chooser, without the event's start while an event is picked.
+    func showKey() {
+        let shownKey = completer.display(row.key)
+        if keyField.stringValue != shownKey { keyField.stringValue = shownKey }
     }
 
     /// Show what follows the key, for the row as it is now: the operator menu for its kind, and the control its
@@ -238,7 +244,7 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
     func controlTextDidChange(_ notification: Notification) {
         guard let control = notification.object as? NSControl else { return }
         if control === keyField {
-            setKey(keyField.stringValue)
+            setKey(PredicateEvent.wholeKey(keyField.stringValue, event: pickedEvent))
             completer.typed()
         } else if control === valueView {
             let taken = row.setTyped(typedValue)
