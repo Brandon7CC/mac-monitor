@@ -100,6 +100,19 @@ final class KeyPathInputTests: XCTestCase {
         window.close()
     }
 
+    /// An empty key field opens the list on its first key path, not on the section title above it.
+    func testAnEmptyKeyOpensOnTheFirstKeyPath() throws {
+        let field = NSTextField()
+        let window = window(holding: field)
+        let list = KeyPathList()
+        list.show(KeyPathChoices.sections("", event: "exec"), below: field, selecting: "")
+        let first = try XCTUnwrap(list.lines.firstIndex { $0.choice != nil })
+        XCTAssertNil(list.lines[0].choice)
+        XCTAssertEqual(list.table.selectedRow, first)
+        list.hide()
+        window.close()
+    }
+
     /// Section titles scroll with the lines, so none covers a key path. A key path's start is gray, and a key whose
     /// values the value picker lists says how many in place of what it holds.
     func testTitlesGrayStartsAndValuesTags() throws {
