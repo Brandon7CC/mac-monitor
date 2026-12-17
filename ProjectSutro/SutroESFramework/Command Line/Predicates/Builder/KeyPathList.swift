@@ -106,7 +106,7 @@ final class KeyPathList: NSObject {
             observe(window: window, field: field)
         }
         panel.orderFront(nil)
-        let row = selected.flatMap { path in lines.firstIndex { ($0.choice?.path ?? "") == path } }
+        let row = selected.flatMap { path in lines.firstIndex { $0.choice?.path == path } }
             ?? lines.firstIndex { $0.choice != nil }
         select(row)
         if opening, let row { scroll(toAThird: row) }
