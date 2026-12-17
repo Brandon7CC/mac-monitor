@@ -138,7 +138,7 @@ struct IndicatorEditor: View {
                                              indicator: indicator, source: focusedSource, overlap: overlap)
                         if let about { IndicatorAboutSection(about: about) }
                     }
-                    // A grouped form keeps its cards 704 points wide at most. Each row asks for the window's width.
+                    // A grouped form keeps its cards 704 points wide at most. Each row asks for the card's width.
                     .frame(minWidth: Self.cardWidth(in: width) - Self.rowInsets, alignment: .leading)
                 }
                 .formStyle(.grouped)
@@ -155,8 +155,9 @@ struct IndicatorEditor: View {
         } message: {
             Text(deleteQuestion.message)
         }
-        /// As wide as the window, so a long rule has room.
-        .frame(minWidth: 560, idealWidth: 1000, minHeight: 520, idealHeight: 900)
+        /// As wide as the window, up to the widest card and its margins, so a long rule has room.
+        .frame(minWidth: 560, idealWidth: 1000, maxWidth: Self.cardMaxWidth + 2 * Self.formMargin,
+               minHeight: 520, idealHeight: 900)
         .navigationTitle(indicator.name.trimmingCharacters(in: .whitespaces).isEmpty ? "New Indicator" : indicator.name)
         .background(WindowCloseGuard(isEdited: indicator != opened, found: { found in
             window = found
@@ -307,11 +308,13 @@ struct IndicatorEditor: View {
     private static let formMargin: CGFloat = 20
     /// The space a grouped form keeps on both sides of a row, inside its card.
     private static let rowInsets: CGFloat = 20
+    /// The widest a card gets, and so the window with its margins.
+    private static let cardMaxWidth: CGFloat = 1_200
 
     /// - Parameter width: The form's width.
-    /// - Returns: How wide each card is, the form's width less its margins.
+    /// - Returns: How wide each card is: the form's width less its margins, up to ``cardMaxWidth``.
     private static func cardWidth(in width: CGFloat) -> CGFloat {
-        max(0, width - 2 * formMargin)
+        min(max(0, width - 2 * formMargin), cardMaxWidth)
     }
 
     /// - Parameter indicator: An indicator.
