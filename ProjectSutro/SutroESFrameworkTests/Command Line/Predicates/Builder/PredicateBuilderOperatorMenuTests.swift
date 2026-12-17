@@ -175,6 +175,17 @@ final class PredicateBuilderOperatorMenuTests: XCTestCase {
         }
     }
 
+    /// Picking the key a row already has leaves its operator as it is, though the key doesn't offer it.
+    func testPickingTheSameKeyKeepsTheOperator() throws {
+        var row = try PredicateBuilderRow(try accepted("event.exec.command_line == nil"))
+        row.setKey("event.exec.command_line", event: "exec")
+        XCTAssertEqual(row.op.title, "== nil")
+        let shown = try view("event.exec.command_line == nil", event: "exec")
+        shown.view.pickKey("event.exec.command_line")
+        XCTAssertEqual(shown.view.operatorMenu.titleOfSelectedItem, "== nil")
+        XCTAssertEqual(PredicateBuilder.text(of: shown.view.row.predicate), "event.exec.command_line == nil")
+    }
+
     /// Picking a key in a row's view replaces the operator in its menu, and the text that's written follows.
     func testPickingAKeyInTheViewReplacesTheOperator() throws {
         let shown = try view("process.signing_id == nil", event: "exec")

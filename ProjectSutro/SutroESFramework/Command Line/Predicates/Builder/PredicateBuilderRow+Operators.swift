@@ -173,20 +173,22 @@ public extension PredicateBuilderRow.Kind {
 public extension PredicateBuilderRow {
     /// Change the key. Its kind follows the schema, and keeps the row's for a key the schema doesn't know. A key of
     /// an array's objects or a list of strings is compared with `ANY` (``comparesWithAny(_:)``). An operator the new
-    /// key doesn't offer (``offeredOperators(event:)``) becomes `==`, and the value follows. A value that's another
-    /// key goes back to a constant when the keys are no longer of one kind, or the key is one `ANY` compares.
+    /// key doesn't offer (``offeredOperators(event:)``) becomes `==`, and the value follows, unless the key is the
+    /// row's own again. A value that's another key goes back to a constant when the keys are no longer of one kind,
+    /// or the key is one `ANY` compares.
     ///
     /// - Parameters:
     ///   - key: The key path, as typed or chosen.
     ///   - event: The event the predicate is about, as `exec`, or `nil` for any event.
     mutating func setKey(_ key: String, event: String?) {
+        let isSame = key == self.key
         self.key = key
         isAny = Self.comparesWithAny(key)
         if isAny { useAnotherKey(false) }
         let kind = Self.kind(of: key) ?? (self.kind == .boolean ? .string : self.kind)
         let kindChanged = kind != self.kind
         self.kind = kind
-        if !offers(op, event: event) {
+        if !isSame, !offers(op, event: event) {
             setOperator(Self.operators[0])
         } else if kindChanged {
             setOperator(op)
