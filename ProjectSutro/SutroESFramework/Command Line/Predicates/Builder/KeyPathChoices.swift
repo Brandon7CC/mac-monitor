@@ -21,6 +21,8 @@ import Foundation
 /// paths come first, then the process's, the record's own, the ancestors', and every other event's last. While a key
 /// is typed, each section lists the key paths that start with it, then the ones that hold it elsewhere, ignoring case.
 ///
+/// Each array of the record that isn't inside an array of objects has its size too, as `event.exec.args.@count`, a
+/// number. They're listed with the other numbers, and left out for a list that doesn't take them (``Scope/counts``).
 /// With an event picked in the builder's Event menu (``Scope/onlyEvent``), the list holds that event's key paths,
 /// then the process's, the record's and the ancestors', and no other event's.
 public final class KeyPathChoices {
@@ -47,10 +49,19 @@ public final class KeyPathChoices {
         var event: String?
         /// Does it leave out the other events' key paths? A builder with an event picked does.
         var onlyEvent = false
+        /// Does it list the arrays' sizes?
+        var counts = true
     }
 
     /// Every key path it offers, sorted.
-    static let all = Set(RecordKeyPaths.shared.paths.filter(isOffered) + LineageField.all.map(\.path)).sorted()
+    static let all = Set(RecordKeyPaths.shared.paths.filter(isOffered) + counts + LineageField.all.map(\.path))
+        .sorted()
+    /// The size of each array of the record that isn't inside an array of objects: its key path and `.@count`, which
+    /// the Security Extension reads as a number.
+    private static let counts = RecordSchema.paths.keys.filter {
+        $0.hasSuffix("." + RecordSchema.count) && RecordSchema.lookup($0) == .kind(.number)
+            && (try? IndicatorField.record($0)) != nil
+    }
     /// - Parameter path: A record's key path.
     /// - Returns: Does the Security Extension compare it, with `ANY` inside an array of objects, or is it an event's
     ///   payload?
@@ -69,6 +80,10 @@ public final class KeyPathChoices {
         for field in LineageField.all {
             choices[field.path] = Choice(path: field.path, kind: field.kind == .strings ? "list" : "text",
                                          summary: nil)
+        }
+        for path in counts {
+            let array = path.split(separator: ".").dropLast().last ?? ""
+            choices[path] = Choice(path: path, kind: "number", summary: "How many items \(array) has")
         }
         for path in choices.keys {
             choices[path]?.values = Set(ValueChoices.known(for: path).map(\.value)
@@ -148,10 +163,14 @@ public final class KeyPathChoices {
     /// - Parameters:
     ///   - path: A key path.
     ///   - scope: What narrows the list.
-    /// - Returns: Is it listed? Not another event's, for a list of one event's.
+    /// - Returns: Is it listed? Not an array's size for a list without them, or another event's for a list of one
+    ///   event's.
     private static func isListed(_ path: String, _ scope: Scope) -> Bool {
-        guard scope.onlyEvent, let event = scope.event, path.hasPrefix("event.") else { return true }
-        return PredicateEvent.owns(event, path)
+        if !scope.counts, path.hasSuffix("." + RecordSchema.count) { return false }
+        if scope.onlyEvent, let event = scope.event, path.hasPrefix("event."), !PredicateEvent.owns(event, path) {
+            return false
+        }
+        return true
     }
 
     /// - Parameters:

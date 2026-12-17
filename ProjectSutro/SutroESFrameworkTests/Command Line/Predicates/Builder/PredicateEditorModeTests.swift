@@ -24,9 +24,9 @@ final class PredicateEditorModeTests: XCTestCase {
         XCTAssertNil(shown.refusal)
         XCTAssertEqual(shown.generation, 1)
         XCTAssertNotNil(shown.loaded)
-        let refused = PredicateEditorMode(text: "event.exec.args.@count > 2")
+        let refused = PredicateEditorMode(text: "event.exec.args.@sum > 2")
         XCTAssertEqual(refused.mode, .text)
-        XCTAssertEqual(refused.refusal?.description, "The builder can't show @count.")
+        XCTAssertEqual(refused.refusal?.description, "The builder can't show @sum.")
         XCTAssertNil(refused.loaded)
     }
 
