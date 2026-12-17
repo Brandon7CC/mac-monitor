@@ -104,18 +104,15 @@ final class PredicateEventTests: XCTestCase {
         XCTAssertGreaterThan(named, shipped.count / 2)
     }
 
-    /// The menu lists every event the record has by its readable name, in that order.
-    func testTheEventsAndTheirNames() {
-        XCTAssertEqual(PredicateEvent.name(of: "exec"), "Exec")
-        XCTAssertEqual(PredicateEvent.name(of: "btm_launch_item_add"), "Btm launch item add")
+    /// The menu lists every event the record has by its key, as the predicate's text writes it, in that order.
+    func testTheEventsAndTheirKeys() {
         let children = RecordKeyPaths.shared.nodes["event"]?.children ?? []
         XCTAssertGreaterThan(PredicateEvent.all.count, 50)
         XCTAssertEqual(Set(PredicateEvent.all), Set(children).intersection(PredicateEvent.all))
         for event in ["exec", "close", "new_flow", "btm_launch_item_add"] {
             XCTAssertTrue(PredicateEvent.all.contains(event), event)
         }
-        let named = PredicateEvent.all.map(PredicateEvent.name(of:))
-        XCTAssertEqual(named, named.sorted())
+        XCTAssertEqual(PredicateEvent.all, PredicateEvent.all.sorted())
     }
 
     /// A key shows without its event's start, and any key typed, picked or shown reads back whole: a record's, as

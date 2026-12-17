@@ -10,8 +10,8 @@ import SutroESFramework
 
 
 // MARK: - Event menu
-/// The Event menu above a predicate field's builder rows: every event the record has by its readable name, then Any
-/// event after a separator. It says Choose an event until one is picked. The predicate it writes is
+/// The Event menu above a predicate field's builder rows: every event the record has by its key, as the predicate's
+/// text writes it, then Any event after a separator. It says Choose an event until one is picked. The predicate it writes is
 /// `event.<name> != nil`, and the rows after it (``PredicateEvent``).
 struct PredicateEventMenu: View {
     /// What the menu says now.
@@ -24,7 +24,7 @@ struct PredicateEventMenu: View {
             Text("Event").foregroundStyle(.secondary)
             Menu {
                 ForEach(PredicateEvent.all, id: \.self) { event in
-                    item(PredicateEvent.name(of: event), .event(event))
+                    item(event, .event(event))
                 }
                 Divider()
                 item("Any event", .any)
@@ -42,7 +42,7 @@ struct PredicateEventMenu: View {
     private var title: String {
         switch choice {
         case .unchosen: "Choose an event"
-        case .event(let key): PredicateEvent.name(of: key)
+        case .event(let key): key
         case .any: "Any event"
         }
     }

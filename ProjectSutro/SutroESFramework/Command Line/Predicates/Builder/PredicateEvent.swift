@@ -28,18 +28,12 @@ public struct PredicateEvent: Equatable {
         (self.event, self.rows) = (event, rows)
     }
 
-    /// Every event the record has, by its key under `event`, in the order of its readable name.
+    /// Every event the record has, by its key under `event`, as `btm_launch_item_add`, in order.
     public static let all: [String] = PredicateEventTypes.payloads.keys.map { String($0.dropFirst(prefix.count)) }
-        .sorted { name(of: $0) < name(of: $1) }
+        .sorted()
 
     /// The start of a key path under `event`.
     private static let prefix = "event."
-
-    /// - Parameter event: An event's key under `event`, as `btm_launch_item_add`.
-    /// - Returns: Its readable name, as "Btm launch item add".
-    public static func name(of event: String) -> String {
-        IndicatorFactCatalog.humanized(event)
-    }
 
     // MARK: Splitting and joining
     /// Split a predicate into its event and its rows.
