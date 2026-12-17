@@ -20,6 +20,9 @@ public extension PredicateBuilderRow {
         case collection
         /// `nil`.
         case none
+        /// Another key of the record. No operator has this shape: an operator that ``Operator/takesKey`` compares
+        /// with a scalar, or with a key.
+        case key
     }
 
     /// One choice in a row's operator menu: an operator, `NOT` of one, or a check for `nil`.
@@ -36,6 +39,19 @@ public extension PredicateBuilderRow {
         public let kinds: Set<Kind>
         /// Its group in the menu, which a separator sets apart from the next.
         public let group: Int
+
+        /// The operators a key compared with another key takes (``IndicatorDraft/FieldComparison/operators``). The
+        /// kinds that offer each are the operator's own: ordering is for numbers, and `BEGINSWITH` and `ENDSWITH` are
+        /// for text.
+        private static let keyTypes: Set<NSComparisonPredicate.Operator> = [
+            .equalTo, .notEqualTo, .lessThan, .lessThanOrEqualTo, .greaterThan, .greaterThanOrEqualTo, .beginsWith,
+            .endsWith,
+        ]
+
+        /// Can the key be compared with another key with it, rather than with a constant? Not inside `NOT`.
+        public var takesKey: Bool {
+            !negated && shape == .scalar && Self.keyTypes.contains(type)
+        }
     }
 
     /// Every operator a row shows, in the menu's order, titled as the predicate's text writes it. Text and numbers
@@ -99,6 +115,7 @@ public extension PredicateBuilderRow.ValueShape {
         case .set: "a set"
         case .collection: "a collection"
         case .none: "nil"
+        case .key: "a key"
         }
     }
 }
@@ -119,16 +136,19 @@ public extension PredicateBuilderRow.Kind {
 public extension PredicateBuilderRow {
     /// Change the key. Its kind follows the schema, and keeps the row's for a key the schema doesn't know. A key of
     /// an array's objects or a list of strings is compared with `ANY` (``comparesWithAny(_:)``). An operator the new
-    /// kind isn't offered becomes `==`, and the value follows.
+    /// kind isn't offered becomes `==`, and the value follows. A value that's another key goes back to a constant
+    /// when the keys are no longer of one kind, or the key is one `ANY` compares.
     ///
     /// - Parameter key: The key path, as typed or chosen.
     mutating func setKey(_ key: String) {
         self.key = key
         isAny = Self.comparesWithAny(key)
+        if isAny { useAnotherKey(false) }
         let kind = Self.kind(of: key) ?? (self.kind == .boolean ? .string : self.kind)
         guard kind != self.kind else { return }
         self.kind = kind
         setOperator(op.kinds.contains(kind) ? op : Self.operators[0])
+        if case .key(let other) = value, !other.isEmpty, Self.kind(of: other) != kind { useAnotherKey(false) }
     }
 
     /// Change the operator. The value keeps what it can: a scalar becomes a set's one member, a set's first member
@@ -141,16 +161,49 @@ public extension PredicateBuilderRow {
         let typed: [String] = switch value {
         case .text(let text): text.isEmpty ? [] : [text]
         case .set(let members): members
-        case .boolean, .collection, .none: []
+        case .boolean, .collection, .key, .none: []
         }
+        let comparesKeys = comparesWithKey && op.takesKey
         self.op = op
         switch op.shape {
         case .scalar:
+            if comparesKeys { break }
             value = kind == .boolean ? .boolean(value != .boolean(false)) : .text(typed.first(where: takes) ?? "")
         case .set: value = .set(typed.filter(takes))
         case .collection: if case .collection = value {} else { value = .collection(collections.first ?? "") }
         case .none: value = .none
+        case .key: break
         }
+    }
+
+    /// Does the row compare its key with another key?
+    var comparesWithKey: Bool {
+        if case .key = value { true } else { false }
+    }
+
+    /// Can the row compare its key with another key? Its operator takes one (``Operator/takesKey``), and its key isn't
+    /// one `ANY` compares.
+    var offersAnotherKey: Bool {
+        op.takesKey && !isAny
+    }
+
+    /// Compare the key with another key, or with a constant again.
+    ///
+    /// - Parameter on: Compare with another key, which is empty until it's picked. A row that doesn't
+    ///   ``offersAnotherKey`` stays as it is. Off, the value is empty, or `YES` for a Boolean.
+    mutating func useAnotherKey(_ on: Bool) {
+        if on {
+            if offersAnotherKey, !comparesWithKey { value = .key("") }
+        } else if comparesWithKey {
+            value = kind == .boolean ? .boolean(true) : .text("")
+        }
+    }
+
+    /// Change the other key the row compares its key with.
+    ///
+    /// - Parameter other: The key path, as typed or chosen.
+    mutating func setComparedKey(_ other: String) {
+        if comparesWithKey { value = .key(other) }
     }
 
     /// Change the value to one typed. A key the schema says holds numbers takes only numbers, and no number while

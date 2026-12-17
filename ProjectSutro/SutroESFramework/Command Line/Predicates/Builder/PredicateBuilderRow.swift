@@ -13,7 +13,9 @@ import Foundation
 /// ``ComparisonRowTemplate`` shows and edits one, and ``PredicateBuilder`` checks a predicate's comparisons with it,
 /// so the builder offers a predicate only when its rows read it back exactly.
 ///
-/// A row's key is a key path of the record, or an array's size, as `event.exec.args.@count`, a number.
+/// A row's key is a key path of the record, or an array's size, as `event.exec.args.@count`, a number. Its value is
+/// a constant, or another key of the same kind (``Value/key(_:)``), as the Security Extension compares two fields
+/// (``IndicatorDraft/FieldComparison``).
 public struct PredicateBuilderRow: Equatable {
     /// What a key holds. It picks the operators offered and how a typed value is read.
     public enum Kind: Hashable, Sendable, CaseIterable {
@@ -30,6 +32,9 @@ public struct PredicateBuilderRow: Equatable {
         case set([String])
         /// A collection's name, without its `$`.
         case collection(String)
+        /// Another key path of the record, compared with the key as the event's own keys are. Empty until it's
+        /// picked.
+        case key(String)
         /// Nothing, for `nil`.
         case none
     }
@@ -69,7 +74,7 @@ public struct PredicateBuilderRow: Equatable {
         let sameOperator = Self.operators.filter {
             $0.type == comparison.predicateOperatorType && $0.negated == negated
         }
-        let sameShape = sameOperator.filter { $0.shape == shape }
+        let sameShape = sameOperator.filter { shape == .key ? $0.takesKey : $0.shape == shape }
         guard let op = sameShape.first(where: { $0.kinds.contains(kind) }) else {
             let word = Self.describe(comparison, negated: negated)
             let with = sameOperator.isEmpty ? "" : sameShape.isEmpty ? " with \(shape.name)" : " on \(kind.name)"
@@ -78,6 +83,7 @@ public struct PredicateBuilderRow: Equatable {
         guard comparison.options.isSubset(of: [.caseInsensitive, .diacriticInsensitive]) else {
             throw .init("The builder shows [c] and [d] only.")
         }
+        if shape == .key { try Self.checkKeys(key, constant as? String ?? "", comparison) }
         guard let value = Self.value(of: constant, shape: shape, kind: kind) else {
             throw .init("The builder can't show \(key) compared with \(Self.describe(constant)).")
         }
@@ -110,6 +116,7 @@ public struct PredicateBuilderRow: Equatable {
     public var predicate: NSPredicate {
         let right: NSExpression
         switch value {
+        case .key(let other): right = NSExpression(forKeyPath: other)
         case .text(let text): right = NSExpression(forConstantValue: Self.constant(text, kind))
         case .boolean(let isYes): right = NSExpression(forConstantValue: NSNumber(value: isYes))
         case .set(let members):
@@ -158,10 +165,34 @@ extension PredicateBuilderRow {
         }
     }
 
+    /// Check a comparison of two keys as the Security Extension reads it (``IndicatorDraft/FieldComparison``): no
+    /// `ANY`, and two keys of the record of one kind. Its operators are the row's (``Operator/takesKey``).
+    ///
+    /// - Parameters:
+    ///   - key: The key on the left.
+    ///   - other: The key on the right, which is empty in a row that isn't filled in yet.
+    ///   - comparison: The comparison.
+    /// - Throws: ``PredicateBuilder/Refusal`` saying what a row can't show.
+    private static func checkKeys(_ key: String, _ other: String, _ comparison: NSComparisonPredicate)
+        throws(PredicateBuilder.Refusal) {
+        if comparison.comparisonPredicateModifier != .direct { throw .init("The builder can't show ANY with a key.") }
+        guard !other.isEmpty else { return }
+        try checkAggregates(in: other)
+        guard let mine = kind(of: key), let theirs = kind(of: other) else {
+            throw .init("The builder can't show a comparison with a key it doesn't know.")
+        }
+        guard mine == theirs else {
+            throw .init("The builder can't show \(key) compared with \(other), which holds \(theirs.name).")
+        }
+        guard !comparesWithAny(key), !comparesWithAny(other) else {
+            throw .init("The builder can't show a key of a list compared with a key.")
+        }
+    }
+
     /// - Parameter comparison: A comparison.
-    /// - Returns: What its right side is, and its constant: a scalar or `nil`, a set's members, or a collection's
-    ///   name.
-    /// - Throws: ``PredicateBuilder/Refusal`` when it's something else, such as a key path or a function.
+    /// - Returns: What its right side is, and its constant: a scalar or `nil`, a set's members, a collection's
+    ///   name, or another key.
+    /// - Throws: ``PredicateBuilder/Refusal`` when it's something else, such as a function.
     private static func right(of comparison: NSComparisonPredicate)
         throws(PredicateBuilder.Refusal) -> (ValueShape, Any?) {
         let right = comparison.rightExpression
@@ -174,7 +205,8 @@ extension PredicateBuilderRow {
         case .variable:
             return (.collection, right.variable)
         case .keyPath:
-            throw .init("The builder can't show a comparison of two key paths.")
+            guard let other = right.namedKeyPath else { throw .init("The builder can't show a function.") }
+            return (.key, other)
         case .subquery:
             throw .init("The builder can't show SUBQUERY.")
         default:
@@ -191,6 +223,7 @@ extension PredicateBuilderRow {
     private static func value(of constant: Any?, shape: ValueShape, kind: Kind) -> Value? {
         switch shape {
         case .none: return Value.none
+        case .key: return (constant as? String).map(Value.key)
         case .collection: return (constant as? String).map(Value.collection)
         case .set:
             let members = (constant as? [Any?] ?? []).map { text(of: $0, kind) }
@@ -237,8 +270,8 @@ extension PredicateBuilderRow {
     static func isBlank(_ comparison: NSComparisonPredicate) -> Bool {
         let key = comparison.leftExpression.namedKeyPath ?? ""
         let right = comparison.rightExpression
-        return key.isEmpty || kind(of: key) == .number && right.expressionType == .constantValue
-            && right.constantValue is String
+        return key.isEmpty || right.expressionType == .keyPath && right.namedKeyPath?.isEmpty == true
+            || kind(of: key) == .number && right.expressionType == .constantValue && right.constantValue is String
     }
 }
 
