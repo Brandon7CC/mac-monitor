@@ -11,10 +11,10 @@ import AppKit
 // MARK: - Layout
 /// A row view reaches from its place in the editor's row to the row's minus and plus buttons, whatever width the
 /// editor first saw it at. Its handle is first. A menu value is as wide as its title. The key chooser is as wide as
-/// its key path, and the operator as its title, while a text or set value keeps its least. Rows at the same depth
-/// share their widest key chooser, room allowing, so their operators line up (``PredicateBuilder/alignKeys(in:)``).
-/// In a narrow row, deep in groups, the key chooser gives up width first, then the operator. A long key path is cut
-/// in the middle, and its help shows it whole.
+/// its key path, and the operator as its title, while a text or set value keeps its share of the row, or its least.
+/// Rows at the same depth share their widest key chooser, room allowing, so their operators line up
+/// (``PredicateBuilder/alignKeys(in:)``). In a narrow row, deep in groups, the key chooser gives up width first, then
+/// the operator. A long key path is cut in the middle, and its help shows it whole.
 extension PredicateBuilderRowView {
     /// The space between two controls, and before the row's buttons.
     static let gap: CGFloat = 6
@@ -22,6 +22,8 @@ extension PredicateBuilderRowView {
     static let leading = PredicateRowHandle.width + 2
     /// The narrowest a text or set value gets.
     static let valueWidth: CGFloat = 80
+    /// The share of a row's controls a text or set value keeps, room allowing, so a long key path doesn't squeeze it.
+    static let valueShare: CGFloat = 0.4
     /// The narrowest the key chooser gets.
     static let keyWidth: CGFloat = 64
     /// The narrowest the operator menu gets.
@@ -67,7 +69,8 @@ extension PredicateBuilderRowView {
         let value = valueView
         let stretches = value is NSTextField
         let menuWidth = (value as? NSPopUpButton).map { Self.width(of: $0.titleOfSelectedItem ?? "") } ?? 0
-        let valueLeast = value == nil ? 0 : stretches ? Self.valueWidth : menuWidth
+        let valueLeast = value == nil ? 0 : stretches ? max(Self.valueWidth, (width * Self.valueShare).rounded())
+            : menuWidth
         let gaps = Self.gap * (value == nil ? 1 : 2)
         let room = width - valueLeast - gaps
         let operatorWidth = max(min(Self.width(of: operatorMenu.titleOfSelectedItem ?? ""), room - Self.keyWidth),
