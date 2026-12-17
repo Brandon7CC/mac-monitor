@@ -269,6 +269,37 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
         XCTAssertEqual(flag.otherKeys.choices.scope.kind, .boolean)
     }
 
+    /// Retyping the left key passes through keys of other kinds and keys `ANY` compares, and the other key stays
+    /// through them when the key ends on one of its kind. Ending on a key of another kind turns it back to a constant.
+    func testRetypingTheLeftKeyKeepsTheOtherKey() throws {
+        let editor = try builderRoundTrip("process.ppid == process.pid").editor
+        let view = try XCTUnwrap(PredicateBuilder.rowViews(in: editor).first)
+        let type = { (key: String) in
+            view.keyField.stringValue = key
+            view.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: view.keyField))
+        }
+        let typed = "event.exec.args.@count"
+        for end in typed.indices {
+            type(String(typed[...end]))
+        }
+        XCTAssertEqual(view.row.key, typed)
+        XCTAssertEqual(view.row.value, .key("process.pid"))
+        view.controlTextDidEndEditing(Notification(name: NSControl.textDidEndEditingNotification,
+                                                   object: view.keyField))
+        XCTAssertEqual(view.row.value, .key("process.pid"))
+        editor.reloadPredicate()
+        XCTAssertEqual(PredicateBuilder.text(of: editor.objectValue as? NSPredicate),
+                       "event.exec.args.@count == process.pid")
+        type("event.exec.args")
+        XCTAssertTrue(view.row.isAny)
+        XCTAssertFalse(view.row.comparesWithKey)
+        type("event.exec.args.@count")
+        XCTAssertEqual(view.row.value, .key("process.pid"))
+        type("process.signing_id")
+        XCTAssertFalse(view.row.comparesWithKey)
+        XCTAssertEqual(view.row.kind, .string)
+    }
+
     /// - Parameters:
     ///   - title: An item of the menu's.
     ///   - menu: A menu of the row's.
