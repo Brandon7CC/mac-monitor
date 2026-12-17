@@ -14,7 +14,8 @@ import AppKit
 /// the list. It says each change of its text, and when typing in it ends.
 @MainActor
 public final class KeyPathInput: NSObject, NSTextFieldDelegate {
-    private let completer = KeyPathCompleter()
+    /// The field's key chooser.
+    let completer = KeyPathCompleter()
     /// The field, to put in a view.
     public var view: NSTextField { completer.field }
     /// The event whose key paths the list offers first, as `exec`, or `nil`.
@@ -36,6 +37,8 @@ public final class KeyPathInput: NSObject, NSTextFieldDelegate {
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         completer.event = { [weak self] in self?.event }
+        /// An array's size is a key of the builder's rows. A link or a threshold compares keys, not sizes.
+        completer.choices.scope.counts = false
         completer.current = { [weak field] in field?.stringValue ?? "" }
         completer.picked = { [weak self] key in
             self?.view.toolTip = key.isEmpty ? nil : key

@@ -12,6 +12,8 @@ import Foundation
 /// One row of the predicate builder: a key path compared with a value, or `NOT` of one such comparison. A
 /// ``ComparisonRowTemplate`` shows and edits one, and ``PredicateBuilder`` checks a predicate's comparisons with it,
 /// so the builder offers a predicate only when its rows read it back exactly.
+///
+/// A row's key is a key path of the record, or an array's size, as `event.exec.args.@count`, a number.
 public struct PredicateBuilderRow: Equatable {
     /// What a key holds. It picks the operators offered and how a typed value is read.
     public enum Kind: Hashable, Sendable, CaseIterable {
@@ -139,13 +141,21 @@ extension PredicateBuilderRow {
             throw .init(left.expressionType == .function ? "The builder can't show a function."
                         : "The builder shows a key path on the left of each comparison.")
         }
-        if let aggregate = key.split(separator: ".").first(where: { $0.hasPrefix("@") }) {
-            throw .init("The builder can't show \(aggregate).")
-        }
+        try checkAggregates(in: key)
         if comparison.comparisonPredicateModifier == .any, !comparesWithAny(key) {
             throw .init("The builder can't show ANY.")
         }
         return key
+    }
+
+    /// - Parameter key: A key path.
+    /// - Throws: ``PredicateBuilder/Refusal`` when it has an aggregate other than an array's `.@count` at its end,
+    ///   or a `.@count` the Security Extension doesn't read.
+    private static func checkAggregates(in key: String) throws(PredicateBuilder.Refusal) {
+        guard let aggregate = key.split(separator: ".").first(where: { $0.hasPrefix("@") }) else { return }
+        guard aggregate == RecordSchema.count, RecordSchema.lookup(key) == .kind(.number) else {
+            throw .init("The builder can't show \(aggregate).")
+        }
     }
 
     /// - Parameter comparison: A comparison.
@@ -237,12 +247,14 @@ extension PredicateBuilderRow {
 public extension PredicateBuilderRow {
     /// - Parameter key: A key path.
     /// - Returns: What the telemetry schema or a lineage field says it holds, text for each value of a list of
-    ///   strings, or `nil` for an object, any other array, or a key path neither knows.
+    ///   strings, a number for an array's size, or `nil` for an object, any other array, or a key path none of them
+    ///   knows.
     static func kind(of key: String) -> Kind? {
         if let type = RecordKeyPaths.shared.nodes[key]?.type {
             if RecordSchema.lookup(key) == .kind(.strings) { return .string }
             return ["string": .string, "integer": .number, "number": .number, "boolean": .boolean][type]
         }
+        if key.hasSuffix("." + RecordSchema.count), RecordSchema.lookup(key) == .kind(.number) { return .number }
         switch LineageField.all.first(where: { $0.path == key })?.kind {
         case .string, .strings: return .string
         case .number: return .number
