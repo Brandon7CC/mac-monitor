@@ -312,11 +312,11 @@ private struct PredicateEditorFooter: View {
         let draft = EventSearchController.oneLine(search.draft)
         let applied = search.applied.map { EventSearchController.oneLine($0.source) } ?? ""
         let unchanged = draft == applied
-        if let indicator = search.indicator.filtering {
+        if let indicator = search.indicator.filtering(offered: IndicatorStore.shared.offered) {
             HStack(spacing: 6) {
                 Text("Showing only").font(.caption).foregroundStyle(.secondary)
                 FilterToken(title: indicator, color: .orange) { search.filterByIndicators(false) }
-                    .help("Stop showing only the events of \(indicator). The predicate stays.")
+                    .help("Stop showing only \(indicator). The predicate stays.")
                 Spacer()
             }
             .padding(.horizontal, 12)

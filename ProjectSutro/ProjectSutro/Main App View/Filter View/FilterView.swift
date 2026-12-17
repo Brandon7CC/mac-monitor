@@ -80,6 +80,9 @@ struct FilterSheet: View {
     @State private var open: Set<FilterCard.Kind> = [.artifacts]
     /// The cards closed during a search, which opens every one that matches: open again when the search changes.
     @State private var closedInSearch: Set<FilterCard.Kind> = []
+    /// The Any indicator card's tactics open. Every one is closed each time the sheet opens and the switch is turned
+    /// on.
+    @State private var expansion = IndicatorChecklistExpansion()
 
     var body: some View {
         let query = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -101,13 +104,13 @@ struct FilterSheet: View {
                 VStack(spacing: 10) {
                     ForEach(cards) { card in
                         let isOpen = query.isEmpty ? open.contains(card.kind) : !closedInSearch.contains(card.kind)
-                        FilterCardView(card: card, isOpen: isOpen) {
+                        FilterCardView(card: card, isOpen: isOpen, toggle: {
                             if query.isEmpty {
                                 open.formSymmetricDifference([card.kind])
                             } else {
                                 closedInSearch.formSymmetricDifference([card.kind])
                             }
-                        }
+                        }, checklist: card.kind == .indicators ? checklistControls(query) : nil)
                     }
                     if cards.isEmpty {
                         Text("No filters match “\(query)”.").foregroundStyle(.secondary).padding(.vertical, 40)
@@ -116,7 +119,11 @@ struct FilterSheet: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
             }
-            .onChange(of: query) { _ in closedInSearch = [] }
+            .onChange(of: query) { _ in
+                closedInSearch = []
+                expansion.searchChanged()
+            }
+            .onChange(of: search.indicator.isOn) { _ in expansion = IndicatorChecklistExpansion() }
             Divider()
             HStack(spacing: 12) {
                 Text("Artifact filters hide events from view: Endpoint Security still delivers them, and Mac Monitor "
@@ -131,6 +138,7 @@ struct FilterSheet: View {
             .padding(.vertical, 12)
         }
         .frame(minWidth: 760, idealWidth: 860, minHeight: 560, idealHeight: 720)
+        .onAppear { expansion = IndicatorChecklistExpansion() }
     }
 
     // MARK: Cards
@@ -183,19 +191,30 @@ struct FilterSheet: View {
                             : nil)
     }
 
-    /// One filter, so one switch, which shows only the events of the indicators that are on and mark the tables. It
-    /// stays on when it's dropped, and says why, so it can be switched off. It can't be switched on when none would
-    /// be filtered by, for the reason it would be dropped.
+    /// One filter, so one switch, which shows only the events of the indicators that are on, mark the tables and are
+    /// checked in its list. It stays on when it's dropped, and says why, so it can be switched off. It can't be
+    /// switched on when none would be filtered by, for the reason it would be dropped.
     private var indicatorsCard: FilterCard {
         let indicator = search.indicator
         /// The indicators on, parsed once until they change (``IndicatorStore/offered``).
         let offered = indicators.offered
         return FilterCard(kind: .indicators, title: IndicatorFilter.name, about: indicator.about(offered: offered),
                           symbol: "sparkle.magnifyingglass", tint: .orange,
-                          summary: indicator.filtering ?? "Off", isOn: indicator.filtering != nil, rows: [], empty: nil,
+                          summary: indicator.summary(offered: offered), isOn: indicator.filtering != nil, rows: [],
+                          empty: nil,
                           headerSwitch: Binding { search.indicator.isOn } set: { search.filterByIndicators($0) },
                           headerSwitchDisabledReason: IndicatorFilter.unavailableReason(offered: offered)
-                            .map { "\($0). Settings > Indicators turns them on and sets how they mark the tables." })
+                            .map { "\($0). Settings > Indicators turns them on and sets how they mark the tables." },
+                          checklist: indicator.isOn && !indicator.isDropped ? indicator.checklist(offered: offered)
+                            : nil)
+    }
+
+    /// - Parameter query: The search, lowercased and trimmed, or "".
+    /// - Returns: How the Any indicator card's checklist opens and checks.
+    private func checklistControls(_ query: String) -> IndicatorChecklistControls {
+        IndicatorChecklistControls(expansion: $expansion, search: query) { ids, isChecked in
+            search.checkIndicators(ids, isChecked)
+        }
     }
 
     private var predicateCard: FilterCard {
@@ -230,7 +249,7 @@ struct FilterSheet: View {
     private var status: String {
         let count = allFilters.totalFilters
         let parts = [count > 0 ? "\(count) artifact \(count == 1 ? "filter" : "filters") on" : nil,
-                     search.indicator.filtering.map { "showing only \($0)" },
+                     search.indicator.filtering(offered: indicators.offered).map { "showing only \($0)" },
                      search.applied == nil ? nil : "a predicate applied",
                      filterPlatform ? "dropping platform binaries" : nil].compactMap { $0 }
         return parts.isEmpty ? "Every event shows." : parts.joined(separator: " · ").capitalizedFirst
