@@ -76,6 +76,36 @@ final class IndicatorFilterAgreementTests: XCTestCase {
         }
     }
 
+    /// An event stamped with several indicators stays while any of them is checked, and hides only when every one it
+    /// names is unchecked. Unchecking one indicator doesn't hide an event another checked indicator also marks.
+    func testAnEventStaysWhileAnyIndicatorItNamesIsChecked() throws {
+        let other = Indicator(name: "Other", description: "", symbol: "star", color: .red,
+                              predicate: "event_type < 0", severity: .high)
+        let indicators = [Self.stamped, other]
+        let both = IndicatorVerdicts([IndicatorHit(Self.stamped, isDefault: false, evaluatedBy: .securityExtension),
+                                      IndicatorHit(other, isDefault: false, evaluatedBy: .securityExtension)])
+        let onlyOther = IndicatorVerdicts([IndicatorHit(other, isDefault: false, evaluatedBy: .securityExtension)])
+        let container = try makeExportStore([event(both), event(onlyOther), event(IndicatorVerdicts())])
+        let on = IndicatorFilter().switched(true, offered: indicators, for: .search)
+        let cases: [(IndicatorFilter, [Int])] = [
+            (on, [0, 1]),
+            (on.checking([other.id], false, offered: indicators, for: .search), [0]),
+            (on.checking([Self.stamped.id], false, offered: indicators, for: .search), [0, 1]),
+            (on.checking(indicators.map(\.id), false, offered: indicators, for: .search), []),
+        ]
+        let context = container.newBackgroundContext()
+        try context.performAndWait {
+            let stored = try context.fetch(ESMessage.request(sortedBy: [NSSortDescriptor(key: "insert_order",
+                                                                                        ascending: true)]))
+            for (filter, expected) in cases {
+                let predicate = try XCTUnwrap(filter.predicate)
+                let found = try search(predicate, in: context, indicators: indicators)
+                    .compactMap { stored.firstIndex(of: $0) }
+                XCTAssertEqual(found, expected, "\(filter.unchecked.count) unchecked")
+            }
+        }
+    }
+
     /// The store keeps an event stamped with a hit, never one stamped with none, and an event without verdicts only
     /// when a named indicator that's on could match it, as its own predicate narrows the store. One that's off, named
     /// directly since the Filters sheet doesn't offer it, matches no event without verdicts, though its predicate

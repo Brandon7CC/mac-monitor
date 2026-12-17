@@ -25,8 +25,10 @@ public struct IndicatorFilter: Equatable {
     public private(set) var predicate: StreamFilter.Predicate?
 
     /// The indicators unchecked in the Filters sheet, by identity: their events are hidden. Every indicator starts
-    /// checked, so one offered later is, and an indicator that's no longer filtered by is forgotten. Switching the
-    /// filter off forgets them all.
+    /// checked, so one offered later is. An identity that isn't offered right now stays here, so an indicator turned
+    /// off in Settings, or missing while the Security Extension reconnects, is still unchecked when it's back. What
+    /// the predicate, the checklist and the summary read is limited to the indicators offered. Switching the filter
+    /// off forgets them all.
     public private(set) var unchecked: Set<UUID> = []
 
     /// A filter that's off.
@@ -42,7 +44,7 @@ public struct IndicatorFilter: Equatable {
     public var filtering: String? { predicate == nil ? nil : Self.name }
 
     /// The filter switched on or off, read from the indicators as they are now. One that stays on keeps the
-    /// indicators that are unchecked, except those it no longer filters by. One that's switched off forgets them.
+    /// indicators that are unchecked, whether or not they're offered now. One that's switched off forgets them.
     ///
     /// - Parameters:
     ///   - isOn: Should it show only the indicators' events?
@@ -53,7 +55,7 @@ public struct IndicatorFilter: Equatable {
         var next = IndicatorFilter()
         next.isOn = isOn
         guard isOn else { return next }
-        next.unchecked = unchecked.intersection(IndicatorSelection.marking(offered).map(\.id))
+        next.unchecked = unchecked
         next.predicate = next.checkedPredicate(offered: offered, for: audience)
         return next
     }

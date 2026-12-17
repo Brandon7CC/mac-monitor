@@ -46,6 +46,8 @@ final class IndicatorChecklistTests: XCTestCase {
         filter.checking(indicators.map(\.id), isChecked, offered: offered ?? self.offered, for: .search)
     }
 
+    /// - Parameter indicators: The indicators to list.
+    /// - Returns: The predicate that lists their identities.
     private func listing(_ indicators: [Indicator]) -> StreamFilter.Predicate? {
         .listing(indicators.map(\.id), for: .search)
     }
@@ -181,15 +183,28 @@ final class IndicatorChecklistTests: XCTestCase {
         XCTAssertTrue(row.isChecked)
     }
 
-    /// An indicator unchecked, then turned off in Settings and on again, starts checked.
-    func testAnIndicatorTurnedBackOnStartsChecked() {
+    /// What's unchecked survives while the filter stays on, whatever the indicators offered are at that moment: an
+    /// indicator turned off in Settings, or none offered while the Security Extension reconnects, is still unchecked
+    /// when it's offered again. A filter switched off forgets it.
+    func testUncheckedSurvivesTheOfferedListChangingWhileOn() {
         let some = checking([persistence], false, on())
-        let without = [persistenceTwo, untagged, execution]
-        let turnedOff = on(without, from: some)
-        XCTAssertTrue(turnedOff.unchecked.isEmpty)
-        let turnedOn = on(from: turnedOff)
-        XCTAssertEqual(turnedOn, on())
-        XCTAssertTrue(turnedOn.checklist(offered: offered).rows.allSatisfy(\.isChecked))
+        let cases: [(String, [Indicator])] = [
+            ("one turned off", [persistenceTwo, untagged, execution]),
+            ("none offered", []),
+            ("fewer offered", [execution]),
+        ]
+        for (label, changed) in cases {
+            let refreshed = on(changed, from: some)
+            XCTAssertEqual(refreshed.unchecked, [persistence.id], label)
+            let back = on(from: refreshed)
+            XCTAssertEqual(back, some, label)
+            XCTAssertEqual(back.checklist(offered: offered).checkedCount, 3, label)
+            XCTAssertFalse(back.checklist(offered: offered).rows.first { $0.id == persistence.id }?.isChecked ?? true,
+                           label)
+        }
+        XCTAssertEqual(on([persistenceTwo], from: some).predicate, listing([persistenceTwo]))
+        XCTAssertTrue(some.switched(false, offered: offered, for: .search).unchecked.isEmpty)
+        XCTAssertEqual(on(from: some.switched(false, offered: offered, for: .search)), on())
     }
 
     // MARK: Nothing checked
