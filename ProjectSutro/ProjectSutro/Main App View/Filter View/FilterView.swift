@@ -249,7 +249,7 @@ struct FilterSheet: View {
     private var status: String {
         let count = allFilters.totalFilters
         let parts = [count > 0 ? "\(count) artifact \(count == 1 ? "filter" : "filters") on" : nil,
-                     search.indicator.filtering.map { "showing only \($0)" },
+                     search.indicator.filtering(offered: indicators.offered).map { "showing only \($0)" },
                      search.applied == nil ? nil : "a predicate applied",
                      filterPlatform ? "dropping platform binaries" : nil].compactMap { $0 }
         return parts.isEmpty ? "Every event shows." : parts.joined(separator: " · ").capitalizedFirst

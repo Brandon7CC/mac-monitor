@@ -207,6 +207,17 @@ final class IndicatorChecklistTests: XCTestCase {
         XCTAssertEqual(on(from: some.switched(false, offered: offered, for: .search)), on())
     }
 
+    /// The header status and the editor's footer name the filter as the card's chip does: Any indicator when all are
+    /// checked, how many are when some aren't, and nothing when it's off or dropped.
+    func testStatusNameFollowsWhatIsChecked() {
+        XCTAssertNil(IndicatorFilter().filtering(offered: offered))
+        XCTAssertEqual(on().filtering(offered: offered), "Any indicator")
+        let some = checking([persistence, execution], false, on())
+        XCTAssertEqual(some.filtering(offered: offered), "2 of 4 indicators")
+        XCTAssertEqual(checking(offered, false, on()).filtering(offered: offered), "0 of 4 indicators")
+        XCTAssertNil(on([]).filtering(offered: []))
+    }
+
     // MARK: Nothing checked
 
     /// With every indicator unchecked the filter shows nothing: it's still a filter, its predicate matches no

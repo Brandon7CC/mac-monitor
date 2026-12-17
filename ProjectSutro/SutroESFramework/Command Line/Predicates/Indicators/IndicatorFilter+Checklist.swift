@@ -29,4 +29,16 @@ public extension IndicatorFilter {
         if showsNothing(offered: offered) { return "Shows nothing" }
         return list.checkedCount == list.totalCount ? Self.name : "\(list.checkedCount) of \(list.totalCount)"
     }
+
+    /// What the header status and the predicate editor's footer name while the filter filters: "Any indicator" when
+    /// every indicator is checked, and how many are when some aren't, as "3 of 40 indicators".
+    ///
+    /// - Parameter offered: The indicators offered, as ``IndicatorSelection/offered(_:)`` picks them.
+    /// - Returns: The name, or `nil` when the filter is off or dropped.
+    func filtering(offered: [Indicator]) -> String? {
+        guard filtering != nil else { return nil }
+        let list = checklist(offered: offered)
+        if list.checkedCount == list.totalCount { return Self.name }
+        return "\(list.checkedCount) of \(list.totalCount) indicators"
+    }
 }

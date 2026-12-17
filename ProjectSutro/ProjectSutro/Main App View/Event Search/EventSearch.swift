@@ -155,10 +155,10 @@ final class EventSearchController: ObservableObject {
         }
     }
 
-    /// What the tables are filtered by, such as "showing only Any indicator, filtering by ...". It's `nil` when neither
-    /// is on.
+    /// What the tables are filtered by, such as "showing only Any indicator, filtering by ...", or "showing only 3 of 40
+    /// indicators" when some are unchecked. It's `nil` when neither is on.
     var summary: String? {
-        let parts = [indicator.filtering.map { "showing only \($0)" },
+        let parts = [indicator.filtering(offered: IndicatorStore.shared.offered).map { "showing only \($0)" },
                      applied.map { "filtering by \(Self.oneLine($0.source))" }].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
