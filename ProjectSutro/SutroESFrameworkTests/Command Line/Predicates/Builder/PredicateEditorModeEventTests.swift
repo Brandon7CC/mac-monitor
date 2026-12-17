@@ -182,4 +182,85 @@ final class PredicateEditorModeEventTests: XCTestCase {
         XCTAssertTrue(failed.rowsAreOpen)
         XCTAssertTrue(PredicateEditorMode(text: "process.ppid == 1").rowsAreOpen)
     }
+
+    // MARK: Asking for an event
+    /// A change that clears no rows is written at once, with the rows the new event has. Back to the loaded event and
+    /// rows, it writes the text they were loaded from.
+    func testAnEventRequestThatClearsNothing() throws {
+        var mode = PredicateEditorMode(text: "event.exec != nil AND event.exec.target.signing_id == 'a'")
+        let rows = try indicatorPredicate("event.exec.target.signing_id == 'a'")
+        XCTAssertEqual(mode.requestEvent(.event("exec"), rows: rows), .unchanged)
+        XCTAssertEqual(mode.requestEvent(.any, rows: rows),
+                       .write(#"event.exec.target.signing_id == "a""#))
+        XCTAssertEqual(mode.eventChoice, .any)
+        XCTAssertNil(mode.pending)
+        XCTAssertEqual(mode.generation, 2)
+        XCTAssertEqual(mode.requestEvent(.event("exec"), rows: rows),
+                       .write("event.exec != nil AND event.exec.target.signing_id == 'a'"))
+        XCTAssertEqual(mode.eventChoice, .event("exec"))
+    }
+
+    /// A change that clears rows waits, and writes nothing until it's confirmed. Confirming makes it with the rows it
+    /// leaves.
+    func testAnEventRequestThatClearsRowsIsConfirmed() throws {
+        var mode = PredicateEditorMode(text: Self.loaded)
+        let rows = try indicatorPredicate("process.ppid == 1 AND event.exec.target.signing_id == 'a'")
+        let request = mode.requestEvent(.event("close"), rows: rows)
+        guard case .confirm(let ask) = request else { return XCTFail("\(request)") }
+        XCTAssertEqual(ask.choice, .event("close"))
+        XCTAssertEqual(ask.change.cleared, 1)
+        XCTAssertEqual(ask.change.rows, try indicatorPredicate("process.ppid == 1"))
+        XCTAssertEqual(mode.pending, ask)
+        XCTAssertEqual(mode.eventChoice, .event("exec"))
+        XCTAssertEqual(mode.generation, 1)
+        XCTAssertEqual(mode.confirm(ask), "event.close != nil AND process.ppid == 1")
+        XCTAssertEqual(mode.eventChoice, .event("close"))
+        XCTAssertEqual(mode.loaded, try indicatorPredicate("process.ppid == 1"))
+        XCTAssertNil(mode.pending)
+        XCTAssertEqual(mode.generation, 2)
+    }
+
+    /// Cancelling leaves the menu, the rows and the text as they were.
+    func testCancellingAnEventRequest() throws {
+        var mode = PredicateEditorMode(text: Self.loaded)
+        let rows = try indicatorPredicate("process.ppid == 1 AND event.exec.target.signing_id == 'a'")
+        XCTAssertNotNil(mode.requestEvent(.event("close"), rows: rows).confirmation)
+        mode.cancel()
+        XCTAssertNil(mode.pending)
+        XCTAssertEqual(mode.eventChoice, .event("exec"))
+        XCTAssertEqual(mode.generation, 1)
+        XCTAssertEqual(mode.loaded, try indicatorPredicate("process.ppid == 1 AND event.exec.target.signing_id == 'a'"))
+        XCTAssertNil(mode.edited(rows))
+    }
+
+    /// Under any event the old event is the one the rows name, so rows of another event's keys are rewritten or asked
+    /// about, and the menu never says an event its rows can't match.
+    func testPickingAnEventUnderAnyEventUsesTheRowsEvent() throws {
+        var mode = PredicateEditorMode(text: "event.close.modified == YES")
+        XCTAssertEqual(mode.eventChoice, .any)
+        let rows = try indicatorPredicate("event.close.modified == YES")
+        let request = mode.requestEvent(.event("exec"), rows: rows)
+        guard case .confirm(let ask) = request else { return XCTFail("\(request)") }
+        XCTAssertEqual(ask.change.cleared, 1)
+        XCTAssertNil(ask.change.rows)
+        XCTAssertEqual(mode.eventChoice, .any)
+        mode.cancel()
+        XCTAssertEqual(mode.eventChoice, .any)
+        let moved = try indicatorPredicate(#"event.deleteextattr.extattr == "a" AND process.ppid == 1"#)
+        var any = PredicateEditorMode(text: #"event.deleteextattr.extattr == "a" AND process.ppid == 1"#)
+        XCTAssertEqual(any.eventChoice, .any)
+        XCTAssertEqual(any.requestEvent(.event("setextattr"), rows: moved),
+                       .write(#"event.setextattr != nil AND event.setextattr.extattr == "a" AND process.ppid == 1"#))
+        XCTAssertEqual(any.event, "setextattr")
+        var plain = PredicateEditorMode(text: "process.ppid == 1")
+        XCTAssertEqual(plain.requestEvent(.event("exec"), rows: try indicatorPredicate("process.ppid == 1")),
+                       .write("event.exec != nil AND process.ppid == 1"))
+    }
+}
+
+private extension PredicateEditorMode.Request {
+    /// The change it asks about, or `nil` for any other request.
+    var confirmation: PredicateEditorMode.PendingEvent? {
+        if case .confirm(let pending) = self { pending } else { nil }
+    }
 }

@@ -205,5 +205,18 @@ final class PredicateEventTests: XCTestCase {
         }
         XCTAssertEqual(PredicateEvent.rewriting(nil, from: "exec", to: "close").cleared, 0)
     }
-}
 
+    /// Under any event the rows name the event that is changed from: rows of `event.close` keys, with exec picked,
+    /// are cleared, as for a menu that said Close.
+    func testAChangeFromAnyEventUsesTheEventTheRowsName() throws {
+        let rows = try indicatorPredicate("event.close.modified == YES AND process.ppid == 1")
+        let derived = KeyPathChoices.event(in: rows)
+        XCTAssertEqual(derived, "close")
+        let change = PredicateEvent.rewriting(rows, from: derived, to: "exec")
+        XCTAssertEqual(change.cleared, 1)
+        XCTAssertEqual(change.rows, try indicatorPredicate("process.ppid == 1"))
+        XCTAssertNil(KeyPathChoices.event(in: try indicatorPredicate("process.ppid == 1")))
+        XCTAssertNil(KeyPathChoices.event(in: try indicatorPredicate(
+            "event.close.modified == YES AND event.exec.target.is_adhoc_signed == YES")))
+    }
+}

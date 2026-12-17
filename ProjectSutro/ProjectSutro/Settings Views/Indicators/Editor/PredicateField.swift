@@ -81,10 +81,10 @@ struct PredicateField<Leading: View>: View {
             }
         }
         .onChange(of: text) { state.mode.textChanged($0) }
-        .confirmationDialog(clearTitle(state.pendingEvent), isPresented: pendingBinding, titleVisibility: .visible,
-                            presenting: state.pendingEvent) { pending in
-            Button("Clear Conditions", role: .destructive) { text = state.confirm(pending) }
-            Button("Cancel", role: .cancel) {}
+        .confirmationDialog(clearTitle(state.mode.pending), isPresented: pendingBinding, titleVisibility: .visible,
+                            presenting: state.mode.pending) { pending in
+            Button("Clear Conditions", role: .destructive) { text = state.mode.confirm(pending) }
+            Button("Cancel", role: .cancel) { state.mode.cancel() }
         } message: { pending in
             Text(clearMessage(pending))
         }
@@ -107,19 +107,19 @@ struct PredicateField<Leading: View>: View {
 
     /// Is a change of event waiting on an answer?
     private var pendingBinding: Binding<Bool> {
-        Binding(get: { state.pendingEvent != nil }, set: { if !$0 { state.pendingEvent = nil } })
+        Binding(get: { state.mode.pending != nil }, set: { if !$0 { state.mode.cancel() } })
     }
 
     /// - Parameter pending: The change of event that asks first, or `nil`.
     /// - Returns: What the question says: how many conditions it clears.
-    private func clearTitle(_ pending: PredicateFieldState.PendingEvent?) -> String {
+    private func clearTitle(_ pending: PredicateEditorMode.PendingEvent?) -> String {
         let count = pending?.change.cleared ?? 0
         return count == 1 ? "Clear 1 condition?" : "Clear \(count) conditions?"
     }
 
     /// - Parameter pending: The change of event that asks first.
     /// - Returns: Why it clears them: the new event hasn't their keys.
-    private func clearMessage(_ pending: PredicateFieldState.PendingEvent) -> String {
+    private func clearMessage(_ pending: PredicateEditorMode.PendingEvent) -> String {
         let event = pending.choice.event.map(PredicateEvent.name(of:)) ?? "That event"
         let count = pending.change.cleared
         return "\(count == 1 ? "It uses" : "They use") keys \(event) doesn't have."
@@ -187,45 +187,22 @@ final class PredicateFieldState: ObservableObject {
     @Published var builderHeight: CGFloat = 0
     /// How tall the builder is with one row, its least.
     @Published var oneRow: CGFloat = 30
-    /// A change of event that clears rows, until it's confirmed or left.
-    @Published var pendingEvent: PendingEvent?
     /// The builder's editor, which holds the rows as they are now. It's there while the builder shows.
     weak var editor: PredicateBuilderEditor?
-
-    /// A change of event that clears rows, and the rows it leaves.
-    struct PendingEvent: Identifiable {
-        let id = UUID()
-        let choice: PredicateEditorMode.EventChoice
-        let change: PredicateEvent.Change
-    }
 
     /// - Parameter text: The predicate as the field opens.
     init(text: String) {
         mode = PredicateEditorMode(text: text)
     }
 
-    /// Pick what the Event menu says. Rows that use the old event's keys take the new event's, when it has them. A
-    /// change that clears rows waits for an answer (``pendingEvent``).
+    /// Pick what the Event menu says, as ``PredicateEditorMode/requestEvent(_:rows:)`` decides. A change that
+    /// clears rows waits for an answer (``PredicateEditorMode/pending``).
     ///
     /// - Parameter choice: The event, any event, or none.
     /// - Returns: The predicate's text to write, or `nil` when nothing is written yet.
     func choose(_ choice: PredicateEditorMode.EventChoice) -> String? {
-        guard choice != mode.eventChoice else { return nil }
         let rows = (editor?.objectValue as? NSPredicate).flatMap(PredicateBuilder.filled)
-        let change = PredicateEvent.rewriting(rows, from: mode.event, to: choice.event)
-        guard change.cleared == 0 else {
-            pendingEvent = PendingEvent(choice: choice, change: change)
-            return nil
-        }
-        return mode.choose(choice, rows: change.rows)
-    }
-
-    /// Change the event and clear its rows, as asked.
-    ///
-    /// - Parameter pending: The change that was asked about.
-    /// - Returns: The predicate's text to write.
-    func confirm(_ pending: PendingEvent) -> String {
-        pendingEvent = nil
-        return mode.choose(pending.choice, rows: pending.change.rows)
+        guard case .write(let text) = mode.requestEvent(choice, rows: rows) else { return nil }
+        return text
     }
 }

@@ -37,6 +37,25 @@ public struct PredicateEditorMode: Equatable {
         }
     }
 
+    /// A change of event that clears rows, which waits for an answer.
+    public struct PendingEvent: Equatable {
+        /// What the Event menu is to say once it's confirmed.
+        public let choice: EventChoice
+        /// The rows it leaves, and how many it clears.
+        public let change: PredicateEvent.Change
+    }
+
+    /// What picking an event in the Event menu asks of the field.
+    public enum Request: Equatable {
+        /// Nothing: the menu already says that.
+        case unchanged
+        /// Write this text. The event is changed and the rows are loaded again.
+        case write(String)
+        /// Ask first, since the change clears rows. ``confirm(_:)`` makes it, and ``cancel()`` leaves the menu as it
+        /// was.
+        case confirm(PendingEvent)
+    }
+
     /// What the field shows now.
     public private(set) var mode: Mode
     /// Why the builder can't show the text now, or `nil` when it can.
@@ -47,6 +66,8 @@ public struct PredicateEditorMode: Equatable {
     public var event: String? { eventChoice.event }
     /// Can the rows be added to? The text always can. The builder can once an event or any event is picked.
     public var rowsAreOpen: Bool { mode == .text || eventChoice != .unchosen }
+    /// The change of event that waits for an answer, or `nil`.
+    public private(set) var pending: PendingEvent?
     /// The rows the builder shows after its next load, or `nil` for one blank row. A predicate's event isn't among
     /// them, which the menu shows.
     public private(set) var loaded: NSPredicate?
@@ -126,6 +147,37 @@ public struct PredicateEditorMode: Equatable {
         return whole == shown ? nil : write(whole)
     }
 
+    /// Ask for what the Event menu says. Rows that name the old event's keys take the new event's when it has them
+    /// (``PredicateEvent/rewriting(_:from:to:)``). A change that would clear rows waits for an answer instead.
+    ///
+    /// - Parameters:
+    ///   - choice: The event, any event, or none.
+    ///   - rows: The rows the builder holds now, or `nil` for none. Under any event the old event is the one they
+    ///     name.
+    /// - Returns: What the field is to do.
+    public mutating func requestEvent(_ choice: EventChoice, rows: NSPredicate?) -> Request {
+        guard choice != eventChoice else { return .unchanged }
+        let old = event ?? (eventChoice == .any ? KeyPathChoices.event(in: rows) : nil)
+        let change = PredicateEvent.rewriting(rows, from: old, to: choice.event)
+        guard change.cleared > 0 else { return .write(choose(choice, rows: change.rows)) }
+        let ask = PendingEvent(choice: choice, change: change)
+        pending = ask
+        return .confirm(ask)
+    }
+
+    /// Make a change of event that was asked about, clearing its rows.
+    ///
+    /// - Parameter pending: The change ``requestEvent(_:rows:)`` returned.
+    /// - Returns: The text to write.
+    public mutating func confirm(_ pending: PendingEvent) -> String {
+        choose(pending.choice, rows: pending.change.rows)
+    }
+
+    /// Leave the Event menu as it was, as the answer to a change of event that asked first.
+    public mutating func cancel() {
+        pending = nil
+    }
+
     /// Pick what the Event menu says. The builder loads the rows again, and the text is written for the new event.
     ///
     /// - Parameters:
@@ -136,6 +188,7 @@ public struct PredicateEditorMode: Equatable {
     ///   were then.
     public mutating func choose(_ choice: EventChoice, rows: NSPredicate?) -> String {
         eventChoice = choice
+        pending = nil
         loaded = rows.flatMap(PredicateBuilder.filled)
         generation += 1
         isNew = false
@@ -166,7 +219,7 @@ public struct PredicateEditorMode: Equatable {
         let split = PredicateEvent.split(predicate)
         let previous = eventChoice
         eventChoice = split.event.map(EventChoice.event) ?? (predicate != nil || previous == .any ? .any : .unchosen)
-        (mode, refusal, loaded) = (.builder, nil, split.rows)
+        (mode, refusal, loaded, pending) = (.builder, nil, split.rows, nil)
         (shown, loadedText, loadedWhole) = (predicate, text, predicate)
         generation += 1
     }
