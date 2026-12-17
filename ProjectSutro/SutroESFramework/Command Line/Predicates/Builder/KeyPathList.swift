@@ -35,6 +35,8 @@ final class KeyPathList: NSObject {
     /// Is it showing?
     var isShown: Bool { panel?.isVisible ?? false }
     private(set) var lines: [Line] = []
+    /// The event whose keys the lines show without their start, or `nil`.
+    private(set) var shortenedEvent: String?
     private var panel: NSPanel?
     /// The list's table. Internal so tests can read its lines.
     let table = ListTable()
@@ -78,7 +80,11 @@ final class KeyPathList: NSObject {
     ///   - sections: What it lists.
     ///   - field: The field it's below.
     ///   - selected: The key path to select and scroll to, or `nil` for the first one.
-    func show(_ sections: [KeyPathChoices.Section], below field: NSView, selecting selected: String?) {
+    ///   - event: The event whose keys the lines show without their start (``PredicateEvent/shortKey(_:event:)``), or
+    ///     `nil` for every line whole.
+    func show(_ sections: [KeyPathChoices.Section], below field: NSView, selecting selected: String?,
+              shortening event: String? = nil) {
+        shortenedEvent = event
         lines = sections.flatMap { [Line.title($0.title)] + $0.choices.map(Line.keyPath) }
         guard let window = field.window, !lines.isEmpty else { return hide() }
         let opening = !isShown
@@ -177,8 +183,10 @@ final class KeyPathList: NSObject {
     ///   ``maxWidth``.
     private func width(least: CGFloat) -> CGFloat {
         let attributes: [NSAttributedString.Key: Any] = [.font: Self.font]
+        let event = shortenedEvent
         let longest = lines.lazy.compactMap(\.choice)
-            .map { ($0.path as NSString).size(withAttributes: attributes).width }.max() ?? 0
+            .map { (PredicateEvent.shortKey($0.path, event: event) as NSString)
+                .size(withAttributes: attributes).width }.max() ?? 0
         return min(max(longest + Self.kindWidth + Self.scrollerInset + 48, least), Self.maxWidth)
     }
 

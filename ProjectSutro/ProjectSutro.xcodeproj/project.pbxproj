@@ -665,11 +665,14 @@
 		B1B10000000000000000000E /* KeyPathChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000D /* KeyPathChoices.swift */; };
 		7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */; };
 		C3398D54BBC584B844CB9F67 /* KeyPathList+Lines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03CA9CD56970B121B6FF71A2 /* KeyPathList+Lines.swift */; };
+		70909E1880AB15AAAB77C3B2 /* PredicateBuilderRowView+Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12190D5C16B12FF6B2ADE082 /* PredicateBuilderRowView+Keys.swift */; };
+		A68E5FB90CAE124D1A263A82 /* PredicateEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00B7894E408FED5F92D77335 /* PredicateEvent.swift */; };
 		2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */; };
 		80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3932045B5EB31FD43EA9414A /* KeyPathInput.swift */; };
 		075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */; };
 		B1B100000000000000000010 /* PredicateEditorMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000F /* PredicateEditorMode.swift */; };
 		B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000011 /* PredicateBuilderView.swift */; };
+		EE40219FA8E0286801B77C16 /* PredicateEventMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D1F40454CBC11C9A4B44FA0 /* PredicateEventMenu.swift */; };
 		F17E0000000000000000002C /* PredicateText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002B /* PredicateText.swift */; };
 		6C0CA1000000000000000006 /* PredicateText+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000005 /* PredicateText+Collections.swift */; };
 		6EC3AA629CABB71FA286D905 /* PredicateText+Shapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD73C89D04C5CD422525EFEF /* PredicateText+Shapes.swift */; };
@@ -1699,11 +1702,14 @@
 		B1B10000000000000000000D /* KeyPathChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathChoices.swift; sourceTree = "<group>"; };
 		2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathList.swift; sourceTree = "<group>"; };
 		03CA9CD56970B121B6FF71A2 /* KeyPathList+Lines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyPathList+Lines.swift"; sourceTree = "<group>"; };
+		12190D5C16B12FF6B2ADE082 /* PredicateBuilderRowView+Keys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderRowView+Keys.swift"; sourceTree = "<group>"; };
+		00B7894E408FED5F92D77335 /* PredicateEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEvent.swift; sourceTree = "<group>"; };
 		1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathField.swift; sourceTree = "<group>"; };
 		3932045B5EB31FD43EA9414A /* KeyPathInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathInput.swift; sourceTree = "<group>"; };
 		BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathCompleter.swift; sourceTree = "<group>"; };
 		B1B10000000000000000000F /* PredicateEditorMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEditorMode.swift; sourceTree = "<group>"; };
 		B1B100000000000000000011 /* PredicateBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderView.swift; sourceTree = "<group>"; };
+		3D1F40454CBC11C9A4B44FA0 /* PredicateEventMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEventMenu.swift; sourceTree = "<group>"; };
 		ED1700000000000000000005 /* PredicateField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateField.swift; sourceTree = "<group>"; };
 		ED1700000000000000000007 /* RuleFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleFields.swift; sourceTree = "<group>"; };
 		ED1700000000000000000009 /* SequenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceEditor.swift; sourceTree = "<group>"; };
@@ -4967,6 +4973,7 @@
 				ED1700000000000000000001 /* IndicatorPreview.swift */,
 				ED1700000000000000000003 /* IndicatorRuleSection.swift */,
 				B1B100000000000000000011 /* PredicateBuilderView.swift */,
+				3D1F40454CBC11C9A4B44FA0 /* PredicateEventMenu.swift */,
 				ED1700000000000000000005 /* PredicateField.swift */,
 				ED1700000000000000000007 /* RuleFields.swift */,
 				ED1700000000000000000009 /* SequenceEditor.swift */,
@@ -5171,6 +5178,8 @@
 				B1B10000000000000000000D /* KeyPathChoices.swift */,
 				2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */,
 				03CA9CD56970B121B6FF71A2 /* KeyPathList+Lines.swift */,
+				12190D5C16B12FF6B2ADE082 /* PredicateBuilderRowView+Keys.swift */,
+				00B7894E408FED5F92D77335 /* PredicateEvent.swift */,
 				1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */,
 				3932045B5EB31FD43EA9414A /* KeyPathInput.swift */,
 				BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */,
@@ -5878,6 +5887,8 @@
 				B1B10000000000000000000E /* KeyPathChoices.swift in Sources */,
 				7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */,
 				C3398D54BBC584B844CB9F67 /* KeyPathList+Lines.swift in Sources */,
+				70909E1880AB15AAAB77C3B2 /* PredicateBuilderRowView+Keys.swift in Sources */,
+				A68E5FB90CAE124D1A263A82 /* PredicateEvent.swift in Sources */,
 				2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */,
 				80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */,
 				075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */,
@@ -6498,6 +6509,7 @@
 				ED1700000000000000000004 /* IndicatorRuleSection.swift in Sources */,
 				ED1700000000000000000006 /* PredicateField.swift in Sources */,
 				B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */,
+				EE40219FA8E0286801B77C16 /* PredicateEventMenu.swift in Sources */,
 				ED1700000000000000000008 /* RuleFields.swift in Sources */,
 				ED170000000000000000000A /* SequenceEditor.swift in Sources */,
 				99CD6313E1D1632681A5577C /* StepLinks.swift in Sources */,

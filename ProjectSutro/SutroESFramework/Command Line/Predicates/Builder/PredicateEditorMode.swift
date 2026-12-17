@@ -13,23 +13,48 @@ import Foundation
 /// only for a predicate it shows exactly (``PredicateBuilder/read(_:)``), and for a new predicate, which it shows as
 /// one blank row. The text is rewritten only after an edit in the builder, and an edit that puts the predicate back
 /// as it was loaded puts its text back byte for byte. A change to the text from anywhere else is read again.
+///
+/// The builder shows a predicate's event apart from its rows (``PredicateEvent``), as the Event menu above them. The
+/// rows are ``loaded``, and the text is written from the event and the rows together.
 public struct PredicateEditorMode: Equatable {
     /// What the field shows.
     public enum Mode: Hashable, Sendable {
         case builder, text
     }
 
+    /// What the Event menu says.
+    public enum EventChoice: Hashable, Sendable {
+        /// Nothing is picked yet, as in a new predicate, whose rows can't be added to.
+        case unchosen
+        /// One event, by its key under `event`, as `exec`.
+        case event(String)
+        /// Any event.
+        case any
+
+        /// The event's key, or `nil` for none picked or any event.
+        public var event: String? {
+            if case .event(let key) = self { key } else { nil }
+        }
+    }
+
     /// What the field shows now.
     public private(set) var mode: Mode
     /// Why the builder can't show the text now, or `nil` when it can.
     public private(set) var refusal: PredicateBuilder.Refusal?
-    /// The predicate the builder shows after its next load, or `nil` for one blank row.
+    /// What the Event menu says.
+    public private(set) var eventChoice = EventChoice.unchosen
+    /// The event the Event menu has picked, or `nil` for none or any event.
+    public var event: String? { eventChoice.event }
+    /// The rows the builder shows after its next load, or `nil` for one blank row. A predicate's event isn't among
+    /// them, which the menu shows.
     public private(set) var loaded: NSPredicate?
     /// Goes up each time the builder must load ``loaded`` again.
     public private(set) var generation = 0
     /// The text ``loaded`` was read from.
     private var loadedText = ""
-    /// The predicate the text says now, as the builder last read or wrote it.
+    /// The whole predicate ``loadedText`` parses to, its event and rows together.
+    private var loadedWhole: NSPredicate?
+    /// The predicate the text says now, its event and rows together, as the builder last read or wrote it.
     private var shown: NSPredicate?
     /// The text the builder last wrote, which isn't read again when it comes back.
     private var written: String?
@@ -90,14 +115,39 @@ public struct PredicateEditorMode: Equatable {
 
     /// The predicate in the builder was edited.
     ///
-    /// - Parameter predicate: The editor's predicate, or `nil` with no rows.
+    /// - Parameter predicate: The editor's predicate, which is the rows without the event, or `nil` with no rows.
     /// - Returns: The text to write: the text it was loaded from when it's that predicate again, else the text
-    ///   ``PredicateBuilder/text(of:)`` writes. `nil` when the predicate the text says is unchanged.
+    ///   ``PredicateBuilder/text(of:)`` writes for the event and the rows. `nil` when the predicate the text says is
+    ///   unchanged.
     public mutating func edited(_ predicate: NSPredicate?) -> String? {
-        let filled = predicate.flatMap(PredicateBuilder.filled)
-        guard filled != shown else { return nil }
-        shown = filled
-        let text = filled != nil && filled == loaded ? loadedText : PredicateBuilder.text(of: filled)
+        let whole = PredicateEvent.joined(event, predicate.flatMap(PredicateBuilder.filled))
+        return whole == shown ? nil : write(whole)
+    }
+
+    /// Pick what the Event menu says. The builder loads the rows again, and the text is written for the new event.
+    ///
+    /// - Parameters:
+    ///   - choice: The event, any event, or none.
+    ///   - rows: The rows as they're to be shown, which ``PredicateEvent/rewriting(_:from:to:)`` gives for a new
+    ///     event, or `nil` for one blank row.
+    /// - Returns: The text to write, which is the text it was loaded from when the event and the rows are as they
+    ///   were then.
+    public mutating func choose(_ choice: EventChoice, rows: NSPredicate?) -> String {
+        eventChoice = choice
+        loaded = rows.flatMap(PredicateBuilder.filled)
+        generation += 1
+        isNew = false
+        return write(PredicateEvent.joined(event, loaded))
+    }
+
+    /// Say a whole predicate is the one shown.
+    ///
+    /// - Parameter whole: The event and the rows together, with every row filled in.
+    /// - Returns: The text that writes it: the text it was loaded from when it's that predicate, else
+    ///   ``PredicateBuilder/text(of:)``.
+    private mutating func write(_ whole: NSPredicate?) -> String {
+        shown = whole
+        let text = whole != nil && whole == loadedWhole ? loadedText : PredicateBuilder.text(of: whole)
         written = text
         return text
     }
@@ -111,7 +161,11 @@ public struct PredicateEditorMode: Equatable {
             return
         }
         let predicate = text.isEmpty ? nil : try? PredicateBuilder.read(text).get()
-        (mode, refusal, loaded, shown, loadedText) = (.builder, nil, predicate, predicate, text)
+        let split = PredicateEvent.split(predicate)
+        let previous = eventChoice
+        eventChoice = split.event.map(EventChoice.event) ?? (predicate != nil || previous == .any ? .any : .unchosen)
+        (mode, refusal, loaded) = (.builder, nil, split.rows)
+        (shown, loadedText, loadedWhole) = (predicate, text, predicate)
         generation += 1
     }
 }

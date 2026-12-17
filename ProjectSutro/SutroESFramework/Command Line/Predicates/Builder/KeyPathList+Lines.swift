@@ -52,7 +52,7 @@ extension KeyPathList: NSTableViewDataSource, NSTableViewDelegate {
             label.toolTip = choice.summary
             return inset(label)
         case .keyPath(let choice):
-            return KeyPathLineView(choice, font: Self.font)
+            return KeyPathLineView(choice, font: Self.font, event: shortenedEvent)
         }
         return label
     }
@@ -83,12 +83,15 @@ final class SelectionCellView: NSTableCellView {
 final class KeyPathLineView: NSTableCellView {
     private let choice: KeyPathChoices.Choice
     private let font: NSFont
+    /// The event whose keys the line shows without their start, or `nil`.
+    private let event: String?
 
     /// - Parameters:
     ///   - choice: The key path.
     ///   - font: The list's font.
-    init(_ choice: KeyPathChoices.Choice, font: NSFont) {
-        (self.choice, self.font) = (choice, font)
+    ///   - event: The event whose keys the line shows without their start, or `nil`.
+    init(_ choice: KeyPathChoices.Choice, font: NSFont, event: String? = nil) {
+        (self.choice, self.font, self.event) = (choice, font, event)
         super.init(frame: .zero)
         let label = NSTextField(labelWithString: "")
         label.toolTip = choice.summary
@@ -117,11 +120,12 @@ final class KeyPathLineView: NSTableCellView {
         let isSelected = backgroundStyle == .emphasized
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byTruncatingMiddle
-        let text = NSMutableAttributedString(string: choice.path, attributes: [
+        let text = NSMutableAttributedString(string: PredicateEvent.shortKey(choice.path, event: event), attributes: [
             .font: font, .paragraphStyle: style,
             .foregroundColor: isSelected ? NSColor.alternateSelectedControlTextColor : .labelColor,
         ])
-        let prefix = NSRange(location: 0, length: (KeyPathChoices.prefix(of: choice.path) as NSString).length)
+        let start = KeyPathChoices.prefix(of: choice.path, event: event) as NSString
+        let prefix = NSRange(location: 0, length: start.length)
         text.addAttribute(.foregroundColor, value: isSelected
                           ? NSColor.alternateSelectedControlTextColor.withAlphaComponent(0.7) : .secondaryLabelColor,
                           range: prefix)

@@ -35,6 +35,7 @@ struct PredicateBuilderView: NSViewRepresentable {
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = false
         scrollView.documentView = editor
+        state.editor = editor
         /// The editor is as wide as the field, or wider for rows deep in groups, so it's fitted as the field resizes.
         scrollView.contentView.postsFrameChangedNotifications = true
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.resized(_:)),
@@ -46,6 +47,8 @@ struct PredicateBuilderView: NSViewRepresentable {
         context.coordinator.parent = self
         if let editor = scrollView.documentView as? PredicateBuilderEditor {
             editor.reorders = context.environment.isEnabled
+            editor.event = state.mode.event
+            editor.isEditable = state.mode.eventChoice != .unchosen
             let seen = context.environment.predicateSeenValues
             editor.valueSource = PredicateValueSource(collections: collections) { await seen?($0) }
         }

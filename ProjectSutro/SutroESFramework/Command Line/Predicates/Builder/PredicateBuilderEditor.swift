@@ -16,6 +16,10 @@ import AppKit
 public final class PredicateBuilderEditor: NSPredicateEditor {
     /// What a set row's value picker offers from outside the builder, or `nil` for only what the schema lists.
     public var valueSource: PredicateValueSource?
+    /// The event the predicate is about, as `exec`, which the Event menu above the rows picked, or `nil` for any
+    /// event or none. Its rows show their keys without `event.<name>.`, and list its keys first
+    /// (``PredicateBuilderRowView``).
+    public var event: String?
     /// Can rows move? Off in a field that can't be changed, which hides every handle.
     public var reorders = true {
         didSet { if reorders != oldValue { updateHandles() } }
