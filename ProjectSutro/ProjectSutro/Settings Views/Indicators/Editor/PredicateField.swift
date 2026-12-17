@@ -120,7 +120,7 @@ struct PredicateField<Leading: View>: View {
     /// - Parameter pending: The change of event that asks first.
     /// - Returns: Why it clears them: the new event hasn't their keys.
     private func clearMessage(_ pending: PredicateEditorMode.PendingEvent) -> String {
-        let event = pending.choice.event.map(PredicateEvent.name(of:)) ?? "That event"
+        let event = pending.choice.event ?? "That event"
         let count = pending.change.cleared
         return "\(count == 1 ? "It uses" : "They use") keys \(event) doesn't have."
     }
