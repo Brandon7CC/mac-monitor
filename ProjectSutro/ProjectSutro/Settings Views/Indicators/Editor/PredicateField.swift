@@ -38,7 +38,7 @@ struct PredicateField<Leading: View>: View {
     ///   - collections: The Mac's collections.
     ///   - height: The tallest the text gets, in points.
     ///   - leading: What its top row shows before the switch.
-    init(text: Binding<String>, collections: IndicatorCollections, height: CGFloat = 140,
+    init(text: Binding<String>, collections: IndicatorCollections, height: CGFloat = 300,
          @ViewBuilder leading: () -> Leading) {
         (_text, self.collections, self.height, self.leading) = (text, collections, height, leading())
         _state = StateObject(wrappedValue: PredicateFieldState(text: text.wrappedValue))
