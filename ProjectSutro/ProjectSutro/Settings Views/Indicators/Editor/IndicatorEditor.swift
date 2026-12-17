@@ -125,6 +125,7 @@ struct IndicatorEditor: View {
                                                 $0.look == Self.look(of: indicator) ? $0.text : nil
                                             })
                                 .frame(minWidth: Self.cardWidth(in: width))
+                                .firstInCard()
                                 .listRowBackground(Color.clear)
                                 .listRowInsets(EdgeInsets())
                         }
@@ -132,6 +133,7 @@ struct IndicatorEditor: View {
                             Text("This Mac's indicators can't be changed now, so only how the event tables mark "
                                  + "this one can.")
                                 .foregroundStyle(.secondary)
+                                .firstInCard()
                         }
                         IndicatorDetails(indicator: $indicator, canChange: canChange)
                         IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model,
@@ -140,6 +142,7 @@ struct IndicatorEditor: View {
                     }
                     // A grouped form keeps its cards 704 points wide at most. Each row asks for the card's width.
                     .frame(minWidth: Self.cardWidth(in: width) - Self.rowInsets, alignment: .leading)
+                    .modifier(CardSeparators())
                 }
                 .formStyle(.grouped)
                 .environment(\.predicateSeenValues, model.map { model in { await model.seenValues(at: $0) } })

@@ -19,7 +19,7 @@ struct IndicatorDetails: View {
     let canChange: Bool
 
     var body: some View {
-        Section("Details") {
+        Section {
             Group {
                 LabeledContent("Severity") {
                     SegmentedSwitch(segments: IndicatorSeverity.allCases.map { ($0, $0.name) },
@@ -27,6 +27,7 @@ struct IndicatorDetails: View {
                         .fixedSize()
                 }
                 .help("How closely a match is worth looking at. Every record that lists it says so.")
+                .firstInCard()
                 LabeledContent("MITRE ATT&CK tactic") {
                     TacticPicker(tactic: $indicator.tactic).labelsHidden().fixedSize()
                 }
@@ -39,6 +40,8 @@ struct IndicatorDetails: View {
             }
             .disabled(!canChange)
             eventTables
+        } header: {
+            Text("Details").firstInCard()
         }
     }
 
@@ -98,6 +101,7 @@ struct IndicatorAboutSection: View {
                 LabeledContent("About") {
                     if !isExpanded { Text(about.summary).foregroundStyle(.secondary) }
                 }
+                .firstInCard()
             }
         }
     }

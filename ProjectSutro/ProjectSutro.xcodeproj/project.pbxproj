@@ -677,6 +677,7 @@
 		B1B100000000000000000010 /* PredicateEditorMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000F /* PredicateEditorMode.swift */; };
 		B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000011 /* PredicateBuilderView.swift */; };
 		EE40219FA8E0286801B77C16 /* PredicateEventMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D1F40454CBC11C9A4B44FA0 /* PredicateEventMenu.swift */; };
+		EE40219FA8E0286801B77C1A /* CardSeparators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D1F40454CBC11C9A4B44FA4 /* CardSeparators.swift */; };
 		F17E0000000000000000002C /* PredicateText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17E0000000000000000002B /* PredicateText.swift */; };
 		6C0CA1000000000000000006 /* PredicateText+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CA1000000000000000005 /* PredicateText+Collections.swift */; };
 		6EC3AA629CABB71FA286D905 /* PredicateText+Shapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD73C89D04C5CD422525EFEF /* PredicateText+Shapes.swift */; };
@@ -1718,6 +1719,7 @@
 		B1B10000000000000000000F /* PredicateEditorMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEditorMode.swift; sourceTree = "<group>"; };
 		B1B100000000000000000011 /* PredicateBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateBuilderView.swift; sourceTree = "<group>"; };
 		3D1F40454CBC11C9A4B44FA0 /* PredicateEventMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateEventMenu.swift; sourceTree = "<group>"; };
+		3D1F40454CBC11C9A4B44FA4 /* CardSeparators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSeparators.swift; sourceTree = "<group>"; };
 		ED1700000000000000000005 /* PredicateField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateField.swift; sourceTree = "<group>"; };
 		ED1700000000000000000007 /* RuleFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleFields.swift; sourceTree = "<group>"; };
 		ED1700000000000000000009 /* SequenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceEditor.swift; sourceTree = "<group>"; };
@@ -4984,6 +4986,7 @@
 				ED1700000000000000000003 /* IndicatorRuleSection.swift */,
 				B1B100000000000000000011 /* PredicateBuilderView.swift */,
 				3D1F40454CBC11C9A4B44FA0 /* PredicateEventMenu.swift */,
+				3D1F40454CBC11C9A4B44FA4 /* CardSeparators.swift */,
 				ED1700000000000000000005 /* PredicateField.swift */,
 				ED1700000000000000000007 /* RuleFields.swift */,
 				ED1700000000000000000009 /* SequenceEditor.swift */,
@@ -6526,6 +6529,7 @@
 				ED1700000000000000000006 /* PredicateField.swift in Sources */,
 				B1B100000000000000000012 /* PredicateBuilderView.swift in Sources */,
 				EE40219FA8E0286801B77C16 /* PredicateEventMenu.swift in Sources */,
+				EE40219FA8E0286801B77C1A /* CardSeparators.swift in Sources */,
 				ED1700000000000000000008 /* RuleFields.swift in Sources */,
 				ED170000000000000000000A /* SequenceEditor.swift in Sources */,
 				99CD6313E1D1632681A5577C /* StepLinks.swift in Sources */,
