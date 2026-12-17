@@ -11,13 +11,15 @@ import AppKit
 // MARK: - Key path list
 /// The key paths a key field offers, in a list below the field. It's as wide as its longest key path as it opens, up
 /// to a limit, and keeps that width while it shows, with what each holds beside it, in the sections
-/// ``KeyPathChoices`` makes. It opens with the selected key path a third of the way down. It's a panel that never
-/// takes the keyboard, so the field keeps typing while it shows: Up and Down Arrow move through it, Return picks, and
-/// Escape closes it. A click picks too. Its selection is drawn in the accent color, as a menu's is, and VoiceOver
-/// says each key path selected. It closes when its window stops being key or the field scrolls.
+/// ``KeyPathChoices`` makes. Each key path's start, which names where it is, is gray, and a key whose values the
+/// value picker lists says how many in place of what it holds. Section titles scroll with the lines. It opens with
+/// the selected key path a third of the way down. It's a panel that never takes the keyboard, so the field keeps
+/// typing while it shows: Up and Down Arrow move through it, Return picks, and Escape closes it. A click picks too.
+/// Its selection is drawn in the accent color, as a menu's is, and VoiceOver says each key path selected. It closes
+/// when its window stops being key or the field scrolls.
 final class KeyPathList: NSObject {
     /// One line of the list.
-    private enum Line {
+    enum Line {
         case title(String)
         case keyPath(KeyPathChoices.Choice)
 
@@ -32,20 +34,21 @@ final class KeyPathList: NSObject {
     var picked: (String) -> Void = { _ in }
     /// Is it showing?
     var isShown: Bool { panel?.isVisible ?? false }
-    private var lines: [Line] = []
+    private(set) var lines: [Line] = []
     private var panel: NSPanel?
-    private let table = ListTable()
+    /// The list's table. Internal so tests can read its lines.
+    let table = ListTable()
     /// The width it opened at, kept until it closes.
     private var openWidth: CGFloat?
     /// What closes the list once it shows: its window resigning key, and the field's scroll view scrolling.
     private var observers: [NSObjectProtocol] = []
     /// How tall a line is, and the most lines shown before it scrolls.
-    private static let lineHeight: CGFloat = 20, visibleLines = 14
+    static let lineHeight: CGFloat = 20, visibleLines = 14
     /// The widest the list gets, and the width of the column that says what a key path holds.
-    private static let maxWidth: CGFloat = 620, kindWidth: CGFloat = 72
+    static let maxWidth: CGFloat = 620, kindWidth: CGFloat = 80
     /// The room kept after what a key path holds, so the overlay scroller doesn't cover it.
     static let scrollerInset = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)
-    private static let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+    static let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
 
     override init() {
         super.init()
@@ -56,6 +59,7 @@ final class KeyPathList: NSObject {
             table.addTableColumn(column)
         }
         table.headerView = nil
+        table.floatsGroupRows = false
         table.rowHeight = Self.lineHeight
         table.intercellSpacing = NSSize(width: 6, height: 0)
         table.backgroundColor = .clear
@@ -163,7 +167,7 @@ final class KeyPathList: NSObject {
         table.scrollRowToVisible(row)
         guard let choice = lines[row].choice else { return }
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: "\(choice.path), \(choice.kind)",
+            .announcement: "\(choice.path), \(choice.values > 0 ? "\(choice.values) values" : choice.kind)",
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
     }
@@ -232,69 +236,9 @@ final class KeyPathList: NSObject {
 }
 
 
-// MARK: - Lines
-extension KeyPathList: NSTableViewDataSource, NSTableViewDelegate {
-    func numberOfRows(in tableView: NSTableView) -> Int {
-        lines.count
-    }
-
-    func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool {
-        lines[row].choice == nil
-    }
-
-    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-        lines[row].choice != nil
-    }
-
-    /// - Parameters:
-    ///   - tableView: The list's table.
-    ///   - row: A line.
-    /// - Returns: A row drawn as if its panel were key, so the selection is the accent color, as a menu's is.
-    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        EmphasizedRowView()
-    }
-
-    /// - Parameters:
-    ///   - tableView: The list's table.
-    ///   - tableColumn: The column, the key path's or what it holds.
-    ///   - row: A line.
-    /// - Returns: A line's label: a title, or a key path or what it holds. What it holds stays clear of the scroller.
-    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let label = NSTextField(labelWithString: "")
-        label.lineBreakMode = .byTruncatingMiddle
-        switch lines[row] {
-        case .title(let title):
-            label.stringValue = title
-            label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
-            label.textColor = .secondaryLabelColor
-        case .keyPath(let choice):
-            let isKind = tableColumn?.identifier.rawValue == "kind"
-            label.stringValue = isKind ? choice.kind : choice.path
-            label.font = Self.font
-            label.textColor = isKind ? .secondaryLabelColor : .labelColor
-            label.alignment = isKind ? .right : .natural
-            label.toolTip = choice.summary
-            if isKind { return inset(label) }
-        }
-        return label
-    }
-
-    /// - Parameter label: What a key path holds.
-    /// - Returns: The label in a view that keeps the scroller's width clear after it.
-    private func inset(_ label: NSTextField) -> NSView {
-        let width = Self.kindWidth + Self.scrollerInset
-        let cell = NSView(frame: NSRect(x: 0, y: 0, width: width, height: Self.lineHeight))
-        label.frame = NSRect(x: 0, y: 0, width: Self.kindWidth, height: Self.lineHeight)
-        label.autoresizingMask = [.width, .height]
-        cell.addSubview(label)
-        return cell
-    }
-}
-
-
 // MARK: - Table
 /// The list's table, which takes the first click of a panel that never becomes key.
-private final class ListTable: NSTableView {
+final class ListTable: NSTableView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
         true
     }

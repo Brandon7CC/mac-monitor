@@ -664,6 +664,7 @@
 		B1B10000000000000000000C /* PredicateBuilderRowView+Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000B /* PredicateBuilderRowView+Layout.swift */; };
 		B1B10000000000000000000E /* KeyPathChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B10000000000000000000D /* KeyPathChoices.swift */; };
 		7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */; };
+		C3398D54BBC584B844CB9F67 /* KeyPathList+Lines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03CA9CD56970B121B6FF71A2 /* KeyPathList+Lines.swift */; };
 		2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */; };
 		80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3932045B5EB31FD43EA9414A /* KeyPathInput.swift */; };
 		075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */; };
@@ -1697,6 +1698,7 @@
 		B1B10000000000000000000B /* PredicateBuilderRowView+Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PredicateBuilderRowView+Layout.swift"; sourceTree = "<group>"; };
 		B1B10000000000000000000D /* KeyPathChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathChoices.swift; sourceTree = "<group>"; };
 		2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathList.swift; sourceTree = "<group>"; };
+		03CA9CD56970B121B6FF71A2 /* KeyPathList+Lines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyPathList+Lines.swift"; sourceTree = "<group>"; };
 		1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathField.swift; sourceTree = "<group>"; };
 		3932045B5EB31FD43EA9414A /* KeyPathInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathInput.swift; sourceTree = "<group>"; };
 		BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPathCompleter.swift; sourceTree = "<group>"; };
@@ -5168,6 +5170,7 @@
 				B1B10000000000000000000B /* PredicateBuilderRowView+Layout.swift */,
 				B1B10000000000000000000D /* KeyPathChoices.swift */,
 				2350BAF3AF145FA7E0928B50 /* KeyPathList.swift */,
+				03CA9CD56970B121B6FF71A2 /* KeyPathList+Lines.swift */,
 				1368FA58AAFCB823CCB4C1EE /* KeyPathField.swift */,
 				3932045B5EB31FD43EA9414A /* KeyPathInput.swift */,
 				BFFB4448AA76661182ADC3DF /* KeyPathCompleter.swift */,
@@ -5874,6 +5877,7 @@
 				B1B10000000000000000000C /* PredicateBuilderRowView+Layout.swift in Sources */,
 				B1B10000000000000000000E /* KeyPathChoices.swift in Sources */,
 				7D75E91E971D085986B7E1AF /* KeyPathList.swift in Sources */,
+				C3398D54BBC584B844CB9F67 /* KeyPathList+Lines.swift in Sources */,
 				2C115D94A42EF379D8324E73 /* KeyPathField.swift in Sources */,
 				80D50A70EA226C2A4B4EAA93 /* KeyPathInput.swift in Sources */,
 				075E51855744AA21A65A2FBE /* KeyPathCompleter.swift in Sources */,

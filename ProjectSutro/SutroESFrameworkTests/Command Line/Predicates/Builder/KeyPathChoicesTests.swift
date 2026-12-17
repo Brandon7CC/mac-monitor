@@ -83,6 +83,22 @@ final class KeyPathChoicesTests: XCTestCase {
         XCTAssertEqual(kinds["lineage.parent.command_line"], "text")
     }
 
+    /// The list counts the values the value picker lists for a key, which it shows in place of what the key holds,
+    /// and grays each key path's start, which names where it is.
+    func testValuesAndPrefixes() {
+        let choices = Dictionary(KeyPathChoices.sections("", event: nil).flatMap(\.choices).map { ($0.path, $0) },
+                                 uniquingKeysWith: { first, _ in first })
+        XCTAssertEqual(choices["process.codesigning_flag_names"]?.values, 28)
+        XCTAssertEqual(choices["process.executable.path"]?.values, 0)
+        XCTAssertGreaterThan(choices["event.close.file_type"]?.values ?? 0, 0)
+        XCTAssertGreaterThan(choices["lineage.codesigning_types"]?.values ?? 0, 0)
+        XCTAssertEqual(KeyPathChoices.prefix(of: "event.close.file_type"), "event.close.")
+        XCTAssertEqual(KeyPathChoices.prefix(of: "event.close"), "event.")
+        XCTAssertEqual(KeyPathChoices.prefix(of: "process.executable.path"), "process.")
+        XCTAssertEqual(KeyPathChoices.prefix(of: "lineage.codesigning_types"), "lineage.")
+        XCTAssertEqual(KeyPathChoices.prefix(of: "es_event_type"), "")
+    }
+
     /// The list leaves out what the Security Extension can't compare: an object, an array of objects, and an object
     /// inside one. It keeps the values, lists of strings, each event's payload, which names its type, and each key of
     /// an array's objects, which a row compares with `ANY`. A rule holding one it leaves out still shows it.
