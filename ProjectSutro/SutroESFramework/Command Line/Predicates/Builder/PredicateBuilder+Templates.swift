@@ -50,8 +50,9 @@ public extension PredicateBuilder {
         } catch {
             return false
         }
-        /// A row's view isn't in the editor as it's given its row, so what it shows of an event's keys is set now.
-        rowViews(in: editor).forEach { $0.showKey() }
+        /// A row's view isn't in the editor as it's given its row, so what it shows of an event's keys and which
+        /// operators its key offers for the event are set now.
+        rowViews(in: editor).forEach { $0.show($0.row) }
         return editor.objectValue as? NSPredicate == shown
     }
 

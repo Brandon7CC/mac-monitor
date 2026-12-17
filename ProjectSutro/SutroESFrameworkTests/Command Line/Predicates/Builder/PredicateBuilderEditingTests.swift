@@ -92,19 +92,19 @@ final class PredicateBuilderEditingTests: XCTestCase {
 
     /// A set keeps the text as its one member, and a collection starts at the Mac's first.
     func testSetsAndCollections() throws {
-        let (editor, view) = try row(#"process.executable.path == "/bin/sh""#, collections: ["launch_folders", "x"])
+        let (editor, view) = try row(#"process.signing_id == "/bin/sh""#, collections: ["launch_folders", "x"])
         pick("IN", in: view.operatorMenu)
         XCTAssertEqual(view.row.value, .set(["/bin/sh"]))
-        XCTAssertEqual(text(of: editor), #"process.executable.path IN {"/bin/sh"}"#)
+        XCTAssertEqual(text(of: editor), #"process.signing_id IN {"/bin/sh"}"#)
         view.setField.objectValue = ["/bin/sh", ""]
         typed(in: view.setField, of: view)
-        XCTAssertEqual(text(of: editor), #"process.executable.path IN {"/bin/sh", ""}"#)
+        XCTAssertEqual(text(of: editor), #"process.signing_id IN {"/bin/sh", ""}"#)
         pick("IN $", in: view.operatorMenu)
-        XCTAssertEqual(text(of: editor), "process.executable.path IN $launch_folders")
+        XCTAssertEqual(text(of: editor), "process.signing_id IN $launch_folders")
         pick("x", in: view.collectionMenu)
-        XCTAssertEqual(text(of: editor), "process.executable.path IN $x")
+        XCTAssertEqual(text(of: editor), "process.signing_id IN $x")
         pick("!= nil", in: view.operatorMenu)
-        XCTAssertEqual(text(of: editor), "process.executable.path != nil")
+        XCTAssertEqual(text(of: editor), "process.signing_id != nil")
         let shown = view.subviews.filter { !$0.isHidden }
         XCTAssertTrue(shown.allSatisfy { $0 === view.keyField || $0 === view.operatorMenu })
     }

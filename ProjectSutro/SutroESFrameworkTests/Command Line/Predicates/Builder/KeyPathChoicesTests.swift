@@ -159,10 +159,9 @@ final class KeyPathChoicesTests: XCTestCase {
         XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "ANY ==")
         view.pickKey("event.exec.fds.type")
         XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"ANY event.exec.fds.type == "4242""#)
-        XCTAssertEqual(PredicateBuilderRow.operators(for: .string).map(view.row.title(of:)), [
+        XCTAssertEqual(view.row.offeredOperators(event: nil).map(view.row.title(of:)), [
             "ANY ==", "ANY !=", "ANY CONTAINS", "NONE CONTAINS", "ANY BEGINSWITH", "NONE BEGINSWITH",
-            "ANY ENDSWITH", "NONE ENDSWITH", "ANY LIKE", "NONE LIKE", "ANY MATCHES", "NONE MATCHES",
-            "ANY IN", "NONE IN", "ANY IN $", "NONE IN $", "ANY == nil", "ANY != nil",
+            "ANY ENDSWITH", "NONE ENDSWITH", "ANY LIKE", "NONE LIKE", "ANY IN", "NONE IN", "ANY IN $", "NONE IN $",
         ])
         view.pickKey("process.signing_id")
         XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"process.signing_id == "4242""#)

@@ -197,13 +197,14 @@ final class PredicateBuilderRowView: NSView {
         (setField.objectValue as? [Any] ?? []).compactMap { $0 as? String }
     }
 
-    /// Fill the operator menu with the operators offered for the row's kind, in groups, then `[c]` and `[d]` for a
-    /// comparison with text, then Another Key where the operator takes one. The collections are left out on a Mac with
-    /// none, unless the row names one. The row's operator is picked, with its options after its title.
+    /// Fill the operator menu with the operators valid for the row's key
+    /// (``PredicateBuilderRow/offeredOperators(event:)``), in groups, then `[c]` and `[d]` for a comparison with text,
+    /// then Another Key where the operator takes one. The collections are left out on a Mac with none, unless the row
+    /// names one. The row's operator is picked, with its options after its title.
     private func fillOperatorMenu() {
         let menu = NSMenu()
         var group = row.op.group
-        let offered = PredicateBuilderRow.operators(for: row.kind).filter {
+        let offered = row.offeredOperators(event: pickedEvent).filter {
             $0.shape != .collection || !collections.isEmpty || row.op.shape == .collection
         }
         for op in offered {
@@ -339,7 +340,7 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
     private func setKey(_ key: String) {
         var edited = rowBeforeKey ?? row
         rowBeforeKey = edited
-        edited.setKey(key)
+        edited.setKey(key, event: pickedEvent)
         row = edited
         refresh()
     }
