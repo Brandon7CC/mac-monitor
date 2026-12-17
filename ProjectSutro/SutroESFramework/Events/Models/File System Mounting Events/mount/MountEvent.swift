@@ -51,7 +51,7 @@ extension MountEvent {
 // MARK: - Mac Monitor enrichment
 extension MountEvent: ESEnrichable {
     /// `es_mount_disposition_t`: what kind of file system is mounted.
-    private static let dispositionNames = ConstantNames([
+    static let dispositionNames = ConstantNames([
         ES_MOUNT_DISPOSITION_NULLFS.rawValue: "ES_MOUNT_DISPOSITION_NULLFS",
         ES_MOUNT_DISPOSITION_NETWORK.rawValue: "ES_MOUNT_DISPOSITION_NETWORK",
         ES_MOUNT_DISPOSITION_UNKNOWN.rawValue: "ES_MOUNT_DISPOSITION_UNKNOWN",

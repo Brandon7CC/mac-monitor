@@ -18,7 +18,7 @@ import Foundation
 /// Signed by “Developer ID Application: Brandon Dalton (4HMJQ7V3SX)”, Team ID 4HMJQ7V3SX.
 /// Its certificate's SHA-256 is 3f2a…, and it expires on February 1, 2027.
 /// Pack 1, built from commit f8911d2 on 2026-11-15T09:35:16Z, for Mac Monitor 3.2.0 or later.
-/// 45 indicators, 2 of them sequences. 4 core identities and 3 retired.
+/// 45 indicators, 2 of them sequences and 1 a threshold. 4 core identities and 3 retired.
 /// ```
 ///
 /// It needs neither root nor the Security Extension. It exits 0 for a pack Mac Monitor would install, 65 for one it
@@ -70,8 +70,7 @@ public enum IndicatorPackVerifyCommand {
     /// - Returns: The lines, ending in a newline, every value escaped for a terminal.
     static func text(signer: IndicatorPackSigner, pack: IndicatorPack) -> String {
         let header = pack.pack
-        let sequences = pack.indicators.filter { $0.sequence != nil }.count
-        let kinds = sequences == 0 ? "" : ", \(sequences) of them \(sequences == 1 ? "a sequence" : "sequences")"
+        let kinds = Self.kinds(of: pack.indicators)
         let newer = pack.newer.isEmpty ? ""
             : " \(pack.newer.count) more \(pack.newer.count == 1 ? "needs" : "need") a newer Mac Monitor."
         return [
@@ -84,5 +83,21 @@ public enum IndicatorPackVerifyCommand {
                 + "\(header.core.count) core \(header.core.count == 1 ? "identity" : "identities") and "
                 + "\(header.retired.count) retired.\(newer)",
         ].map(TerminalSafeText.text).joined(separator: "\n") + "\n"
+    }
+
+    /// How many of a pack's indicators are sequences and thresholds, as `verify` says it after their count.
+    ///
+    /// - Parameter indicators: The pack's indicators.
+    /// - Returns: Such as ", 2 of them sequences and 1 a threshold", or nothing when every one is a rule on one event.
+    private static func kinds(of indicators: [Indicator]) -> String {
+        let nouns: [(kind: Indicator.Rule.Kind, one: String, many: String)] = [
+            (.sequence, "a sequence", "sequences"), (.threshold, "a threshold", "thresholds"),
+        ]
+        let counted = nouns.map { noun in (noun, indicators.filter { $0.rule.kind == noun.kind }.count) }
+            .filter { $0.1 > 0 }
+        let clauses = counted.enumerated().map { index, item in
+            "\(item.1)\(index == 0 ? " of them" : "") \(item.1 == 1 ? item.0.one : item.0.many)"
+        }
+        return clauses.isEmpty ? "" : ", " + clauses.joined(separator: " and ")
     }
 }

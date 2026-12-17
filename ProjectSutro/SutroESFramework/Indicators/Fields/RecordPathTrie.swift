@@ -26,6 +26,10 @@ import Foundation
 /// works out, such as a process's code signing flags' names, is counted from the value it's worked out from. Its
 /// strings aren't made.
 ///
+/// An array of objects a `SUBQUERY` goes through (``RecordSchema/collections``) is a collection: its objects are
+/// walked one at a time, and each of its keys a field reads is kept as one value for each object, `nil` where an
+/// object doesn't have it (``IndicatorValue/elements(_:)``).
+///
 /// **Threading:** immutable once made.
 final class RecordPathTrie: @unchecked Sendable {
     /// A key path component, and the fields under it.
@@ -47,6 +51,10 @@ final class RecordPathTrie: @unchecked Sendable {
         var isWorkedOut = false
         /// Does the record leave the array met here out when it's empty (``RecordPathTrie/emptyLeftOut``)?
         var leavesOutEmpty = false
+        /// Is the array met here a collection, whose objects' keys are read one object at a time?
+        var isCollection = false
+        /// A collection's leaves: the keys of its objects that fields read.
+        var elementLeaves: [Int32] = []
 
         /// - Parameter key: A component.
         /// - Returns: Its node, or `nil` when no field's path goes on through it.
@@ -79,8 +87,14 @@ final class RecordPathTrie: @unchecked Sendable {
         for field in fields where !field.isDirect && seen.insert(field).inserted { unique.append(field) }
         self.fields = unique
         for field in unique {
-            var node = 0
-            for component in field.path.split(separator: ".").map(String.init) {
+            var node = 0, collection: Int?
+            let components = field.path.split(separator: ".").map(String.init)
+            for (index, component) in components.enumerated() {
+                if collection == nil, index > 0, component != RecordSchema.count,
+                   RecordSchema.collections.contains(components[..<index].joined(separator: ".")) {
+                    nodes[node].isCollection = true
+                    collection = node
+                }
                 if let child = nodes[node].child(component) {
                     node = Int(child)
                     continue
@@ -105,6 +119,7 @@ final class RecordPathTrie: @unchecked Sendable {
             }
             nodes[node].field = field
             nodes[node].derives = true
+            if let collection { nodes[collection].elementLeaves.append(Int32(node)) }
         }
     }
 
@@ -131,6 +146,9 @@ final class RecordPathTrie: @unchecked Sendable {
         }
         for (node, strings) in walk.arrays {
             if let field = nodes[Int(node)].field { found(field, .strings(strings)) }
+        }
+        for (node, column) in walk.columns {
+            if let field = nodes[Int(node)].field { found(field, .elements(column)) }
         }
     }
 
@@ -164,6 +182,19 @@ final class RecordPathTrie: @unchecked Sendable {
     @inline(__always)
     func counts(_ node: Int32) -> Bool {
         node >= 0 && nodes[Int(node)].counted >= 0
+    }
+
+    /// - Parameter node: A node, or -1.
+    /// - Returns: Is the array met there a collection, whose objects are walked one at a time?
+    @inline(__always)
+    func isCollection(_ node: Int32) -> Bool {
+        node >= 0 && nodes[Int(node)].isCollection
+    }
+
+    /// - Parameter node: A collection's node.
+    /// - Returns: The leaves of the keys of its objects that fields read.
+    func elementLeaves(of node: Int32) -> [Int32] {
+        nodes[Int(node)].elementLeaves
     }
 
     /// - Parameter node: A node, or -1.

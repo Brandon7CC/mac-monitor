@@ -27,8 +27,10 @@ enum TelemetrySchemaSource {
         "The records Mac Monitor writes: its JSONL and pretty exports, and the macmonitor command line's output. Each "
             + "record is eslogger's JSON for an Endpoint Security event plus Mac Monitor's enrichments; every key is "
             + "marked x-mac-monitor-origin: eslogger or mac-monitor, and everything under a Mac Monitor key is Mac "
-            + "Monitor's. One kind of line is not an event's record: a process snapshot, which has a "
-            + "process_snapshot key and follows #/$defs/\(TelemetrySchema.snapshotDefinition). A network flow's "
+            + "Monitor's. Two kinds of line are not an event's record: a process snapshot, which has a "
+            + "process_snapshot key and follows #/$defs/\(TelemetrySchema.snapshotDefinition), and the summary "
+            + "macmonitor stream --summary writes, which has a \(StreamEndSummary.key) key and follows "
+            + "#/$defs/\(StreamEndSummary.definition). A network flow's "
             + "record, whose event key is \(TelemetrySchema.networkEventKeys.joined(separator: " or ")), is Mac "
             + "Monitor's own: it follows #/$defs/\(TelemetrySchema.networkDefinition), and its process is a "
             + "flow_process. Each GitHub release attaches the schema as \(TelemetrySchema.releaseAssetName), and the "
@@ -95,7 +97,8 @@ enum TelemetrySchemaSource {
             enrichment("es_event_type", .values(events.map(\.constant).sorted()), "The SDK's name for `event_type`."),
             eslogger("action", .ref("action")),
             eslogger("action_type", .integer),
-            enrichment("action_type_string", .string, "The name of `action_type`: ES_ACTION_TYPE_NOTIFY."),
+            enrichment("action_type_string", .values(Message.actionTypeNames.all),
+                       "The name of `action_type`: ES_ACTION_TYPE_NOTIFY."),
             enrichment("context", .string, "A summary of the event, as Mac Monitor's event list shows it."),
             enrichment("target_path", .string, "The path the event is about, or \"Not supported\"."),
         ])

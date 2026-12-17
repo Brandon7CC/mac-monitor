@@ -258,8 +258,8 @@ extension EventQueryModel {
                             relatedAmong covered: NSPredicate, _ snapshot: Snapshot) throws -> Found {
             /// A predicate that names `indicators` or `indicators_undetermined` sees each event's as its record lists
             /// them: its stored verdicts, else those of the Mac's indicators, as the Security Extension last sent
-            /// them, that match it now. Only one that names `indicators` reads those.
-            let indicators = recordPredicate.readsIndicatorHits ? IndicatorEngine.cachedIndicators() : []
+            /// them with their collections, that match it now. Only one that names `indicators` reads those.
+            let indicators = recordPredicate.readsIndicatorHits ? IndicatorEngine.cachedSet() : IndicatorSet()
             return try recordPredicate.searching(indicators: indicators) {
                 var found = Found()
                 if recordPredicate.relatesEvents {

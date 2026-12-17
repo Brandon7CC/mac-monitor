@@ -20,6 +20,7 @@ import Foundation
 /// - A process's `codesigning_type` and `file_quarantine_type` are "" when it has no executable: the store keeps
 ///   them only beside one.
 /// - An executable's `name` is its path's last component, as `File/name` is.
+/// - An audit token's `pid` and `pidversion` are `nil` without a token, as a network flow's process can be.
 /// - `iokit_open.driver_bundle_id` is `nil` before message version 10, which the store doesn't keep it for.
 /// - A field of another event type than the event's is `nil`, as the record has no such object.
 ///
@@ -58,6 +59,8 @@ public enum MessageValues {
         case .processCodesigningType: process(.codesigningType, of: message.process)
         case .processIsAdhocSigned: process(.isAdhocSigned, of: message.process)
         case .processFileQuarantineType: process(.fileQuarantineType, of: message.process)
+        case .processAuditTokenPID: process(.pid, of: message.process)
+        case .processAuditTokenPIDVersion: process(.pidVersion, of: message.process)
         default: event(field, of: message.event, version: message.version)
         }
     }
@@ -133,6 +136,8 @@ public enum MessageValues {
         case .execTargetExecutableName: process(.executableName, of: exec.target)
         case .execTargetEUID: IndicatorValue(exec.target.euid)
         case .execTargetRUID: IndicatorValue(exec.target.ruid)
+        case .execTargetAuditTokenPID: process(.pid, of: exec.target)
+        case .execTargetAuditTokenPIDVersion: process(.pidVersion, of: exec.target)
         default: .null
         }
     }
@@ -140,7 +145,7 @@ public enum MessageValues {
     /// A process's value that a field reads: the initiating process's, or an exec target's.
     private enum ProcessLeaf {
         case signingID, teamID, isPlatformBinary, isAdhocSigned, codesigningType, executablePath, executableName
-        case fileQuarantineType
+        case fileQuarantineType, pid, pidVersion
     }
 
     /// One of a process's values.
@@ -159,6 +164,8 @@ public enum MessageValues {
         case .executablePath: IndicatorValue(process.executable?.path)
         case .executableName: name(ofPath: process.executable?.path)
         case .fileQuarantineType: besideExecutable(process.file_quarantine_type.rawValue, of: process)
+        case .pid: IndicatorValue((process.audit_token?.pid).map(Int.init))
+        case .pidVersion: IndicatorValue((process.audit_token?.pidversion).map(Int.init))
         }
     }
 

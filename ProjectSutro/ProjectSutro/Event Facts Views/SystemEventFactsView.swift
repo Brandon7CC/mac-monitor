@@ -30,6 +30,8 @@ struct SystemEventFactsView : View {
     var selectedMessage: ESMessage
     /// Is the Correlation tab showing? Then ⌘C copies the event's correlated events too.
     @Binding var showsCorrelation: Bool
+    @ObservedObject private var indicators = IndicatorStore.shared
+    @Environment(\.openWindow) private var openWindow
     
     /// The facts' tabs, in order. Only Metadata, Parent, and JSON are always there.
     private enum FactsTab: String, CaseIterable, Identifiable {
@@ -111,6 +113,15 @@ struct SystemEventFactsView : View {
         .toolbar {
             if inTitleBar {
                 ToolbarItem(placement: .principal) { picker(tabs, shown) }
+            }
+            ToolbarItem {
+                Button {
+                    openWindow(value: IndicatorEditing.new(Indicator.new(), events: [selectedMessage.id]))
+                } label: {
+                    Label("New Indicator from Event…", systemImage: "plus.magnifyingglass")
+                }
+                .help("New Indicator from Event…")
+                .disabled(!indicators.canChangeIndicators)
             }
         }
         .modifier(IndicatorsButton(message: selectedMessage))
@@ -209,8 +220,8 @@ struct AppWrapperForFacts: View {
             // MARK: Process tree
             ProcessLineageSidebar(selection: $selectedEventTree)
                 /// The minimum as well: SwiftUI otherwise squeezes the sidebar to make room for the facts.
-                .frame(minWidth: 180)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
+                .frame(minWidth: 200)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 340)
         } detail: {
             if let tree = selectedEventTree {
                 SystemEventFactsView(allFilters: $allFilters, selectedMessage: tree,

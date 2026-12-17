@@ -49,7 +49,7 @@ final class IndicatorEngineTests: XCTestCase {
         engine.add([mine])
         XCTAssertEqual(send(IndicatorRequest(.list), through: engine)?.indicators.last, mine)
         XCTAssertEqual(engine.indicators.last, mine)
-        XCTAssertEqual(IndicatorEngine.cachedIndicators(in: defaults).last, mine)
+        XCTAssertEqual(IndicatorEngine.cachedSet(in: defaults).indicators.last, mine)
         XCTAssertEqual(IndicatorEngine(defaults: defaults).indicators, engine.indicators)
     }
 
@@ -172,6 +172,69 @@ final class IndicatorEngineTests: XCTestCase {
         XCTAssertTrue(engine.isDefault, "View switches aren't the indicator")
     }
 
+    /// A change tells its caller how it went: an edit of an indicator removed meanwhile is refused with the reason,
+    /// so the editor can stay open with it, and no answer is the update notice. A change the Mac took, and one with
+    /// nothing for the Mac, report none.
+    func testAChangeReportsHowItWentToItsCaller() throws {
+        let engine = IndicatorEngine(defaults: makeDefaults(), transport: transport(to: try loadedSet()))
+        send(IndicatorRequest(.list), through: engine)
+        let gone = ownIndicator("Gone", #"event.exec != nil AND process.pid == 1"#)
+        var renamed = gone
+        renamed.name = "Renamed"
+        XCTAssertNotNil(change(renamed, from: gone, through: engine))
+        XCTAssertEqual(change(renamed, from: gone, through: engine), engine.failure)
+
+        let mine = ownIndicator("Mine", #"event.exec != nil AND process.pid == 1"#)
+        XCTAssertNil(change(mine, from: nil, through: engine))
+        var edited = mine
+        (edited.name, edited.isEnabled) = ("Mine, edited", false)
+        XCTAssertNil(change(edited, from: mine, through: engine))
+        send(IndicatorRequest(.list), through: engine)
+        XCTAssertEqual(engine.indicators.last.map { [$0.name, "\($0.isEnabled)"] }, ["Mine, edited", "false"])
+        XCTAssertNil(change(edited, from: edited, through: engine), "Nothing to send")
+
+        let silent = IndicatorEngine(defaults: makeDefaults()) { _, reply in DispatchQueue.main.async { reply(nil) } }
+        XCTAssertEqual(change(mine, from: nil, through: silent), IndicatorEngine.updateNotice)
+    }
+
+    /// An edit whose fields are refused once its switch was taken puts the switch back, so the Mac keeps nothing of
+    /// an edit the editor says wasn't saved. The refusal stays the engine's failure.
+    func testARefusedEditLeavesTheSwitchAsItWas() throws {
+        let engine = IndicatorEngine(defaults: makeDefaults(), transport: transport(to: try loadedSet()))
+        send(IndicatorRequest(.list), through: engine)
+        var mine = ownIndicator("Mine", #"event.exec != nil AND process.pid == 1"#)
+        mine.isEnabled = false
+        XCTAssertNil(change(mine, from: nil, through: engine))
+        var edited = mine
+        edited.isEnabled = true
+        edited.rule = collectionUser("Mine", in: "missing").rule
+        let reason = try XCTUnwrap(change(edited, from: mine, through: engine))
+        XCTAssertTrue(reason.contains("$missing"), reason)
+        XCTAssertEqual(engine.failure, reason)
+        send(IndicatorRequest(.list), through: engine)
+        let after = try XCTUnwrap(engine.indicators.first { $0.id == mine.id })
+        XCTAssertFalse(after.isEnabled, "The switch the fields came with is put back")
+        XCTAssertEqual(after.rule, mine.rule)
+    }
+
+    /// Change an indicator through an engine and wait for how it went.
+    ///
+    /// - Parameters:
+    ///   - edited: The indicator as edited.
+    ///   - original: As the editor opened it, or `nil` for a new one.
+    ///   - engine: The engine.
+    /// - Returns: Why the change was refused, or `nil` when it was taken.
+    private func change(_ edited: Indicator, from original: Indicator?, through engine: IndicatorEngine) -> String? {
+        let finished = expectation(description: "Changed")
+        var reason: String?
+        engine.change(edited, from: original) {
+            reason = $0
+            finished.fulfill()
+        }
+        wait(for: [finished], timeout: 10)
+        return reason
+    }
+
     /// Mac Monitor's own indicators are the Security Extension's, not this app's: once a pack is installed, the set
     /// that equals the pack's is the default one, and Restore Defaults brings the pack's back.
     func testAnInstalledPacksIndicatorsAreTheDefaults() throws {
@@ -232,7 +295,7 @@ final class IndicatorEngineTests: XCTestCase {
     func testAnUnreadableCacheIsTheShippedSet() {
         let defaults = makeDefaults()
         defaults.set(Data("not indicators".utf8), forKey: IndicatorEngine.cacheKey)
-        XCTAssertEqual(IndicatorEngine.cachedIndicators(in: defaults), Indicator.defaults)
+        XCTAssertEqual(IndicatorEngine.cachedSet(in: defaults).indicators, Indicator.defaults)
         XCTAssertEqual(IndicatorEngine(defaults: defaults).indicators, Indicator.defaults)
     }
 }

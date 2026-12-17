@@ -29,12 +29,13 @@ public extension StreamFilter.Predicate {
     /// `indicators` or `indicators_undetermined`, what it can say of the indicators their records list
     /// (``IndicatorNarrowing``).
     ///
-    /// - Parameter indicators: The indicators the records list for events without stored verdicts, as
-    ///   ``searching(indicators:_:)`` is given them. Read only when the predicate names `indicators`.
+    /// - Parameter indicators: The indicators the records list for events without stored verdicts, and the
+    ///   collections they name, as ``searching(indicators:_:)`` is given them. Read only when the predicate names
+    ///   `indicators`.
     /// - Returns: A predicate on the store's columns, or `nil` when none can be said.
-    func storePredicate(listing indicators: @autoclosure () -> [Indicator]) -> NSPredicate? {
+    func storePredicate(listing indicators: @autoclosure () -> IndicatorSet) -> NSPredicate? {
         guard readsIndicators else { return storePredicate }
-        let narrowing = IndicatorNarrowing(readsIndicatorHits ? indicators() : [])
+        let narrowing = IndicatorNarrowing(readsIndicatorHits ? indicators() : IndicatorSet())
         return StoreNarrowing.predicate(for: parsed, indicators: narrowing)
     }
 }
@@ -48,17 +49,18 @@ public extension StreamFilter.Predicate {
 /// (``ESMessage/indicatorsUndeterminedData``) lists any, so that's exact.
 ///
 /// Live events from a Security Extension that stamps every event are mostly `[]`, so only those with a hit are read.
-/// An Open Trace, or events from an older Security Extension, are narrowed as each named indicator's predicate is.
+/// An Open Trace, or events from an older Security Extension, are narrowed as each named indicator's predicate is, its
+/// uses of collections expanded.
 struct IndicatorNarrowing {
     /// What the store narrows the events each indicator that's on and usable could match to, by identity: `nil`
     /// when it can't narrow them. An indicator off, or whose predicate can't be used, matches no event now.
     private let local: [UUID: NSPredicate?]
 
-    /// - Parameter indicators: The indicators records list for events without stored verdicts.
-    init(_ indicators: [Indicator]) {
-        let pairs = indicators.filter(\.isEnabled).compactMap { indicator -> (UUID, NSPredicate?)? in
-            indicator.eventPredicate.flatMap { try? StreamFilter.Predicate($0, for: .indicator) }
-                .map { (indicator.id, $0.storePredicate) }
+    /// - Parameter set: The indicators records list for events without stored verdicts, and the collections they
+    ///   name.
+    init(_ set: IndicatorSet) {
+        let pairs = set.enabledEventPredicates.compactMap { indicator, source -> (UUID, NSPredicate?)? in
+            (try? StreamFilter.Predicate(source, for: .indicator)).map { (indicator.id, $0.storePredicate) }
         }
         local = Dictionary(pairs) { first, _ in first }
     }

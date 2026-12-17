@@ -18,6 +18,10 @@ final class RecordWalk {
     var arrays: [Int32: [String]] = [:]
     /// The leaves whose values were worked out as the record writes them, which the encoding's own don't replace.
     var derived = Set<Int32>()
+    /// Each collection's leaves' values, one for each of its objects, by leaf (``RecordPathTrie/isCollection(_:)``).
+    var columns: [Int32: ContiguousArray<IndicatorValue>] = [:]
+    /// The object of a collection being walked, or -1 outside one.
+    var element = -1
 
     /// - Parameter trie: The fields to find.
     init(_ trie: RecordPathTrie) {
@@ -33,7 +37,8 @@ final class RecordWalk {
     @inline(__always)
     func note(_ value: IndicatorValue, at node: Int32) {
         guard trie.isLeaf(node), derived.isEmpty || !derived.contains(node) else { return }
-        found.append((node, value))
+        guard element >= 0 else { return found.append((node, value)) }
+        if let size = columns[node]?.count, element < size { columns[node]?[element] = value }
     }
 
     /// Note an array of strings met at a leaf, which its elements are added to.
@@ -94,9 +99,16 @@ final class RecordWalk {
     /// - Throws: What encoding the value throws.
     func descend(_ value: some Encodable, at node: Int32) throws {
         guard node >= 0, !derive(value, at: node) else { return }
-        if trie.counts(node), let array = value as? any Collection {
-            if !trie.isWorkedOut(node) {
+        if trie.counts(node) || trie.isCollection(node), let array = value as? any Collection {
+            if trie.counts(node), !trie.isWorkedOut(node) {
                 note(.number(Double(array.count), isInteger: true), at: trie.counted(node, size: array.count))
+            }
+            if element < 0, trie.isCollection(node) {
+                for leaf in trie.elementLeaves(of: node) {
+                    columns[leaf] = ContiguousArray(repeating: .null, count: array.count)
+                }
+                defer { element = -1 }
+                return try value.encode(to: RecordWalkEncoder(walk: self, node: node))
             }
             guard trie.isLeaf(node) else { return }
         }
@@ -161,7 +173,7 @@ struct RecordWalkEncoder: Encoder {
     }
 
     func unkeyedContainer() -> UnkeyedEncodingContainer {
-        RecordWalkUnkeyed(walk: walk, node: walk.trie.isLeaf(node) ? node : -1)
+        RecordWalkUnkeyed(walk: walk, at: node)
     }
 
     func singleValueContainer() -> SingleValueEncodingContainer {
@@ -220,20 +232,31 @@ private struct RecordWalkKeyed<Key: CodingKey>: KeyedEncodingContainerProtocol {
     }
 
     mutating func nestedUnkeyedContainer(forKey key: Key) -> UnkeyedEncodingContainer {
-        let child = walk.trie.child(of: node, key.stringValue)
-        return RecordWalkUnkeyed(walk: walk, node: walk.trie.isLeaf(child) ? child : -1)
+        RecordWalkUnkeyed(walk: walk, at: walk.trie.child(of: node, key.stringValue))
     }
 
     mutating func superEncoder() -> Encoder { RecordWalkEncoder(walk: walk, node: -1) }
     mutating func superEncoder(forKey key: Key) -> Encoder { RecordWalkEncoder(walk: walk, node: -1) }
 }
 
-/// An array met on the walk: a field's array of strings, kept whole, or else nothing.
+/// An array met on the walk: a field's array of strings, kept whole, a collection, whose objects are walked one at a
+/// time, or else nothing.
 private struct RecordWalkUnkeyed: UnkeyedEncodingContainer {
     let walk: RecordWalk
     let node: Int32
+    /// The collection's node, or -1 when the array isn't one being walked.
+    private var collection: Int32 = -1
     var codingPath: [CodingKey] { [] }
     private(set) var count = 0
+
+    /// - Parameters:
+    ///   - walk: The walk.
+    ///   - node: The array's node, or -1 for none.
+    init(walk: RecordWalk, at node: Int32) {
+        let isCollection = walk.element < 0 && walk.trie.isCollection(node)
+        self.init(walk: walk, node: walk.trie.isLeaf(node) ? node : -1)
+        if isCollection { collection = node }
+    }
 
     /// - Parameters:
     ///   - walk: The walk.
@@ -252,6 +275,10 @@ private struct RecordWalkUnkeyed: UnkeyedEncodingContainer {
     }
     mutating func encode<T: Encodable>(_ value: T) throws {
         count += 1
+        if collection >= 0 {
+            walk.element = count - 1
+            return try value.encode(to: RecordWalkEncoder(walk: walk, node: collection))
+        }
         guard node >= 0 else { return }
         var strings = StringCollector()
         try value.encode(to: strings.encoder)
@@ -274,7 +301,9 @@ private struct RecordWalkUnkeyed: UnkeyedEncodingContainer {
     mutating func nestedContainer<NestedKey: CodingKey>(keyedBy keyType: NestedKey.Type)
         -> KeyedEncodingContainer<NestedKey> {
         count += 1
-        return KeyedEncodingContainer(RecordWalkKeyed<NestedKey>(walk: walk, node: -1))
+        guard collection >= 0 else { return KeyedEncodingContainer(RecordWalkKeyed<NestedKey>(walk: walk, node: -1)) }
+        walk.element = count - 1
+        return KeyedEncodingContainer(RecordWalkKeyed<NestedKey>(walk: walk, node: collection))
     }
 
     mutating func nestedUnkeyedContainer() -> UnkeyedEncodingContainer {

@@ -175,7 +175,7 @@ extension FrozenPrograms {
             nodes.append(contentsOf: programNodes.lazy.map { node in
                 var node = node
                 switch node.kind {
-                case .and, .or, .not: node.first += nodeShift
+                case .and, .or, .not, .subquery: node.first += nodeShift
                 case .compare, .anyCompare, .eventType: node.first += constantShift
                 case .truth, .fieldCompare: break
                 }

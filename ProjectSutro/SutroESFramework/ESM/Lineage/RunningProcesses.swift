@@ -35,10 +35,7 @@ enum RunningProcesses {
     /// - Returns: Its program, its parent's pid and its token, or `nil` for the kernel, launchd, a process that's gone,
     ///   and one whose pid version can't be read.
     static func process(_ pid: pid_t, signature: Bool) -> ProcessLineage.Running? {
-        guard pid > ProcessKey.launchd, let token = token(of: pid) else { return nil }
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        guard pid > ProcessKey.launchd, let token = token(of: pid), let info = bsdInfo(of: pid) else { return nil }
         let signed = signature ? self.signature(of: token) : nil
         let program = ProcessProgram(key: ProcessKey(token),
                                      path: ProcessPath.live(pid, AuditToken(from: token)) ?? "",
@@ -46,6 +43,16 @@ enum RunningProcesses {
                                      signingID: signed?.signingID, teamID: signed?.teamID,
                                      codesigningType: signed?.type.rawValue)
         return (program, Int32(bitPattern: info.pbi_ppid), token)
+    }
+
+    /// A running process's BSD info (`proc_pidinfo` with `PROC_PIDTBSDINFO`): its parent, group and start time.
+    ///
+    /// - Parameter pid: The process's pid.
+    /// - Returns: The info, or `nil` when the process is gone.
+    static func bsdInfo(of pid: pid_t) -> proc_bsdinfo? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? info : nil
     }
 
     /// A running process's audit token, which has its pid version.

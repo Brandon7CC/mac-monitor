@@ -41,10 +41,10 @@ extension StreamCommand {
     ///
     /// - Parameters:
     ///   - echoed: ``StreamStarted/fieldFilters``.
-    ///   - indicators: The Mac's indicators.
+    ///   - indicators: The Mac's indicators, and the collections they name.
     /// - Returns: One line per rule, such as "macmonitor: “Name” can't match: it needs the unmodified close of a
     ///   file. --every close shows every close."
-    static func starvedIndicators(echoed: [String]?, indicators: [Indicator]) -> [String] {
+    static func starvedIndicators(echoed: [String]?, indicators: IndicatorSet) -> [String] {
         FieldFilter.conflicts(of: Set(filters(named: echoed ?? [])), with: indicators).map { conflict in
             "macmonitor: \(TerminalSafeText.text(conflict.explanation)) --every \(conflict.filter.eventName) shows "
                 + "every \(conflict.filter.eventName)."

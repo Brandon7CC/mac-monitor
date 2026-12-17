@@ -228,7 +228,8 @@ extension RecordIndicatorsPrecedenceTests {
     /// - Returns: Its export record's line.
     /// - Throws: When the event model is missing.
     private func exportLine(_ message: Message, with indicators: [Indicator]?) throws -> Data {
-        var line = ExportEncoder(model: try XCTUnwrap(ExportEncoder.model), indicators: indicators).line(for: message)
+        let model = try XCTUnwrap(ExportEncoder.model)
+        var line = ExportEncoder(model: model, indicators: indicators.map { IndicatorSet($0) }).line(for: message)
         line.removeLast()
         return line
     }

@@ -10,7 +10,7 @@ import Foundation
 
 /// Each signal's name by its number, from `<sys/signal.h>`: 1 (`SIGHUP`) to 31 (`SIGUSR2`), and "IS-ALIVE" for 0,
 /// which only checks that the target exists.
-private let signalNames = [
+let signalNames = [
     "IS-ALIVE", "SIGHUP", "SIGINT", "SIGQUIT", "SIGILL", "SIGTRAP", "SIGABRT", "SIGEMT", "SIGFPE", "SIGKILL",
     "SIGBUS", "SIGSEGV", "SIGSYS", "SIGPIPE", "SIGALRM", "SIGTERM", "SIGURG", "SIGSTOP", "SIGTSTP", "SIGCONT",
     "SIGCHLD", "SIGTTIN", "SIGTTOU", "SIGIO", "SIGXCPU", "SIGXFSZ", "SIGVTALRM", "SIGPROF", "SIGWINCH", "SIGINFO",

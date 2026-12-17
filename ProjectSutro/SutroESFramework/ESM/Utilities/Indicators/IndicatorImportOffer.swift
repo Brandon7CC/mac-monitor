@@ -62,10 +62,11 @@ public struct IndicatorImportOffer: Equatable {
             return replacement
         }
         /// Mac Monitor 3.0 matched indicators itself, so one of its rules can be one the Security Extension can't
-        /// run, such as one that names no event type.
-        added = own.filter { $0.sensorProblem == nil }
-        edited = changed.filter { $0.sensorProblem == nil }
-        leftOut = (own + changed).filter { $0.sensorProblem != nil }
+        /// run, such as one that names no event type. It had no collections, so its rules name none.
+        let runs = { (indicator: Indicator) in indicator.sensorProblem(with: IndicatorCollections()) == nil }
+        added = own.filter(runs)
+        edited = changed.filter(runs)
+        leftOut = (own + changed).filter { !runs($0) }
         guard !added.isEmpty || !edited.isEmpty || !leftOut.isEmpty else { return nil }
     }
 

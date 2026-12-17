@@ -146,6 +146,7 @@ final class PredicateAudienceKeyPathTests: XCTestCase {
             switch indicator.rule {
             case .event(let predicate): predicates.append(predicate)
             case .sequence(let sequence): predicates += sequence.steps.map(\.predicate)
+            case .threshold(let threshold): predicates.append(threshold.predicate)
             }
         }
         XCTAssertGreaterThan(predicates.count, 40)

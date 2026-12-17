@@ -37,6 +37,10 @@ import os
 /// **Field filters:** a message its type's ``FieldFilter`` turns away is left out: counted under the control lock,
 /// after sequence accounting (so it's never a drop) and before the recording check (so it's never skipped). It never
 /// reaches the serializer or the ``EventHold``.
+///
+/// **Process tree:** a lane of a session that follows a ``ProcessTree`` asks it first, before the gate and the control
+/// lock, since judging a new process can read its parents from the system. A message outside the tree is counted with
+/// the message under the counters lock, and nothing else: it's never left out by a field filter, skipped or built.
 final class CaptureLane {
     /// The client this lane serves.
     let eventClass: EventClass
@@ -68,6 +72,8 @@ final class CaptureLane {
     private let lineage: ProcessLineage?
     /// The snapshots owed for ancestors the lane's execs and forks name, when lineage is tracked.
     private let snapshots: LaneSnapshots?
+    /// The process tree whose messages alone the lane builds, or `nil` for every message.
+    private let tree: ProcessTree?
     
     /// A lane that isn't recording and has no client yet.
     ///
@@ -86,17 +92,19 @@ final class CaptureLane {
     ///   - holdLine: The most events its hold keeps in line behind held ones.
     ///   - lineage: The lineage table the session keeps told. `nil` tracks none.
     ///   - snapshots: The session's ledger of the processes it has described (``ProcessSnapshot``).
+    ///   - tree: The process tree whose messages alone the lane builds. `nil` builds every message.
     ///   - emit: Receives each event in order, under the lane's locks. It must not block.
     init(_ eventClass: EventClass, label: String, sensorID: String, serializer: any EventSerializing,
          fieldFilters: ContiguousArray<FieldFilter?>, indicators: CompiledIndicators? = nil,
          chains: SessionChains?, launchServices: LaunchServicesReading? = nil, scanner: FileScanner? = nil,
          scansWrittenFiles: Bool = false, holdLine: Int = EventHold.defaultMaxLine, lineage: ProcessLineage? = nil,
-         snapshots: SnapshotLedger? = nil, emit: @escaping (CapturedEvent) -> Void) {
+         snapshots: SnapshotLedger? = nil, tree: ProcessTree? = nil, emit: @escaping (CapturedEvent) -> Void) {
         self.eventClass = eventClass
         self.label = label
         self.serializer = serializer
         self.emit = emit
         self.lineage = lineage
+        self.tree = tree
         self.snapshots = lineage == nil ? nil : snapshots.map(LaneSnapshots.init)
         control = OSAllocatedUnfairLock(initialState: Control(sensorID: sensorID, indicators: indicators,
                                                               chains: chains, scansWrittenFiles: scansWrittenFiles,
@@ -113,15 +121,19 @@ final class CaptureLane {
                         maxLine: holdLine, lineage: lineage, emit: emit)
     }
     
-    /// The client's handler: count the message, then, unless its field filter leaves it out and while recording,
-    /// serialize it and emit it.
+    /// The client's handler: count the message, then, unless it's outside the session's process tree or its field
+    /// filter leaves it out, and while recording, serialize it and emit it.
     ///
     /// - Parameter message: The message. Only valid during the call.
     func handle(_ message: UnsafePointer<es_message_t>) {
+        /// With no lock held: judging a new process can read its parents from the system.
+        let outside = tree.map { !$0.admits(message) } ?? false
         counters.withLockUnchecked { counters in
             counters.messages &+= 1
             counters.sequences.observe(message)
+            if outside { counters.outsideTree &+= 1 }
         }
+        guard !outside else { return }
         gate.withLockUnchecked {
             guard let admission = control.withLockUnchecked({ $0.admit(message) }) else { return }
             let lane = LaneContext(eventClass: eventClass, sensorID: admission.sensorID, encoder: encoder,
@@ -282,6 +294,11 @@ final class CaptureLane {
         control.withLock { $0.skipped }
     }
     
+    /// Messages of processes outside the session's process tree, over the lane's lifetime.
+    var outsideTreeMessages: UInt64 {
+        counters.withLockUnchecked { $0.outsideTree }
+    }
+
     /// Messages field filters left out while the lane was open, over its lifetime.
     var fieldFilteredMessages: UInt64 {
         control.withLock { $0.fieldFiltered.reduce(0, &+) }

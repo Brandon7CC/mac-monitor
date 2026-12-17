@@ -28,6 +28,8 @@ struct SequenceStore {
             case ordered
             /// An unordered chain's latest step: a window around a later event can still hold it.
             case unordered
+            /// A threshold's key: as an unordered chain, or while it's quiet, until it counts again.
+            case threshold
         }
 
         /// The earliest time an event a lane may still hand over can have: the latest less the lateness.
@@ -44,6 +46,7 @@ struct SequenceStore {
             case .early: chain.first < horizon
             case .ordered: horizon - chain.first > within
             case .unordered: horizon - chain.last > within
+            case .threshold: horizon - chain.last > within && horizon >= chain.quietUntil
             }
         }
     }
@@ -77,7 +80,7 @@ struct SequenceStore {
     /// Does it hold none?
     var isEmpty: Bool { entries.isEmpty }
 
-    /// How long its line is, the consumed and stale entries included: what ``compact(capacity:)`` keeps near its
+    /// How long its line is, the consumed and stale entries included: what ``compact()`` keeps near its
     /// count.
     var lineLength: Int { order.count }
 
@@ -139,7 +142,7 @@ struct SequenceStore {
         if entries[key] == nil { makeRoom(capacity: capacity, mortality) }
         entries[key] = chain
         order.append(Entry(key: key, stamp: stamp))
-        compact(capacity: capacity)
+        compact()
     }
 
     /// Is an entry still a chain's place in line?
@@ -192,13 +195,12 @@ struct SequenceStore {
     }
 
     /// Rebuild the line from its live entries once its consumed and stale entries outnumber its entries, so it stays
-    /// within about twice its count, plus a little slack that's smaller for a small store, and give back the
-    /// dictionary's room once a burst is gone. Each rebuild follows at least as many changes as it walks, so a change
-    /// costs a constant amount on average.
-    ///
-    /// - Parameter capacity: The most entries it holds.
-    private mutating func compact(capacity: Int) {
-        guard order.count > 2 * entries.count + min(64, capacity) else { return }
+    /// within about twice its count, plus 64 entries of slack, and give back the dictionary's room once a burst is
+    /// gone. Each rebuild follows at least as many changes as it walks, so a change costs a constant amount on
+    /// average. The slack is the same for a small store, so one key kept on every event, as a threshold's without
+    /// `by` is, rebuilds its line once in 64 changes rather than in every few, for 2 KiB at most.
+    private mutating func compact() {
+        guard order.count > 2 * entries.count + 64 else { return }
         order = order[head...].filter { live($0) != nil }
         head = 0
         guard entries.capacity > 1_024, entries.count * 4 < entries.capacity else { return }

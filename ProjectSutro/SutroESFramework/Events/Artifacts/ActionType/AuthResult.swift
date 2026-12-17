@@ -31,13 +31,11 @@ extension AuthResult: ESEnrichable {
     /// Derive the auth result's name.
     public mutating func enrich() {
         guard let auth else { return }
-        switch es_auth_result_t(rawValue: UInt32(truncatingIfNeeded: auth)) {
-        case ES_AUTH_RESULT_ALLOW:
-            self.auth_human = "ES_AUTH_RESULT_ALLOW"
-        case ES_AUTH_RESULT_DENY:
-            self.auth_human = "ES_AUTH_RESULT_DENY"
-        default:
-            self.auth_human = "UNKNOWN_RESULT"
-        }
+        auth_human = Self.authNames.name(of: auth)
     }
+
+    /// The names of `es_auth_result_t`'s values.
+    static let authNames = ConstantNames([
+        ES_AUTH_RESULT_ALLOW.rawValue: "ES_AUTH_RESULT_ALLOW", ES_AUTH_RESULT_DENY.rawValue: "ES_AUTH_RESULT_DENY",
+    ], unknown: "UNKNOWN_RESULT")
 }

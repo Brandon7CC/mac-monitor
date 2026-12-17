@@ -18,7 +18,9 @@ extension IndicatorProgram.View {
     /// that decided it. Nothing under a `NOT` is listed, nor a `!=` a value: they say what the event doesn't have.
     /// `!= nil` is listed, as it says the event has a value. `ANY` lists the string of the array that decided it,
     /// with `!=` too, as that's a string the event has. A comparison of two fields lists both. An array's `.@count`
-    /// is listed as any number is: its key path, `.@count` and all, with the array's size.
+    /// is listed as any number is: its key path, `.@count` and all, with the array's size. A `SUBQUERY` lists what the
+    /// first of its collection's objects that matched matched, each under its key path from the record, as in
+    /// `event.exec.fds.fd`.
     ///
     /// - Parameters:
     ///   - root: The program's root node.
@@ -76,7 +78,24 @@ extension IndicatorProgram.View {
             guard verdict == .yes, node.op != .notEqualTo || constants[Int(node.first)].kind == .null else {
                 return verdict
             }
-            note(node.field, values.value(of: node.field, in: message), in: &fields)
+            note(node.field, values.current(node.field, in: message), in: &fields)
+            return verdict
+        case .subquery:
+            /// It lists what its first object that matched matched, as an `OR` lists its first child.
+            let verdict = evaluate(index, message, eventType, &values)
+            guard verdict == .yes, case .number(let size, _) = values.value(of: node.field, in: message) else {
+                return verdict
+            }
+            let outer = values.element, cost = objectCost(node)
+            defer { values.element = outer }
+            /// Each object is charged again, as evaluating it was, and none is listed once the allowance refuses one.
+            for element in 0..<Int(size) {
+                guard values.scan.charge(cost, from: .other) else { break }
+                values.element = element
+                let before = fields.count
+                if collect(Int(node.first), message, eventType, &values, into: &fields) == .yes { break }
+                fields.removeSubrange(before...)
+            }
             return verdict
         case .fieldCompare:
             let verdict = evaluate(index, message, eventType, &values)

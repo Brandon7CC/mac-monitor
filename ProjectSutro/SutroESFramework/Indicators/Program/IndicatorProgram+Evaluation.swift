@@ -143,18 +143,126 @@ extension IndicatorProgram {
                 let found = node.range.contains { constants[$0].number == Double(eventType) }
                 return IndicatorVerdict(node.op == .notEqualTo ? !found : found)
             case .compare:
-                switch values.value(of: node.field, in: message) {
-                case .null: return IndicatorVerdict(isTrueOnNil(node))
-                case .number(let number, _): return IndicatorVerdict(compare(node, number))
-                case .string(let string): return compare(node, string, field: node.field, pool: node.field.scanPool,
-                                                         &values)
-                case .strings: return .no
-                }
+                return compare(node, values.value(of: node.field, in: message), field: node.field, &values)
             case .anyCompare:
                 guard case .strings(let elements) = values.value(of: node.field, in: message) else { return .no }
                 return any(node, elements, &values)
             case .fieldCompare:
                 return compareFields(node, message, &values)
+            case .subquery:
+                return subquery(node, message, eventType, &values)
+            }
+        }
+
+        /// A comparison's verdict on a field's value.
+        ///
+        /// - Parameters:
+        ///   - node: A comparison.
+        ///   - value: The field's value.
+        ///   - field: The field, whose string's facts are kept, or `nil` for a collection's object's, which aren't.
+        ///   - values: The lane's values for this event.
+        /// - Returns: Its verdict.
+        private func compare(_ node: Node, _ value: IndicatorValue, field: IndicatorField?,
+                             _ values: inout MessageValueCache) -> IndicatorVerdict {
+            switch value {
+            case .null: return IndicatorVerdict(isTrueOnNil(node))
+            case .number(let number, _): return IndicatorVerdict(compare(node, number))
+            case .string(let string): return compare(node, string, field: field, pool: node.field.scanPool, &values)
+            case .strings: return .no
+            case .elements(let column):
+                let element = values.element
+                return compare(node, column.indices.contains(element) ? column[element] : .null, field: nil, &values)
+            }
+        }
+
+        /// `SUBQUERY(collection, $x, ...).@count` compared with a number, as `NSPredicate` decides it on the record:
+        /// its child is evaluated on each of the collection's objects in turn, each charged ``ScanCost/element(_:)``.
+        /// A missing collection's count is `nil`, which only `!=` holds for.
+        ///
+        /// An object whose verdict is `unknown`, or that the budget refused, may or may not count, so the count is
+        /// known to lie between the objects that matched and those plus the undecided ones. It stops once every count
+        /// in that range gives the same verdict, and is `unknown` when they don't all.
+        ///
+        /// - Parameters:
+        ///   - node: A ``IndicatorProgram/Node/Kind/subquery``.
+        ///   - message: The event.
+        ///   - eventType: Its type's number.
+        ///   - values: The lane's values for this event.
+        /// - Returns: Its verdict.
+        func subquery(_ node: Node, _ message: borrowing Message, _ eventType: Int,
+                      _ values: inout MessageValueCache) -> IndicatorVerdict {
+            guard case .number(let size, _) = values.value(of: node.field, in: message) else {
+                return IndicatorVerdict(node.op == .notEqualTo)
+            }
+            let objects = Int(size), outer = values.element, cost = objectCost(node)
+            defer { values.element = outer }
+            var matched = 0, undecided = 0
+            for element in 0..<objects {
+                if let decided = Self.count(node, between: matched, and: matched + undecided + objects - element) {
+                    return decided
+                }
+                guard values.scan.charge(cost, from: .other) else {
+                    undecided += objects - element
+                    break
+                }
+                values.element = element
+                switch evaluate(Int(node.first), message, eventType, &values) {
+                case .yes: matched += 1
+                case .unknown: undecided += 1
+                case .no: break
+                }
+            }
+            return Self.count(node, between: matched, and: matched + undecided) ?? .unknown
+        }
+
+        /// What one object of a `SUBQUERY` is charged: a visit (``ScanCost/element(_:)``) for each comparison and
+        /// constant its conditions have, since a comparison of a number or a literal charges nothing of its own.
+        ///
+        /// - Parameter node: A ``IndicatorProgram/Node/Kind/subquery``.
+        /// - Returns: The units.
+        func objectCost(_ node: Node) -> Int {
+            /// - Parameter index: A node.
+            /// - Returns: The comparisons and constants under it, itself included.
+            func weight(_ index: Int) -> Int {
+                let node = nodes[index], first = Int(node.first)
+                switch node.kind {
+                case .and, .or: return (first..<first + Int(node.count)).reduce(0) { $0 + weight($1) }
+                case .not: return weight(first)
+                case .truth: return 0
+                case .compare: return max(1, Int(node.count))
+                default: return 1
+                }
+            }
+            return ScanCost.element(0) * max(1, weight(Int(node.first)))
+        }
+
+        /// A `SUBQUERY`'s comparison of its count, when every count in a range gives the same verdict.
+        ///
+        /// - Parameters:
+        ///   - node: A ``IndicatorProgram/Node/Kind/subquery``.
+        ///   - low: The fewest objects that may match.
+        ///   - high: The most.
+        /// - Returns: The verdict, or `nil` when counts in the range give different ones.
+        static func count(_ node: Node, between low: Int, and high: Int) -> IndicatorVerdict? {
+            let number = Int(node.count)
+            /// - Parameter count: A count.
+            /// - Returns: Does the comparison hold for it?
+            func holds(_ count: Int) -> Bool {
+                switch node.op {
+                case .equalTo: count == number
+                case .notEqualTo: count != number
+                case .lessThan: count < number
+                case .lessThanOrEqualTo: count <= number
+                case .greaterThan: count > number
+                default: count >= number
+                }
+            }
+            switch node.op {
+            case .equalTo, .notEqualTo:
+                guard low == high || !(low...high).contains(number) else { return nil }
+                return IndicatorVerdict(holds(low))
+            default:
+                return holds(low) == holds(high) ? IndicatorVerdict(holds(low)) : nil
             }
         }
 

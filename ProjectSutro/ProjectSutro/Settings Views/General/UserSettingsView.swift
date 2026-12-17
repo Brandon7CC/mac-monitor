@@ -101,7 +101,7 @@ struct GeneralSettingsView: View {
             }
             Section {
                 LabeledContent {
-                    Button("Reset…") { confirmsReset = true }
+                    Button("Reset…", role: .destructive) { confirmsReset = true }.destructiveLabel()
                 } label: {
                     SettingsIconLabel("Reset preferences",
                                       detail: "The warnings and the event tables' menus go back to how Mac "

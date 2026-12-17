@@ -13,7 +13,7 @@ import EndpointSecurity
 // MARK: - Feeding the lineage table
 /// Pins how the Security Extension keeps its lineage table told: what a fork, an exec and an exit message change,
 /// that a program's values are its exec record's, what's read of the processes already running, and how the
-/// monitor's own Endpoint Security client is started and stopped.
+/// monitor's own Endpoint Security client is started and stopped. Also which streams' process trees it tells.
 final class LineageMonitorTests: XCTestCase {
     /// A key.
     ///
@@ -35,19 +35,6 @@ final class LineageMonitorTests: XCTestCase {
         RawMessageFixture.auditToken(pid: pid, pidversion: version)
     }
 
-    /// A fork message: a process forks a child.
-    ///
-    /// - Parameters:
-    ///   - parent: The forking process.
-    ///   - child: The child.
-    /// - Returns: The message.
-    private func fork(by parent: audit_token_t, of child: audit_token_t) -> RawMessageFixture {
-        let message = rawMessage(type: ES_EVENT_TYPE_NOTIFY_FORK)
-        let forked = message.fork(childPID: 0, parent: parent, responsible: parent)
-        forked.pointee.audit_token = child
-        return message
-    }
-
     /// An exec message: a process execs a program.
     ///
     /// - Parameters:
@@ -66,7 +53,7 @@ final class LineageMonitorTests: XCTestCase {
     func testMessagesChangeTheTable() {
         let lineage = ProcessLineage()
         lineage.seed([(ProcessProgram(key: key(100, 1), path: "/bin/zsh"), 1)])
-        lineage.note(fork(by: token(100, 1), of: token(200, 2)).message, at: 0)
+        lineage.note(forkMessage(of: .child, by: .shell).message, at: 0)
         XCTAssertEqual(lineage.program(key(200, 2))?.path, "/bin/zsh")
 
         let holder = rawMessage(type: ES_EVENT_TYPE_NOTIFY_EXEC)
@@ -84,8 +71,7 @@ final class LineageMonitorTests: XCTestCase {
         lineage.note(other.message, at: 50)
         XCTAssertNotNil(lineage.program(key(200, 3)))
 
-        let exit = rawMessage(type: ES_EVENT_TYPE_NOTIFY_EXIT)
-        exit.message.pointee.process.pointee.audit_token = token(200, 3)
+        let exit = message(ES_EVENT_TYPE_NOTIFY_EXIT, by: TreeProcess(pid: 200, pidversion: 3))
         lineage.note(exit.message, at: 50)
         XCTAssertNotNil(lineage.program(key(200, 3)), "It lingers")
         lineage.note(exit.message, at: 50 + ProcessLineage.lingers)
@@ -185,7 +171,7 @@ final class LineageMonitorTests: XCTestCase {
         XCTAssertEqual(client.calls(.subscribe), [.subscribe(LineageMonitor.events)])
         XCTAssertEqual(monitor.lineage.program(key(100, 1))?.path, "/bin/zsh")
 
-        client.deliver(fork(by: token(100, 1), of: token(200, 2)))
+        client.deliver(forkMessage(of: .child, by: .shell))
         XCTAssertEqual(monitor.lineage.ancestors(of: key(200, 2)).map(\.path), ["/bin/zsh"])
 
         XCTAssertNil(monitor.acquire())
@@ -248,5 +234,23 @@ final class LineageMonitorTests: XCTestCase {
         XCTAssertEqual(deaf.acquire(), .internalSubsystem)
         XCTAssertFalse(deaf.isRunning)
         XCTAssertEqual(factory.clients[0].calls(.delete).count, 1)
+    }
+
+    /// Each watched tree is told of the client's forks after the table: a member's child joins. A tree that doesn't
+    /// follow the parent learns nothing of the child.
+    func testWatchedTreesAreToldOfForks() {
+        let factory = FakeEndpointSecurityClientFactory(), table = FakeProcessTable()
+        let monitor = LineageMonitor(lineage: ProcessLineage(), factory: factory, running: { [] },
+                                     arguments: { _ in [] })
+        let tree = table.tree(roots: [.shell])
+        let other = table.tree(roots: [TreeProcess(pid: 900, started: 9_000)], parentage: .fork)
+        XCTAssertNil(monitor.acquire())
+        monitor.watch(tree)
+        monitor.watch(other)
+        factory.clients[0].deliver(forkMessage(of: .child, by: .shell))
+        XCTAssertEqual(tree.state.withLock { $0.entries[200]?.inTree }, true)
+        XCTAssertNil(other.state.withLock { $0.entries[200] })
+        XCTAssertEqual(monitor.lineage.ancestors(of: key(200, 2)).map(\.key), [key(100, 1)], "The table is told too")
+        monitor.release()
     }
 }

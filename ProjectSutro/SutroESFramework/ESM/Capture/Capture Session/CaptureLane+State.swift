@@ -78,6 +78,8 @@ extension CaptureLane {
         var sequences = ClientSequenceTracker()
         /// Messages that couldn't be serialized.
         var serializationFailures: UInt64 = 0
+        /// Messages of processes outside the session's process tree.
+        var outsideTree: UInt64 = 0
         /// The indicator counts the lane last took from its ``LaneIndicators``.
         var indicators = IndicatorCounts()
         /// The drops counted by the last ``CaptureLane/takeDropReport()``.

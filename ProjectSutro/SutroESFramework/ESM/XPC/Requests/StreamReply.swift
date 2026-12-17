@@ -71,6 +71,10 @@ public struct StreamStarted: Codable, Equatable, Sendable {
     /// Why the stream records no network flows though it asked for them: the kernel's network statistics couldn't be
     /// read. The flow events are then left out of ``events``. `nil` otherwise, and from an older Security Extension.
     public var networkProblem: String? = nil
+    /// The process trees the stream follows, its roots resolved to running processes, for a request that named
+    /// ``StreamOptions/tree``. `nil` otherwise, and from a Security Extension older than 3.4.0, which streams every
+    /// process.
+    public var tree: StreamTree? = nil
 }
 
 
@@ -101,4 +105,8 @@ public struct StreamSummary: Codable, Equatable, Sendable {
     /// records and no sequence numbers, so they're never in ``droppedByEndpointSecurity`` or a gap. `nil` for a stream
     /// that recorded no flows, or from an older Security Extension.
     public var networkSocketsLost: Int? = nil, networkFlowsOverBudget: Int? = nil
+    /// Messages and flows left out because their process was outside the stream's process tree: never lost, and never
+    /// in ``skippedWhilePaused`` or ``fieldFiltered``. `nil` for a stream without a tree, or from an older Security
+    /// Extension.
+    public var outsideTree: Int? = nil
 }

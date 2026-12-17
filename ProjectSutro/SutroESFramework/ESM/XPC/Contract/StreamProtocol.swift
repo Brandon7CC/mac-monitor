@@ -128,13 +128,17 @@ public struct StreamOptions: Codable, Equatable, Sendable {
     public var scansWrittenFiles: Bool = false
     /// Keep the paths of the flows' URLs? `macmonitor stream --no-url-paths` sends `false`. Missing means `true`.
     public var recordsURLPaths: Bool = true
+    /// Stream only the events of these process trees (`macmonitor stream --tree`). Missing means every process, as
+    /// from a `macmonitor` before 3.4.0. An older Security Extension ignores it, so `macmonitor` checks the echo
+    /// (``StreamStarted/tree``) before it writes anything.
+    public var tree: StreamTree? = nil
 }
 
 
 extension StreamOptions {
     /// Missing events mean the defaults, and missing `appliesSavedMutes` means `true`: a stream applies the saved set
     /// unless it says otherwise. Missing `fieldFilters` stays `nil`: a 3.0.0 request. Missing `scansWrittenFiles`
-    /// means `false`, and missing `recordsURLPaths` means `true`.
+    /// means `false`, missing `recordsURLPaths` means `true`, and a missing `tree` stays `nil`.
     ///
     /// - Parameter decoder: The decoder.
     /// - Throws: A `DecodingError` for a field of the wrong type.
@@ -145,6 +149,39 @@ extension StreamOptions {
         fieldFilters = try container.decodeIfPresent([String].self, forKey: .fieldFilters)
         scansWrittenFiles = try container.decodeIfPresent(Bool.self, forKey: .scansWrittenFiles) ?? false
         recordsURLPaths = try container.decodeIfPresent(Bool.self, forKey: .recordsURLPaths) ?? true
+        tree = try container.decodeIfPresent(StreamTree.self, forKey: .tree)
+    }
+}
+
+
+// MARK: - Process tree
+/// The process trees a stream follows: each root's tree, and the tree of each new launch of a program. A request's
+/// tree is checked by ``StreamPlan`` and its roots are resolved to running processes before the stream starts. The
+/// Security Extension echoes it in ``StreamStarted/tree``.
+public struct StreamTree: Codable, Equatable, Sendable {
+    /// The pids of the running processes whose trees it follows (`--tree`).
+    public var pids: [Int32] = []
+    /// The names or paths of the programs whose new launches start trees (`--tree-process`). A value with a `/` is a
+    /// path.
+    public var programs: [String] = []
+    /// Which parents it follows, as a ``ProcessTree/Parentage`` raw value: `launched_by_parent`, or `fork` for
+    /// `--fork-tree`. A Security Extension refuses one it doesn't know as unsupported.
+    public var parentage: String = ProcessTree.Parentage.launchedByParent.rawValue
+}
+
+
+extension StreamTree {
+    /// - Parameters:
+    ///   - pids: The pids of the running processes whose trees it follows.
+    ///   - programs: The names or paths of the programs whose new launches start trees.
+    ///   - parentage: Which parents it follows.
+    init(pids: [Int32] = [], programs: [String] = [], parentage: ProcessTree.Parentage) {
+        self.init(pids: pids, programs: programs, parentage: parentage.rawValue)
+    }
+
+    /// Which parents it follows, or `nil` for a name this build doesn't know.
+    var followed: ProcessTree.Parentage? {
+        ProcessTree.Parentage(rawValue: parentage)
     }
 }
 

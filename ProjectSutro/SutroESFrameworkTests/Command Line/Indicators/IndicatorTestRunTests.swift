@@ -96,6 +96,57 @@ final class IndicatorTestRunTests: XCTestCase {
         }
     }
 
+    /// A pack's indicator that runs the form of its predicate with the pack's own collections, which the replay
+    /// compiles with, matches as the expanded predicate does, so the recording the pack ships a case for still matches.
+    func testAFormThatNamesThePacksCollectionIsReplayed() throws {
+        let names = IndicatorCollection(name: "quarantine_names", holds: .other,
+                                        entries: [.init(.suffix, "apple.quarantine")])
+        let form = "event.deleteextattr != nil AND event.deleteextattr.extattr IN $quarantine_names"
+        let expanded = try IndicatorCollections([names]).expanded(form)
+        let entry: [String: Any] = [
+            "id": UUID().uuidString, "revision": 1, "minEngine": "3.2.0", "name": "Quarantine by collection",
+            "description": "", "severity": "low", "isEnabled": false, "symbol": "xmark.shield", "color": "red",
+            "tableMarks": ["dot"], "tactic": "defenseImpairment", "predicate": expanded,
+            "predicateWithCollections": form,
+        ]
+        let file: [String: Any] = [
+            "format": IndicatorExchange.format, "version": 2,
+            "pack": ["sequence": 3, "published": "2026-11-15T09:35:16Z", "commit": String(repeating: "b", count: 40),
+                     "min_engine": "3.2.0", "core": [], "retired": []],
+            "indicators": [entry],
+            "collections": [try XCTUnwrap(try JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(names)) as? [String: Any])],
+        ]
+        let pack = try IndicatorPack.decode(try JSONSerialization.data(withJSONObject: file))
+        let id = try XCTUnwrap(pack.indicators.first?.id)
+        XCTAssertEqual(pack.indicators.first?.rule, .event(form))
+        XCTAssertEqual(pack.ignoredForms, [])
+        let report = try report([testCase(Self.quarantine, "match", id: id, count: 1, records: [1]),
+                                 testCase(Self.other, "none", id: id)], pack: pack)
+        XCTAssertEqual(report.exit, .success, report.text)
+        XCTAssertTrue(report.text.hasSuffix("Every indicator compiled.\n"), report.text)
+    }
+
+    /// A form this build doesn't use, here one that names a collection the pack doesn't carry, fails the run and is
+    /// listed, so a pack never ships a form that quietly runs expanded.
+    func testAFormThatIsNotUsedFailsTheRun() throws {
+        let entry: [String: Any] = [
+            "id": UUID().uuidString, "revision": 1, "minEngine": "3.2.0", "name": "Quarantine by collection",
+            "description": "", "severity": "low", "isEnabled": false, "symbol": "xmark.shield", "color": "red",
+            "tableMarks": ["dot"], "tactic": "defenseImpairment",
+            "predicate": #"event.deleteextattr != nil AND event.deleteextattr.extattr ENDSWITH "apple.quarantine""#,
+            "predicateWithCollections": "event.deleteextattr != nil AND event.deleteextattr.extattr IN $missing",
+        ]
+        let unused = try pack([entry])
+        XCTAssertEqual(unused.ignoredForms.map(\.name), ["Quarantine by collection"])
+        XCTAssertEqual(try report([]).exit, .success, "A pack with no form is as it was")
+        let failed = try report([], pack: unused)
+        XCTAssertEqual(failed.exit, .dataError)
+        XCTAssertTrue(failed.text.contains("Form not used, so the indicator runs expanded\n  Quarantine by collection"),
+                      failed.text)
+        XCTAssertTrue(failed.text.hasSuffix("1 indicator's form wasn't used.\n"), failed.text)
+    }
+
     /// A sequence's case replays as the Security Extension runs it: the download's chmod completes the chain, and
     /// a recording with no download in it completes nothing.
     func testSequencesAreReplayed() throws {

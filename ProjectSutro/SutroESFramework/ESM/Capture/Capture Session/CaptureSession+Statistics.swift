@@ -33,6 +33,12 @@ extension CaptureSession {
     public var fieldFilteredMessages: UInt64 {
         lanes.reduce(0) { $0 + $1.fieldFilteredMessages }
     }
+
+    /// Messages the clients were handed, and flow records the network lane was, of processes outside the session's
+    /// process tree, over its lifetime (``CaptureConfiguration/tree``). Never field filtered, skipped or dropped.
+    public var outsideTreeMessages: UInt64 {
+        lanes.reduce(flowLane?.outsideTreeRecords ?? 0) { $0 + $1.outsideTreeMessages }
+    }
     
     /// Messages the session's field filters left out, over its lifetime, by event type.
     ///

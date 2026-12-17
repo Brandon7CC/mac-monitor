@@ -34,20 +34,20 @@ public final class RecordIndicators: @unchecked Sendable {
     /// The indicators the encoding on this thread or task lists, if any.
     @TaskLocal static var current: RecordIndicators?
 
-    /// - Parameter indicators: The indicators, in Settings' order. Those off, or whose predicate can't be used, are
-    ///   left out.
-    public convenience init(_ indicators: [Indicator]) {
-        self.init(indicators, shipped: Indicator.byID(IndicatorEngine.cachedBaseline()),
-                  pack: IndicatorEngine.cachedPack())
+    /// - Parameter set: The indicators, in Settings' order, and the collections they name. Those off, or whose
+    ///   predicate can't be used, are left out.
+    public convenience init(_ set: IndicatorSet) {
+        self.init(set, shipped: Indicator.byID(IndicatorEngine.cachedBaseline()), pack: IndicatorEngine.cachedPack())
     }
 
     /// - Parameters:
-    ///   - indicators: The indicators, in Settings' order. Those off, or whose predicate can't be used, are left
-    ///     out.
+    ///   - set: The indicators, in Settings' order, and the collections they name. Those off, or whose predicate
+    ///     can't be used, are left out. Each is matched with its uses of collections expanded, and its hit made from
+    ///     the indicator as the set has it, so whether it's edited compares what this Mac saved.
     ///   - shipped: Mac Monitor's own indicators, by identity.
     ///   - pack: The indicator pack those are, or 0 for a build's own.
-    public init(_ indicators: [Indicator], shipped: [UUID: Indicator], pack: Int = 0) {
-        matcher = IndicatorMatcher(indicators)
+    public init(_ set: IndicatorSet, shipped: [UUID: Indicator], pack: Int = 0) {
+        matcher = IndicatorMatcher(set)
         self.shipped = shipped
         self.pack = pack
     }
@@ -132,7 +132,8 @@ public struct IndicatorHit: Codable, Hashable, Sendable {
     /// this Mac added, and when the indicators are a build's own rather than a pack's.
     public let pack: Int?
     /// What made it match: the comparisons of its rule the event passed, each with the value the event had
-    /// (``IndicatorMatchedField``). For a sequence, those of its steps this event matched, as it completed it.
+    /// (``IndicatorMatchedField``). For a sequence, those of its steps this event matched, as it completed it. For a
+    /// threshold, those of its predicate this event passed, as its match reached the count.
     /// `nil` when its rule compares nothing but the event's type, and for a hit Mac Monitor made as it wrote a
     /// record, which only the Security Extension explains.
     public var matched: [IndicatorMatchedField]?
