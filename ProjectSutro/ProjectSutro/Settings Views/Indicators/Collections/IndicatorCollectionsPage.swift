@@ -36,6 +36,17 @@ struct IndicatorCollectionsSections: View {
                                                              detail: summary),
                                  items: rows, footer: unreadable.isEmpty ? Self.footer : nil, row: row)
         }
+        let builtIn = IndicatorCollectionRow.builtInRows(of: store.set, search: search)
+        if !builtIn.isEmpty {
+            Section {
+                ForEach(builtIn) { row in BuiltInCollectionRow(row: row) }
+            } header: {
+                Text(Self.builtInTitle)
+            } footer: {
+                Text("The indicators pack carries these, so they can't be changed here. A collection of this Mac's "
+                     + "with the same name is used instead.")
+            }
+        }
         if !unreadable.isEmpty {
             Section {
                 ForEach(unreadable, id: \.self) { name in
@@ -51,6 +62,9 @@ struct IndicatorCollectionsSections: View {
             }
         }
     }
+
+    /// The heading over the collections the indicators pack carries.
+    static let builtInTitle = "From the indicators pack"
 
     /// What every collection is for, under the last section.
     private static let footer = "An indicator's predicate uses a collection as key_path IN $name."
@@ -71,6 +85,30 @@ struct IndicatorCollectionsSections: View {
         }
         .font(.body.monospaced())
         .help(collection.description.isEmpty ? "Edit \(collection.name)" : collection.description)
+    }
+}
+
+
+/// A collection the indicators pack carries: its name, what it holds, and how many indicators use it, or that it's
+/// conflicting. Nothing on it changes it.
+private struct BuiltInCollectionRow: View {
+    let row: IndicatorCollectionRow
+
+    var body: some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.collection.name).font(.body.monospaced()).textSelection(.enabled)
+                    Text(row.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            } icon: {
+                Image(systemName: row.collection.holds.symbol).foregroundStyle(IndicatorsPage.collectionsTint)
+            }
+            Spacer()
+            Text(row.usage).font(.callout).foregroundStyle(row.isConflicting ? .orange : .secondary)
+        }
+        .help(row.isConflicting ? IndicatorCollectionRow.conflictHelp
+              : row.collection.description.isEmpty ? row.collection.name : row.collection.description)
     }
 }
 

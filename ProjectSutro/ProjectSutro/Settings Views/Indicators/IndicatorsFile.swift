@@ -23,10 +23,10 @@ struct IndicatorsFile: FileDocument {
 
     /// - Parameters:
     ///   - indicators: The indicators to export.
-    ///   - collections: The Mac's collections, of which the file carries those the indicators use.
-    init(_ indicators: [Indicator], collections: IndicatorCollections = IndicatorCollections()) {
-        self.indicators = indicators
-        self.collections = collections.used(by: indicators)
+    ///   - set: The Mac's set, whose own collections the file carries those the indicators use of. An indicator that
+    ///     names one of the indicators pack's is written with it expanded (``IndicatorSet/exported(_:)``).
+    init(_ indicators: [Indicator], set: IndicatorSet = IndicatorSet()) {
+        (self.indicators, collections) = set.exported(indicators)
     }
 
     /// - Parameter configuration: The file to read.

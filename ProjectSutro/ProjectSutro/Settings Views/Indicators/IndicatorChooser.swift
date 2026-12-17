@@ -83,7 +83,7 @@ struct IndicatorChooser: View {
             }, blocker: { kindBlocker($0.kind) }, choose: { finish(.new(indicator(from: $0))) })
         case .event:
             /// Show in Settings closes the sheet, so the indicator it shows is in sight.
-            EventFactPicker(start: [], model: model, collections: store.collections,
+            EventFactPicker(start: [], model: model, collections: store.available,
                             overlap: PreviewOverlap(set: store.set, excluding: nil, isShipped: store.isShipped,
                                                     showingInSettings: { dismiss() }),
                             choice: $eventChoice)

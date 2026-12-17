@@ -239,7 +239,8 @@ struct IndicatorsSettingsView: View {
         guard let scope = page.scope else {
             let rows = IndicatorCollectionRow.rows(of: store.set, search: query, useCounts: store.collectionUseCounts)
             let unreadable = IndicatorCollectionRow.unreadable(store.unreadableCollections, search: query)
-            return IndicatorCollectionRow.emptyText(rows, unreadable: unreadable, search: query)
+            let builtIn = IndicatorCollectionRow.builtInRows(of: store.set, search: query)
+            return IndicatorCollectionRow.emptyText(rows, unreadable: unreadable, search: query, builtIn: builtIn)
         }
         return IndicatorCard.emptyText(cards, in: scope, search: query)
     }
@@ -299,7 +300,7 @@ struct IndicatorsSettingsView: View {
             Button("Import…") { importing = true }
                 .disabled(!canChange)
                 .help("Add indicators from a JSON file to this Mac's")
-            Button("Export…") { exporting = IndicatorsFile(listed, collections: store.collections) }
+            Button("Export…") { exporting = IndicatorsFile(listed, set: store.set) }
                 .disabled(listed.isEmpty)
                 .help("Save the indicators listed to a JSON file to share")
             Divider()
@@ -340,7 +341,7 @@ struct IndicatorsSettingsView: View {
             .contextMenu {
                 Button { edit(.existing(indicator)) } label: { Label("Edit…", systemImage: "pencil") }
                 Button {
-                    exporting = IndicatorsFile([indicator], collections: store.collections)
+                    exporting = IndicatorsFile([indicator], set: store.set)
                 } label: {
                     Label("Export…", systemImage: "square.and.arrow.up")
                 }
