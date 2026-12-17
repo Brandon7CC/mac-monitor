@@ -51,6 +51,9 @@ public final class KeyPathChoices {
         var onlyEvent = false
         /// Does it list the arrays' sizes?
         var counts = true
+        /// The kind of key a value can be compared with, or `nil` for every key. It leaves out a key `ANY` compares,
+        /// which a comparison of two keys doesn't take.
+        var kind: PredicateBuilderRow.Kind?
     }
 
     /// Every key path it offers, sorted.
@@ -163,14 +166,15 @@ public final class KeyPathChoices {
     /// - Parameters:
     ///   - path: A key path.
     ///   - scope: What narrows the list.
-    /// - Returns: Is it listed? Not an array's size for a list without them, or another event's for a list of one
-    ///   event's.
+    /// - Returns: Is it listed? Not an array's size for a list without them, another event's for a list of one
+    ///   event's, or a key that isn't of the kind asked for.
     private static func isListed(_ path: String, _ scope: Scope) -> Bool {
         if !scope.counts, path.hasSuffix("." + RecordSchema.count) { return false }
         if scope.onlyEvent, let event = scope.event, path.hasPrefix("event."), !PredicateEvent.owns(event, path) {
             return false
         }
-        return true
+        guard let kind = scope.kind else { return true }
+        return PredicateBuilderRow.kind(of: path) == kind && !PredicateBuilderRow.comparesWithAny(path)
     }
 
     /// - Parameters:

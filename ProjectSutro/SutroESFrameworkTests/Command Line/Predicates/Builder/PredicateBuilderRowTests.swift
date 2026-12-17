@@ -118,7 +118,8 @@ final class PredicateBuilderRowTests: XCTestCase {
     }
 
     /// The operator menu offers the row's kind's operators in groups, then `[c]` and `[d]` for text, checked as the
-    /// row has them. The picked operator's title shows its options.
+    /// row has them, and Another Key last, in a section of its own, where the operator takes a key. The picked
+    /// operator's title shows its options.
     func testOperatorMenu() throws {
         let view = try XCTUnwrap(PredicateBuilder.rowViews(in: try builderRoundTrip(
             #"process.signing_id CONTAINS[c] "apple""#, collections: ["programs"]).editor).first)
@@ -133,7 +134,7 @@ final class PredicateBuilderRowTests: XCTestCase {
             .editor).first)
         /// A Mac with no collections isn't offered them, and numbers take no options.
         XCTAssertEqual(number.operatorMenu.menu?.items.filter { !$0.isSeparatorItem }.map(\.title),
-                       ["==", "!=", "<", "<=", ">", ">=", "IN", "NOT IN", "== nil", "!= nil"])
+                       ["==", "!=", "<", "<=", ">", ">=", "IN", "NOT IN", "== nil", "!= nil", "Another Key"])
     }
 
     /// A collection's row takes no `[c]` or `[d]`, which `IN $name` refuses, and a number's row isn't offered

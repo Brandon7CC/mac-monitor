@@ -10,10 +10,12 @@ import AppKit
 
 // MARK: - Row view
 /// One row of the predicate builder in one view: its handle, the key chooser, the operator menu, and the value. The
-/// value is a text field, a YES and NO menu, a set's tokens, a collection menu or nothing, by the operator. `[c]` and
-/// `[d]` are at the end of the operator menu, and its title shows them, as `CONTAINS[c]`. With an event picked in the
-/// Event menu, the key shows without its `event.<name>.` start (``PredicateEvent``). The view holds the row it shows
-/// (``PredicateBuilderRow``), changes it as its controls are used, and sends the editor's action after each change.
+/// value is a text field, a YES and NO menu, a set's tokens, a collection menu, a key chooser or nothing, by the
+/// operator. `[c]` and `[d]` are at the end of the operator menu, and its title shows them, as `CONTAINS[c]`. Another
+/// Key is the last item, in a section of its own: it turns the value into a key chooser for a key of the same kind.
+/// With an event picked in the Event menu, the key shows without its `event.<name>.` start (``PredicateEvent``). The
+/// view holds the row it shows (``PredicateBuilderRow``), changes it as its controls are used, and sends the editor's
+/// action after each change.
 final class PredicateBuilderRowView: NSView {
     /// The row it shows.
     var row = PredicateBuilderRow.blank
@@ -50,6 +52,17 @@ final class PredicateBuilderRowView: NSView {
         return field
     }()
     private(set) lazy var collectionMenu = adopt(NSPopUpButton(), label: "Collection")
+    /// The key chooser of a value that's another key, made the first time a row compares with one.
+    private(set) lazy var otherKeys: KeyPathCompleter = {
+        let completer = KeyPathCompleter()
+        configure(completer)
+        completer.current = { [weak self] in self?.comparedKey ?? "" }
+        completer.picked = { [weak self] in self?.otherKeyPicked($0) }
+        _ = adopt(completer.field, label: "Another key")
+        return completer
+    }()
+    /// The other key's field.
+    var otherKeyField: KeyPathField { otherKeys.field }
     /// The value picker's popover, while it shows.
     var valuePopover: NSPopover?
     /// Was the set's typing ended to open the picker, so its values get the focus back once it closes?
@@ -65,6 +78,8 @@ final class PredicateBuilderRowView: NSView {
     }
     /// What a set's token shows for an empty string.
     static let emptyMember = "\"\""
+    /// What the last item of the operator menu is called.
+    static let anotherKeyTitle = "Another Key"
     /// The options' items at the end of the operator menu.
     private static let optionItems: [(option: NSComparisonPredicate.Options, title: String)] = [
         (.caseInsensitive, "Ignore Case [c]"), (.diacriticInsensitive, "Ignore Accents [d]"),
@@ -143,6 +158,11 @@ final class PredicateBuilderRowView: NSView {
             collectionMenu.removeAllItems()
             collectionMenu.addItems(withTitles: names)
             collectionMenu.selectItem(withTitle: name)
+        case .key(let other):
+            otherKeys.choices.scope.kind = row.kind
+            let shownKey = otherKeys.display(other)
+            if otherKeyField.stringValue != shownKey { otherKeyField.stringValue = shownKey }
+            otherKeyField.toolTip = other.isEmpty ? nil : other
         case .none:
             break
         }
@@ -156,6 +176,7 @@ final class PredicateBuilderRowView: NSView {
         case .boolean: booleanMenu
         case .set: setField
         case .collection: collectionMenu
+        case .key: otherKeyField
         case .none: nil
         }
     }
@@ -177,8 +198,8 @@ final class PredicateBuilderRowView: NSView {
     }
 
     /// Fill the operator menu with the operators offered for the row's kind, in groups, then `[c]` and `[d]` for a
-    /// comparison with text. The collections are left out on a Mac with none, unless the row names one. The row's
-    /// operator is picked, with its options after its title.
+    /// comparison with text, then Another Key where the operator takes one. The collections are left out on a Mac with
+    /// none, unless the row names one. The row's operator is picked, with its options after its title.
     private func fillOperatorMenu() {
         let menu = NSMenu()
         var group = row.op.group
@@ -201,6 +222,12 @@ final class PredicateBuilderRowView: NSView {
                 item.representedObject = option
                 item.state = row.options.contains(option) ? .on : .off
             }
+        }
+        if row.offersAnotherKey {
+            menu.addItem(.separator())
+            let item = menu.addItem(withTitle: Self.anotherKeyTitle, action: nil, keyEquivalent: "")
+            item.representedObject = AnotherKeyItem()
+            item.state = row.comparesWithKey ? .on : .off
         }
         operatorMenu.menu = menu
         operatorMenu.select(menu.items.first { $0.representedObject as? PredicateBuilderRow.Operator == row.op })
@@ -227,6 +254,10 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
             switch operatorMenu.selectedItem?.representedObject {
             case let op as PredicateBuilderRow.Operator: row.setOperator(op, collections: collections)
             case let option as NSComparisonPredicate.Options: row.toggle(option)
+            case is AnotherKeyItem:
+                row.useAnotherKey(!row.comparesWithKey)
+                refresh()
+                if row.comparesWithKey { window?.makeFirstResponder(otherKeyField) }
             default: return
             }
             refresh()
@@ -246,6 +277,9 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
         if control === keyField {
             setKey(PredicateEvent.wholeKey(keyField.stringValue, event: pickedEvent))
             completer.typed()
+        } else if row.comparesWithKey, control === otherKeyField {
+            row.setComparedKey(PredicateEvent.wholeKey(otherKeyField.stringValue, event: pickedEvent))
+            otherKeys.typed()
         } else if control === valueView {
             let taken = row.setTyped(typedValue)
             (control as? NSTextField)?.textColor = taken ? .controlTextColor : .systemRed
@@ -264,6 +298,8 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
         if control === keyField {
             completer.ended()
             rowBeforeKey = nil
+        } else if row.comparesWithKey, control === otherKeyField {
+            otherKeys.ended()
         } else if control === valueView {
             if typedValue != row.value, row.setTyped(typedValue) { changed() }
             refresh()
@@ -277,7 +313,8 @@ extension PredicateBuilderRowView: NSTokenFieldDelegate {
             DispatchQueue.main.async { [weak self] in self?.showValuePicker() }
             return true
         }
-        return control === keyField && completer.command(selector)
+        if control === keyField { return completer.command(selector) }
+        return row.comparesWithKey && control === otherKeyField && otherKeys.command(selector)
     }
 
     /// Pick a key path, as the list does: the field shows it and the row takes it.
