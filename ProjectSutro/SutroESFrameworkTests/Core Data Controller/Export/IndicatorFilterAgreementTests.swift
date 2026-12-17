@@ -50,6 +50,32 @@ final class IndicatorFilterAgreementTests: XCTestCase {
         }
     }
 
+    /// An indicator unchecked in the Filters sheet's list takes its events out of Any indicator's, and with every one
+    /// unchecked no event shows, though the store may still read the events stamped with a hit.
+    func testUncheckedIndicatorsHideTheirEvents() throws {
+        let indicators = [Self.stamped, Self.every]
+        let hit = IndicatorHit(Self.stamped, isDefault: false, evaluatedBy: .securityExtension)
+        let container = try makeExportStore([event(IndicatorVerdicts([hit])), event(IndicatorVerdicts()), event(nil)])
+        let on = IndicatorFilter().switched(true, offered: indicators, for: .search)
+        let cases: [(IndicatorFilter, [Int])] = [
+            (on, [0, 2]),
+            (on.checking([Self.stamped.id], false, offered: indicators, for: .search), [2]),
+            (on.checking([Self.every.id], false, offered: indicators, for: .search), [0]),
+            (on.checking(indicators.map(\.id), false, offered: indicators, for: .search), []),
+        ]
+        let context = container.newBackgroundContext()
+        try context.performAndWait {
+            let stored = try context.fetch(ESMessage.request(sortedBy: [NSSortDescriptor(key: "insert_order",
+                                                                                        ascending: true)]))
+            for (filter, expected) in cases {
+                let predicate = try XCTUnwrap(filter.predicate)
+                let found = try search(predicate, in: context, indicators: indicators)
+                    .compactMap { stored.firstIndex(of: $0) }
+                XCTAssertEqual(found, expected, "\(filter.unchecked.count) unchecked")
+            }
+        }
+    }
+
     /// The store keeps an event stamped with a hit, never one stamped with none, and an event without verdicts only
     /// when a named indicator that's on could match it, as its own predicate narrows the store. One that's off, named
     /// directly since the Filters sheet doesn't offer it, matches no event without verdicts, though its predicate

@@ -302,6 +302,8 @@
 		4D4D0000000000000000006D /* SensorSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000006C /* SensorSupport.swift */; };
 		4D4D0000000000000000006F /* StreamFilter+Indicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000006E /* StreamFilter+Indicators.swift */; };
 		4D4D00000000000000000071 /* IndicatorFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000070 /* IndicatorFilter.swift */; };
+		4D4D0000000000000000E004 /* IndicatorFilter+Checklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000E003 /* IndicatorFilter+Checklist.swift */; };
+		4D4D0000000000000000E002 /* IndicatorChecklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D0000000000000000E001 /* IndicatorChecklist.swift */; };
 		4D4D00000000000000000073 /* IndicatorPredicateSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000072 /* IndicatorPredicateSection.swift */; };
 		5E5E00000000000000000004 /* IndicatorMatchedSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5E00000000000000000003 /* IndicatorMatchedSection.swift */; };
 		4D4D00000000000000000075 /* IndicatorsButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000074 /* IndicatorsButton.swift */; };
@@ -1315,6 +1317,8 @@
 		4D4D0000000000000000006C /* SensorSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorSupport.swift; sourceTree = "<group>"; };
 		4D4D0000000000000000006E /* StreamFilter+Indicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StreamFilter+Indicators.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000070 /* IndicatorFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorFilter.swift; sourceTree = "<group>"; };
+		4D4D0000000000000000E003 /* IndicatorFilter+Checklist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IndicatorFilter+Checklist.swift"; sourceTree = "<group>"; };
+		4D4D0000000000000000E001 /* IndicatorChecklist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorChecklist.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000072 /* IndicatorPredicateSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPredicateSection.swift; sourceTree = "<group>"; };
 		5E5E00000000000000000003 /* IndicatorMatchedSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorMatchedSection.swift; sourceTree = "<group>"; };
 		4D4D00000000000000000074 /* IndicatorsButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorsButton.swift; sourceTree = "<group>"; };
@@ -5095,6 +5099,8 @@
 				4D4D0000000000000000001D /* IndicatorSeverity.swift */,
 				4D4D0000000000000000007A /* IndicatorScope.swift */,
 				4D4D00000000000000000070 /* IndicatorFilter.swift */,
+				4D4D0000000000000000E003 /* IndicatorFilter+Checklist.swift */,
+				4D4D0000000000000000E001 /* IndicatorChecklist.swift */,
 				4D4D00000000000000000009 /* SavedIndicators.swift */,
 				6C0C5A000000000000000001 /* SavedIndicators+Collections.swift */,
 				F17E00000000000000000047 /* IndicatorExchange.swift */,
@@ -5822,6 +5828,8 @@
 				D15C00000000000000000164 /* StreamFilter+Records.swift in Sources */,
 				F17E00000000000000000032 /* Indicator.swift in Sources */,
 				4D4D00000000000000000071 /* IndicatorFilter.swift in Sources */,
+				4D4D0000000000000000E004 /* IndicatorFilter+Checklist.swift in Sources */,
+				4D4D0000000000000000E002 /* IndicatorChecklist.swift in Sources */,
 				4D4D0000000000000000007B /* IndicatorScope.swift in Sources */,
 				4D4D00000000000000000020 /* Indicator+Validation.swift in Sources */,
 				4D4D000000000000000000B1 /* Indicator+Editing.swift in Sources */,

@@ -316,6 +316,14 @@ public enum IndicatorSelection: Hashable {
         set.indicators.filter { $0.isEnabled && $0.problem(with: set.collections) == nil }
     }
 
+    /// The indicators ``any`` filters by.
+    ///
+    /// - Parameter offered: The indicators offered, as ``offered(_:)`` picks them.
+    /// - Returns: Those that mark the tables, in order.
+    public static func marking(_ offered: [Indicator]) -> [Indicator] {
+        offered.filter { !$0.tableMarks.isEmpty }
+    }
+
     /// - Parameters:
     ///   - offered: The indicators offered, as ``offered(_:)`` picks them.
     ///   - audience: Who the predicate is for.
@@ -324,7 +332,7 @@ public enum IndicatorSelection: Hashable {
     public func predicate(offered: [Indicator], for audience: PredicateAudience) -> StreamFilter.Predicate? {
         switch self {
         case .any:
-            return .listing(offered.filter { !$0.tableMarks.isEmpty }.map(\.id), for: audience)
+            return .listing(Self.marking(offered).map(\.id), for: audience)
         case .indicator(let id):
             return .listing(offered.filter { $0.id == id }.map(\.id), for: audience)
         }
