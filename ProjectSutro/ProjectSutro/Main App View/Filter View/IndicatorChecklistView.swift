@@ -120,6 +120,8 @@ private struct MixedCheckbox: NSViewRepresentable {
     let label: String
     let action: () -> Void
 
+    /// - Parameter context: The representable's context, which has its coordinator.
+    /// - Returns: The checkbox, set up to call the coordinator when clicked.
     func makeNSView(context: Context) -> NSButton {
         let button = NSButton(checkboxWithTitle: "", target: context.coordinator,
                               action: #selector(Coordinator.clicked))
@@ -129,6 +131,11 @@ private struct MixedCheckbox: NSViewRepresentable {
         return button
     }
 
+    /// Draws the checkbox as the model has it.
+    ///
+    /// - Parameters:
+    ///   - button: The checkbox.
+    ///   - context: The representable's context, which has its coordinator.
     func updateNSView(_ button: NSButton, context: Context) {
         context.coordinator.action = action
         button.setAccessibilityLabel(label)
@@ -146,6 +153,7 @@ private struct MixedCheckbox: NSViewRepresentable {
         }
     }
 
+    /// - Returns: The coordinator that calls the action when the checkbox is clicked.
     func makeCoordinator() -> Coordinator {
         Coordinator(action)
     }
@@ -155,10 +163,14 @@ private struct MixedCheckbox: NSViewRepresentable {
         var action: () -> Void
         var state = NSControl.StateValue.off
 
+        /// - Parameter action: What to call when the checkbox is clicked.
         init(_ action: @escaping () -> Void) {
             self.action = action
         }
 
+        /// Puts the checkbox back as the model has it, then calls the action.
+        ///
+        /// - Parameter sender: The checkbox that was clicked.
         @objc func clicked(_ sender: NSButton) {
             sender.state = state
             action()
