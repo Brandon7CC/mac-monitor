@@ -243,12 +243,15 @@ extension Indicator {
     /// aren't compared either: an entry saved before either existed, or under another revision, with the same rule is
     /// the same.
     ///
-    /// - Parameter other: Another indicator.
+    /// - Parameters:
+    ///   - other: Another indicator.
+    ///   - collections: The collections its rule can name, for a comparison with a rule written another way.
+    ///   - otherCollections: The collections the other's can name, or `nil` for the same.
     /// - Returns: `true` when only their switches, tactics, techniques, severities, revisions or minimum Mac Monitors
     ///   differ.
-    func hasSameRule(as other: Indicator) -> Bool {
-        var mine = self
-        mine.alignRule(with: other)
+    func hasSameRule(as other: Indicator, using collections: IndicatorCollections = IndicatorCollections(),
+                     and otherCollections: IndicatorCollections? = nil) -> Bool {
+        var mine = aligned(with: other, using: collections, and: otherCollections)
         mine.copySwitches(from: other)
         mine.tactic = other.tactic
         mine.technique = other.technique
@@ -275,6 +278,41 @@ extension Indicator {
     mutating func alignRule(with other: Indicator) {
         guard writesSameRule(as: other) else { return }
         (rule, expandedRule) = (other.rule, other.expandedRule)
+    }
+
+    /// Spell its rule the way another indicator does when it's the same rule written the other way. That's so when
+    /// they have a spelling in common (``writesSameRule(as:)``), or each expands to the same rule with its collections.
+    /// The second is what a reader of a pack's answer has, since an indicator doesn't send its ``expandedRule``.
+    ///
+    /// - Parameters:
+    ///   - other: The indicator to spell it like.
+    ///   - collections: The collections its rule can name.
+    ///   - otherCollections: The collections the other's can name, or `nil` for the same.
+    /// - Returns: It, with its rule spelled as the other's when they're the same rule, otherwise as it was.
+    func aligned(with other: Indicator, using collections: IndicatorCollections = IndicatorCollections(),
+                 and otherCollections: IndicatorCollections? = nil) -> Indicator {
+        var mine = self
+        mine.alignRule(with: other)
+        guard mine.rule != other.rule, let first = try? mine.rule.expanded(with: collections),
+              let second = try? other.rule.expanded(with: otherCollections ?? collections), first == second else {
+            return mine
+        }
+        (mine.rule, mine.expandedRule) = (other.rule, other.expandedRule)
+        return mine
+    }
+
+    /// Is it every field the same as another's, the spelling of its rule aside (``aligned(with:using:and:)``)? Unlike
+    /// ``hasSameRule(as:using:and:)`` it compares the switches, the tactic and the revision too.
+    ///
+    /// - Parameters:
+    ///   - other: Another indicator.
+    ///   - collections: The collections its rule can name.
+    ///   - otherCollections: The collections the other's can name, or `nil` for the same.
+    /// - Returns: `true` when nothing but how a pack's rule is written differs.
+    func isEqual(ignoringRuleSpelling other: Indicator,
+                 using collections: IndicatorCollections = IndicatorCollections(),
+                 and otherCollections: IndicatorCollections? = nil) -> Bool {
+        aligned(with: other, using: collections, and: otherCollections) == other
     }
 
     /// Take another indicator's switches.

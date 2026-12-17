@@ -256,7 +256,8 @@ extension SavedIndicatorSet {
     }
 
     /// The reply to a check: the set, its problems and the shipped indicators as installing the pack would leave
-    /// them. Call on ``queue``.
+    /// them, with the collections the pack would carry, so a reader of it expands and checks the indicators as the
+    /// pack would run them. Call on ``queue``.
     ///
     /// - Parameter plan: The set the pack makes.
     /// - Returns: The reply, which says nothing changed.
@@ -265,7 +266,10 @@ extension SavedIndicatorSet {
         answer.indicators = plan.saved.indicators
         answer.problems = plan.compiled.problems.map { IndicatorReply.Problem(id: $0.id, reason: $0.reason) }
         answer.pack = describe(plan.baseline)
-        answer.baseline = plan.baseline.indicators
+        answer.baseline = plan.baseline.indicators(
+            avoiding: Set(plan.saved.collections.names + plan.saved.unreadableCollectionNames))
+        answer.collections = plan.saved.collections.all
+        answer.builtInCollections = plan.baseline.collections.isEmpty ? nil : plan.baseline.collections.all
         return answer
     }
 }

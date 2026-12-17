@@ -62,7 +62,9 @@ extension IndicatorCommand {
         checking(nil, completion) { [self] current, preview in
             let isNewer = Self.isNewer(preview, than: current)
             let effect = IndicatorSetChange(from: current.indicators, to: preview.indicators,
-                                            shipped: Set(current.shipped.keys))
+                                            shipped: Set(current.shipped.keys),
+                                            collections: IndicatorSet(current).available,
+                                            nextCollections: IndicatorSet(preview).available)
             guard json else {
                 let text = isNewer ? """
                     Indicator pack \(preview.pack?.sequence ?? 0) is out. \(Self.has(current))

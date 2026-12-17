@@ -103,7 +103,8 @@ extension IndicatorCommand {
              otherwise completion: @escaping (Result<Void, CommandLineFailure>) -> Void) {
         listing(completion) { [self] reply in
             let effect = IndicatorSetChange(from: reply.indicators, to: change.result(reply.indicators),
-                                            shipped: Set(reply.shipped.keys))
+                                            shipped: Set(reply.shipped.keys),
+                                            collections: IndicatorSet(reply).available)
             let collections = change.collections(IndicatorSet(reply).collections, reply.unreadableCollections ?? [])
             let collectionLine = Self.collectionLine(added: collections.added, replaced: collections.replaced)
             /// A notice means the set applied isn't the one saved, so the change matters whatever the numbers say.
@@ -167,19 +168,29 @@ struct IndicatorSetChange: Equatable, CustomStringConvertible {
     ///   - current: The set now.
     ///   - next: The set after the change.
     ///   - shipped: The identities of Mac Monitor's own indicators.
-    init(from current: [Indicator], to next: [Indicator], shipped: Set<UUID> = Set(Indicator.defaults.map(\.id))) {
+    ///   - collections: The collections the set now can name, so an indicator whose rule is only written another way,
+    ///     by a pack that moves its values into a collection, isn't counted as changed.
+    ///   - nextCollections: The collections the set after the change can name, or `nil` for the same.
+    init(from current: [Indicator], to next: [Indicator], shipped: Set<UUID> = Set(Indicator.defaults.map(\.id)),
+         collections: IndicatorCollections = IndicatorCollections(), nextCollections: IndicatorCollections? = nil) {
         let nextByID = Dictionary(next.map { ($0.id, $0) }) { _, last in last }
         let currentIDs = Set(current.map(\.id))
+        let afterCollections = nextCollections ?? collections
         added = Set(next.map(\.id)).subtracting(currentIDs).count
         removed = current.filter { nextByID[$0.id] == nil }.count
-        changed = current.filter { indicator in nextByID[indicator.id].map { $0 != indicator } ?? false }.count
+        let spelled = { (next: Indicator, old: Indicator) in
+            next.isEqual(ignoringRuleSpelling: old, using: afterCollections, and: collections)
+        }
+        changed = current.filter { indicator in nextByID[indicator.id].map { !spelled($0, indicator) } ?? false }.count
         before = current.count
         after = next.count
         let own = current.filter { shipped.contains($0.id) }
         shippedRemoved = own.filter { nextByID[$0.id] == nil }.map(\.name)
         shippedTurnedOff = own.filter { $0.isEnabled && nextByID[$0.id]?.isEnabled == false }.map(\.name)
         shippedReplaced = own.filter { indicator in
-            nextByID[indicator.id].map { !$0.hasSameRule(as: indicator) } ?? false
+            nextByID[indicator.id].map {
+                !$0.hasSameRule(as: indicator, using: afterCollections, and: collections)
+            } ?? false
         }.map(\.name)
     }
 

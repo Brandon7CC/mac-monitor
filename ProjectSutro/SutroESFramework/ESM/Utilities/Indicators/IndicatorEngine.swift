@@ -306,7 +306,8 @@ public extension IndicatorEngine {
             isLookingForPack = false
             let look: IndicatorPackLook
             if let preview = data.flatMap(IndicatorReply.decode) {
-                if let offer = IndicatorPackOffer(preview, over: indicators, pack: pack) {
+                if let offer = IndicatorPackOffer(preview, over: indicators, collections: indicatorSet.available,
+                                                  pack: pack) {
                     look = .newer(offer)
                 } else if preview.status == .ok {
                     look = .upToDate
@@ -350,11 +351,23 @@ public extension IndicatorEngine {
     /// Is the set Mac Monitor's own, as the Security Extension has them (``baseline``), whatever the view switches
     /// each indicator has?
     var isDefault: Bool {
-        guard indicators.count == baseline.count else { return false }
-        return zip(indicators, baseline).allSatisfy { mine, shipped in
+        Self.matches(indicators, shipped: baseline)
+    }
+
+    /// Are some indicators the shipped ones, whatever their view switches and however a pack's rule is spelled? The
+    /// shipped ones from this build's pack carry the expanded predicate beside their form (``Indicator/expandedRule``)
+    /// and a set read from the cache or a reply doesn't, so a plain comparison would read an untouched set as changed.
+    ///
+    /// - Parameters:
+    ///   - indicators: The indicators.
+    ///   - shipped: The shipped indicators, in order.
+    /// - Returns: Whether each is the shipped one in its place.
+    static func matches(_ indicators: [Indicator], shipped: [Indicator]) -> Bool {
+        guard indicators.count == shipped.count else { return false }
+        return zip(indicators, shipped).allSatisfy { mine, original in
             var mine = mine
-            mine.copyViews(from: shipped)
-            return mine == shipped
+            mine.copyViews(from: original)
+            return mine.isEqual(ignoringRuleSpelling: original)
         }
     }
 }
