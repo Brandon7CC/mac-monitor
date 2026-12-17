@@ -52,6 +52,22 @@ public extension PredicateBuilderRow {
         public var takesKey: Bool {
             !negated && shape == .scalar && Self.keyTypes.contains(type)
         }
+
+        /// The operators the Security Extension's compiler reads. Every context the builder shows in is an
+        /// indicator's, so what it refuses, as `MATCHES`, is never offered.
+        private static let compiled: Set<NSComparisonPredicate.Operator> = Set(PredicateBuilderRow.operators.map(\.type)
+            .filter { type in
+                let side = NSExpression(forConstantValue: nil)
+                let probe = NSComparisonPredicate(leftExpression: side, rightExpression: side, modifier: .direct,
+                                                  type: type, options: [])
+                return (try? IndicatorDraft.Builder.operator(of: probe)) != nil
+            })
+
+        /// Does the Security Extension run it? The compiler refuses `MATCHES`, and a row saved with it keeps it
+        /// (``PredicateBuilderRow/offeredOperators(event:)``).
+        public var isCompiled: Bool {
+            Self.compiled.contains(type)
+        }
     }
 
     /// Every operator a row shows, in the menu's order, titled as the predicate's text writes it. Text and numbers
@@ -100,10 +116,31 @@ public extension PredicateBuilderRow {
         return "NONE " + positive.title
     }
 
-    /// - Parameter kind: What a key holds.
-    /// - Returns: The operators offered for it, in the menu's order.
-    static func operators(for kind: Kind) -> [Operator] {
-        operators.filter { $0.kinds.contains(kind) }
+    /// Can the row's key be `nil`? Not a key `ANY` compares, whose values are never `nil`. Not an array's size, which
+    /// is compared as a number and which a rule reads only through `.@count`: no check for `nil` is offered for it,
+    /// by decision. For any other, the telemetry schema says (``RecordSchema/canBeNil(_:event:)``), and a key it
+    /// doesn't have, such as an ancestor's, can be `nil`.
+    ///
+    /// - Parameter event: The event the predicate is about, as `exec`, or `nil` for any event.
+    /// - Returns: Is a check for `nil` ever true?
+    func canBeNil(event: String?) -> Bool {
+        !isAny && RecordSchema.canBeNil(key, event: event)
+    }
+
+    /// - Parameters:
+    ///   - op: An operator.
+    ///   - event: The event the predicate is about, as `exec`, or `nil` for any event.
+    /// - Returns: Is it valid for the row's key? The key's kind takes it, the Security Extension runs it
+    ///   (``Operator/isCompiled``), and a check for `nil` can be true (``canBeNil(event:)``).
+    func offers(_ op: Operator, event: String?) -> Bool {
+        op.isCompiled && op.kinds.contains(kind) && (op.shape != .none || canBeNil(event: event))
+    }
+
+    /// - Parameter event: The event the predicate is about, as `exec`, or `nil` for any event.
+    /// - Returns: The operators the row's menu offers, in the menu's order: those valid for its key, and the row's own
+    ///   operator, which a saved text may use though its key doesn't offer it, so opening never rewrites the text.
+    func offeredOperators(event: String?) -> [Operator] {
+        Self.operators.filter { $0 == op || offers($0, event: event) }
     }
 }
 
@@ -136,19 +173,29 @@ public extension PredicateBuilderRow.Kind {
 public extension PredicateBuilderRow {
     /// Change the key. Its kind follows the schema, and keeps the row's for a key the schema doesn't know. A key of
     /// an array's objects or a list of strings is compared with `ANY` (``comparesWithAny(_:)``). An operator the new
-    /// kind isn't offered becomes `==`, and the value follows. A value that's another key goes back to a constant
-    /// when the keys are no longer of one kind, or the key is one `ANY` compares.
+    /// key doesn't offer (``offeredOperators(event:)``) becomes `==`, and the value follows, unless the key is the
+    /// row's own again. A value that's another key goes back to a constant when the keys are no longer of one kind,
+    /// or the key is one `ANY` compares.
     ///
-    /// - Parameter key: The key path, as typed or chosen.
-    mutating func setKey(_ key: String) {
+    /// - Parameters:
+    ///   - key: The key path, as typed or chosen.
+    ///   - event: The event the predicate is about, as `exec`, or `nil` for any event.
+    mutating func setKey(_ key: String, event: String?) {
+        let isSame = key == self.key
         self.key = key
         isAny = Self.comparesWithAny(key)
         if isAny { useAnotherKey(false) }
         let kind = Self.kind(of: key) ?? (self.kind == .boolean ? .string : self.kind)
-        guard kind != self.kind else { return }
+        let kindChanged = kind != self.kind
         self.kind = kind
-        setOperator(op.kinds.contains(kind) ? op : Self.operators[0])
-        if case .key(let other) = value, !other.isEmpty, Self.kind(of: other) != kind { useAnotherKey(false) }
+        if !isSame, !offers(op, event: event) {
+            setOperator(Self.operators[0])
+        } else if kindChanged {
+            setOperator(op)
+        }
+        if kindChanged, case .key(let other) = value, !other.isEmpty, Self.kind(of: other) != kind {
+            useAnotherKey(false)
+        }
     }
 
     /// Change the operator. The value keeps what it can: a scalar becomes a set's one member, a set's first member

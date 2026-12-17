@@ -119,8 +119,7 @@ final class KeyPathChoicesTests: XCTestCase {
 
     /// The list agrees with the compiler on every key path a record has: it offers one when the Security Extension
     /// compares it, alone or with `ANY`, or when it's an event's payload. A row on each key it offers but a payload
-    /// compiles, and a row that writes `ANY` compiles with every operator it offers but `MATCHES`, which only the
-    /// search takes. `es_event_type` is left out, since no event's type is "a".
+    /// compiles with every operator its menu offers. `es_event_type` is left out, since no event's type is "a".
     func testTheListAgreesWithTheCompiler() throws {
         let exec = "event.exec != nil AND "
         for path in RecordKeyPaths.shared.paths {
@@ -131,12 +130,10 @@ final class KeyPathChoicesTests: XCTestCase {
             let offered = KeyPathChoices.all.contains(path)
             XCTAssertEqual(offered, PredicateEventTypes.payloads[path] != nil || compiles, path)
         }
-        let plain = PredicateBuilderRow.operators.filter { ["==", "!=", "!= nil"].contains($0.title) }
         for path in KeyPathChoices.all where PredicateEventTypes.payloads[path] == nil && path != "es_event_type" {
             var row = PredicateBuilderRow.blank
-            row.setKey(path)
-            let operators = row.isAny ? PredicateBuilderRow.operators(for: row.kind) : plain
-            for op in operators where op.shape != .collection && op.type != .matches && op.kinds.contains(row.kind) {
+            row.setKey(path, event: nil)
+            for op in row.offeredOperators(event: nil) where op.shape != .collection {
                 row.setOperator(op)
                 let typed = row.kind == .number ? "1" : "a"
                 if case .text = row.value { row.setTyped(.text(typed)) }
@@ -159,10 +156,9 @@ final class KeyPathChoicesTests: XCTestCase {
         XCTAssertEqual(view.operatorMenu.titleOfSelectedItem, "ANY ==")
         view.pickKey("event.exec.fds.type")
         XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"ANY event.exec.fds.type == "4242""#)
-        XCTAssertEqual(PredicateBuilderRow.operators(for: .string).map(view.row.title(of:)), [
+        XCTAssertEqual(view.row.offeredOperators(event: nil).map(view.row.title(of:)), [
             "ANY ==", "ANY !=", "ANY CONTAINS", "NONE CONTAINS", "ANY BEGINSWITH", "NONE BEGINSWITH",
-            "ANY ENDSWITH", "NONE ENDSWITH", "ANY LIKE", "NONE LIKE", "ANY MATCHES", "NONE MATCHES",
-            "ANY IN", "NONE IN", "ANY IN $", "NONE IN $", "ANY == nil", "ANY != nil",
+            "ANY ENDSWITH", "NONE ENDSWITH", "ANY LIKE", "NONE LIKE", "ANY IN", "NONE IN", "ANY IN $", "NONE IN $",
         ])
         view.pickKey("process.signing_id")
         XCTAssertEqual(PredicateBuilder.text(of: view.row.predicate), #"process.signing_id == "4242""#)

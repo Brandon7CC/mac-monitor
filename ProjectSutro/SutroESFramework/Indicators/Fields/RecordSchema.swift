@@ -38,16 +38,24 @@ enum RecordSchema {
     static var collections: Set<String> { read.collections }
 
     /// The bundled schema, read once.
-    private static let read: Reader = {
+    private static let read: Reader = reading(nil: false)
+
+    /// The key paths that can be `nil`, read on the first ``canBeNil(_:event:)``. Only the builder in Mac Monitor asks,
+    /// so the Security Extension, which reads the schema for its key paths, never builds the set.
+    private static let nilable: Set<String> = reading(nil: true).nilable
+
+    /// - Parameter tracksNil: Does the walk keep the key paths that can be `nil`?
+    /// - Returns: The bundled schema, walked.
+    private static func reading(nil tracksNil: Bool) -> Reader {
         guard let data = try? TelemetrySchema.data(),
               let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            return Reader(definitions: [:])
+            return Reader(definitions: [:], tracksNil: tracksNil)
         }
-        var reader = Reader(definitions: root["$defs"] as? [String: Any] ?? [:])
-        reader.walk(root, path: [], arrays: 0, through: [])
+        var reader = Reader(definitions: root["$defs"] as? [String: Any] ?? [:], tracksNil: tracksNil)
+        reader.walk(root, path: [], arrays: 0, through: [], nilable: false)
         reader.keepObjectArrays()
         return reader
-    }()
+    }
 
     /// - Parameter path: A key path, as in `event.exec.args`.
     /// - Returns: What it is.
@@ -61,6 +69,24 @@ enum RecordSchema {
                                 + "after the Security Extension evaluates it")
         }
         return lookup
+    }
+
+    /// Can a key path be `nil` in a record: left out of it, or null in it? One is when the schema doesn't require it
+    /// or lets it be null, or when an object above it is. An event's payload is present when it's the event the
+    /// predicate is about, so that event's keys are `nil` only by the schema's own words. Any other event's keys are
+    /// left out of the record. An array's size is never offered a check for `nil`, by decision: it's compared as a
+    /// number, and a rule reads it only through `.@count`.
+    ///
+    /// - Parameters:
+    ///   - path: A key path, as in `event.exec.command_line`.
+    ///   - event: The event the predicate is about, as `exec`, or `nil` for any event.
+    /// - Returns: Can it be `nil`? A key path the schema doesn't have can.
+    static func canBeNil(_ path: String, event: String?) -> Bool {
+        if path.hasSuffix("." + count) { return false }
+        guard paths[path] != nil else { return true }
+        if nilable.contains(path) { return true }
+        let keys = path.split(separator: ".", maxSplits: 2)
+        return keys.count > 1 && keys[0] == "event" && String(keys[1]) != event
     }
 
     /// - Parameter path: The key path of an array of objects' key, as in `event.exec.fds.fd`.
@@ -135,13 +161,27 @@ enum RecordSchema {
         var elements: [String: Lookup] = [:]
         /// The arrays of objects outside another array.
         var collections = Set<String>()
+        /// Does the walk keep the key paths that can be `nil`?
+        let tracksNil: Bool
+        /// The key paths that can be left out of a record or null in it, or are below one that can be, when the walk
+        /// keeps them (``tracksNil``). An event's payload counts as present, as ``RecordSchema/canBeNil(_:event:)``
+        /// decides for the event it isn't.
+        var nilable = Set<String>()
+
+        /// - Parameters:
+        ///   - definitions: The schema's definitions, by name.
+        ///   - tracksNil: Does the walk keep the key paths that can be `nil`?
+        init(definitions: [String: Any], tracksNil: Bool) {
+            (self.definitions, self.tracksNil) = (definitions, tracksNil)
+        }
 
         /// - Parameters:
         ///   - node: A schema, or a part of one.
         ///   - path: Its key path's components.
         ///   - arrays: How many arrays of objects it's inside.
         ///   - through: The definitions on the way to it, so one that holds itself isn't walked forever.
-        mutating func walk(_ node: [String: Any], path: [String], arrays: Int, through: [String]) {
+        ///   - nilable: Can it be left out of the record, or is it below what can be?
+        mutating func walk(_ node: [String: Any], path: [String], arrays: Int, through: [String], nilable: Bool) {
             let inArray = arrays > 0
             var node = node, through = through
             if let reference = node["$ref"] as? String {
@@ -150,6 +190,8 @@ enum RecordSchema {
                 node = definition
                 through.append(name)
             }
+            let nilable = nilable || Self.isNullable(node)
+            if tracksNil, nilable, !path.isEmpty { self.nilable.insert(path.joined(separator: ".")) }
             var scalars = Set<String>(), isObject = false
             /// The only combinator the schema may use: ``JSONSchemaCompiler`` refuses `oneOf` and `allOf`.
             for alternative in node["anyOf"] as? [[String: Any]] ?? [] {
@@ -162,16 +204,20 @@ enum RecordSchema {
                 }
                 if resolved["properties"] != nil || resolved["type"] as? String == "array" {
                     isObject = isObject || resolved["properties"] != nil
-                    walk(resolved, path: path, arrays: arrays, through: inner)
+                    walk(resolved, path: path, arrays: arrays, through: inner, nilable: nilable)
                 } else {
                     scalars.formUnion(Self.types(of: resolved))
                 }
             }
             if let properties = node["properties"] as? [String: Any] {
                 isObject = true
+                let required = Set(node["required"] as? [String] ?? [])
+                /// The event object holds one payload, named for the record's type, and no other.
+                let isEvent = path == ["event"] && arrays == 0
                 for (key, value) in properties {
                     if let child = value as? [String: Any] {
-                        walk(child, path: path + [key], arrays: arrays, through: through)
+                        walk(child, path: path + [key], arrays: arrays, through: through,
+                             nilable: nilable || !(isEvent || required.contains(key)))
                     }
                 }
             }
@@ -184,7 +230,7 @@ enum RecordSchema {
                 } else {
                     if !inArray { collections.insert(path.joined(separator: ".")) }
                     element(path, arrays, .unsupported("it's an array"))
-                    walk(items, path: path, arrays: arrays + 1, through: through)
+                    walk(items, path: path, arrays: arrays + 1, through: through, nilable: nilable)
                     let count = inArray ? "" : ", whose size is " + size.joined(separator: ".")
                     note(path, .unsupported("it's an array of other than strings" + count))
                 }
@@ -244,6 +290,13 @@ enum RecordSchema {
             case []: .unsupported("it's always null")
             default: .unsupported("its value can be of different kinds")
             }
+        }
+
+        /// - Parameter node: A schema.
+        /// - Returns: Can its value be null? Its own types say so, or one of its alternatives'.
+        private static func isNullable(_ node: [String: Any]) -> Bool {
+            types(of: node).contains("null")
+                || (node["anyOf"] as? [[String: Any]] ?? []).contains { types(of: $0).contains("null") }
         }
 
         /// - Parameter node: A schema.

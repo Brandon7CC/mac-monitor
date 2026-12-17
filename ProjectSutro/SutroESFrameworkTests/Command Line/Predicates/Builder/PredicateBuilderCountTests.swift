@@ -75,17 +75,17 @@ final class PredicateBuilderCountTests: XCTestCase {
     /// A count row never writes `ANY`, whichever key it was changed from or to.
     func testACountRowNeverWritesAny() throws {
         var row = PredicateBuilderRow.blank
-        row.setKey("event.exec.args")
+        row.setKey("event.exec.args", event: nil)
         XCTAssertTrue(row.isAny)
-        row.setKey("event.exec.args.@count")
+        row.setKey("event.exec.args.@count", event: nil)
         XCTAssertFalse(row.isAny)
         row.setTyped(.text("1"))
         XCTAssertFalse(PredicateBuilder.text(of: row.predicate).contains("ANY"))
         XCTAssertEqual(PredicateBuilder.text(of: row.predicate), "event.exec.args.@count == 1")
         for count in counts {
             var row = PredicateBuilderRow.blank
-            row.setKey("event.exec.args")
-            row.setKey(count)
+            row.setKey("event.exec.args", event: nil)
+            row.setKey(count, event: nil)
             row.setTyped(.text("2"))
             let predicate = try XCTUnwrap(row.predicate as? NSComparisonPredicate)
             XCTAssertEqual(predicate.comparisonPredicateModifier, .direct, count)

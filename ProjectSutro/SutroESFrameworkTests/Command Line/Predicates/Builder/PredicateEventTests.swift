@@ -184,7 +184,7 @@ final class PredicateEventTests: XCTestCase {
                 let sameKind = PredicateBuilderRow.kind(of: path) == PredicateBuilderRow.kind(of: moved)
                     && PredicateBuilderRow.comparesWithAny(path) == PredicateBuilderRow.comparesWithAny(moved)
                 var row = PredicateBuilderRow.blank
-                row.setKey(path)
+                row.setKey(path, event: nil)
                 let change = PredicateEvent.rewriting(row.predicate, from: old, to: new)
                 XCTAssertEqual(change.cleared, sameKind ? 0 : 1, "\(path) to \(moved)")
             }

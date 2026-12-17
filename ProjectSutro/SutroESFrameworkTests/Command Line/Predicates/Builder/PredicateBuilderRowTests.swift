@@ -119,14 +119,14 @@ final class PredicateBuilderRowTests: XCTestCase {
 
     /// The operator menu offers the row's kind's operators in groups, then `[c]` and `[d]` for text, checked as the
     /// row has them, and Another Key last, in a section of its own, where the operator takes a key. The picked
-    /// operator's title shows its options.
+    /// operator's title shows its options. `MATCHES` isn't offered, which the Security Extension refuses.
     func testOperatorMenu() throws {
         let view = try XCTUnwrap(PredicateBuilder.rowViews(in: try builderRoundTrip(
             #"process.signing_id CONTAINS[c] "apple""#, collections: ["programs"]).editor).first)
         let items = try XCTUnwrap(view.operatorMenu.menu?.items)
         let titles = items.map { $0.isSeparatorItem ? "-" : $0.title }
         XCTAssertEqual(titles, ["==", "!=", "-", "CONTAINS[c]", "NOT CONTAINS", "BEGINSWITH", "NOT BEGINSWITH",
-                                "ENDSWITH", "NOT ENDSWITH", "-", "LIKE", "NOT LIKE", "MATCHES", "NOT MATCHES", "-",
+                                "ENDSWITH", "NOT ENDSWITH", "-", "LIKE", "NOT LIKE", "-",
                                 "IN", "NOT IN", "IN $", "NOT IN $", "-", "== nil", "!= nil", "-", "Ignore Case [c]",
                                 "Ignore Accents [d]"])
         XCTAssertEqual(items.filter { $0.state == .on }.map(\.title), ["CONTAINS[c]", "Ignore Case [c]"])
@@ -135,6 +135,10 @@ final class PredicateBuilderRowTests: XCTestCase {
         /// A Mac with no collections isn't offered them, and numbers take no options.
         XCTAssertEqual(number.operatorMenu.menu?.items.filter { !$0.isSeparatorItem }.map(\.title),
                        ["==", "!=", "<", "<=", ">", ">=", "IN", "NOT IN", "== nil", "!= nil", "Another Key"])
+        /// A key the record always has, and never null, is offered no check for `nil`.
+        let always = try XCTUnwrap(PredicateBuilder.rowViews(in: try builderRoundTrip("process.pid > 5").editor).first)
+        XCTAssertEqual(always.operatorMenu.menu?.items.filter { !$0.isSeparatorItem }.map(\.title),
+                       ["==", "!=", "<", "<=", ">", ">=", "IN", "NOT IN", "Another Key"])
     }
 
     /// A collection's row takes no `[c]` or `[d]`, which `IN $name` refuses, and a number's row isn't offered

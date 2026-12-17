@@ -83,14 +83,14 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
                 PredicateBuilderRow.kind(of: $0) == kind && !PredicateBuilderRow.comparesWithAny($0)
             }
             XCTAssertGreaterThan(keys.count, 3, "\(kind)")
-            let operators = PredicateBuilderRow.operators(for: kind).filter(\.takesKey)
+            let operators = PredicateBuilderRow.operators.filter { $0.kinds.contains(kind) && $0.takesKey }
             XCTAssertFalse(operators.isEmpty, "\(kind)")
             let stride = max(1, keys.count / 40)
             for (index, key) in keys.enumerated() where index % stride == 0 {
                 let other = keys[(index * 7 + 3) % keys.count]
                 for op in operators {
                     var row = PredicateBuilderRow.blank
-                    row.setKey(key)
+                    row.setKey(key, event: nil)
                     row.setOperator(op, collections: [])
                     row.useAnotherKey(true)
                     row.setComparedKey(other)
@@ -109,7 +109,7 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
     /// and no `ANY`, and `[c]` and `[d]` on text alone.
     func testWhereAnotherKeyIsOffered() throws {
         var row = PredicateBuilderRow.blank
-        row.setKey("process.signing_id")
+        row.setKey("process.signing_id", event: nil)
         XCTAssertTrue(row.offersAnotherKey)
         let takes = PredicateBuilderRow.operators.filter { $0.takesKey }
         XCTAssertEqual(Set(takes.map(\.type)), [.equalTo, .notEqualTo, .lessThan, .lessThanOrEqualTo, .greaterThan,
@@ -123,7 +123,7 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
             XCTAssertFalse(other.comparesWithKey, op.title)
         }
         var list = PredicateBuilderRow.blank
-        list.setKey("event.exec.args")
+        list.setKey("event.exec.args", event: nil)
         XCTAssertTrue(list.isAny)
         XCTAssertFalse(list.offersAnotherKey)
         list.useAnotherKey(true)
@@ -134,7 +134,7 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
     /// operator changes to another that takes one, and loses it for one that doesn't.
     func testSwitchingTheValue() {
         var row = PredicateBuilderRow.blank
-        row.setKey("process.signing_id")
+        row.setKey("process.signing_id", event: nil)
         row.setTyped(.text("a"))
         row.useAnotherKey(true)
         XCTAssertEqual(row.value, .key(""))
@@ -151,7 +151,7 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
         row.setOperator(PredicateBuilderRow.operators[0], collections: [])
         row.useAnotherKey(true)
         row.setComparedKey("process.executable.path")
-        row.setKey("process.ppid")
+        row.setKey("process.ppid", event: nil)
         XCTAssertEqual(row.value, .text(""))
         XCTAssertEqual(row.kind, .number)
         row.useAnotherKey(true)
@@ -163,7 +163,7 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
     /// A row that hasn't had its other key picked yet writes nothing, as a row without a key doesn't.
     func testABlankOtherKey() throws {
         var row = PredicateBuilderRow.blank
-        row.setKey("process.signing_id")
+        row.setKey("process.signing_id", event: nil)
         row.useAnotherKey(true)
         let comparison = try XCTUnwrap(row.predicate as? NSComparisonPredicate)
         XCTAssertTrue(PredicateBuilderRow.isBlank(comparison))
@@ -207,7 +207,7 @@ final class PredicateBuilderKeyComparisonTests: XCTestCase {
         XCTAssertTrue(offered.contains("process.executable.path"))
         XCTAssertFalse(offered.contains("process.ppid"))
         XCTAssertFalse(offered.contains("event.exec.args"))
-        view.row.setKey("process.ppid")
+        view.row.setKey("process.ppid", event: nil)
         view.row.useAnotherKey(true)
         view.refresh()
         offered = view.otherKeys.choices.sections.flatMap(\.choices).map(\.path)
