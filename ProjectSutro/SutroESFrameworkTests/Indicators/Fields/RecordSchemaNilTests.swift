@@ -62,4 +62,57 @@ final class RecordSchemaNilTests: XCTestCase {
         XCTAssertTrue(RecordSchema.canBeNil("someone.own_key", event: "exec"))
         XCTAssertTrue(RecordSchema.canBeNil("", event: nil))
     }
+
+    // MARK: What the shipping indicators check for nil
+    /// - Parameter indicator: One of the linked pack's.
+    /// - Returns: The predicates its rule is made of: the rule's own, each of a sequence's steps and a threshold's.
+    private func predicates(of indicator: Indicator) -> [String] {
+        switch indicator.expandedRule ?? indicator.rule {
+        case .event(let text): [text]
+        case .sequence(let sequence): sequence.steps.map(\.predicate)
+        case .threshold(let threshold): [threshold.predicate]
+        }
+    }
+
+    /// - Parameter predicate: A predicate.
+    /// - Returns: Its comparisons, at any depth.
+    private func comparisons(in predicate: NSPredicate) -> [NSComparisonPredicate] {
+        if let compound = predicate as? NSCompoundPredicate {
+            return compound.subpredicates.compactMap { $0 as? NSPredicate }.flatMap(comparisons(in:))
+        }
+        return (predicate as? NSComparisonPredicate).map { [$0] } ?? []
+    }
+
+    /// Every key a linked indicator compares with `nil`, but an event's payload that names its event, can be `nil`
+    /// by the schema, for the event the indicator's predicate is about. If the schema called one required, the
+    /// builder would hide the operator an indicator that ships uses.
+    func testTheLinkedPackNilChecksCanBeNil() throws {
+        var checked = 0
+        for indicator in LinkedIndicatorPack.pack.indicators {
+            for text in predicates(of: indicator) {
+                let predicate = try XCTUnwrap(try? PredicateBridge.predicate(
+                    withFormat: PredicateText.comparingBooleans(text)), "\(indicator.name): \(text)")
+                let event = KeyPathChoices.event(in: predicate)
+                for comparison in comparisons(in: predicate) where [.equalTo, .notEqualTo].contains(
+                    comparison.predicateOperatorType) {
+                    let right = comparison.rightExpression
+                    guard right.expressionType == .constantValue, right.constantValue == nil,
+                          let key = comparison.leftExpression.namedKeyPath,
+                          PredicateEventTypes.payloads[key] == nil else { continue }
+                    XCTAssertEqual(comparison.comparisonPredicateModifier, .direct, "\(indicator.name): \(key)")
+                    XCTAssertTrue(RecordSchema.canBeNil(key, event: event),
+                                  "\(indicator.name): \(key) (\(event ?? "any"))")
+                    checked += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(checked, 3)
+    }
+
+    /// The compiler takes an array's size compared with `nil`. The builder doesn't offer it, by decision, since a size
+    /// is compared as a number.
+    func testTheCompilerTakesACountComparedWithNil() {
+        let problem = IndicatorCompiler.problem(with: "event.exec != nil AND event.exec.args.@count == nil")
+        XCTAssertNil(problem.map { "\($0)" })
+    }
 }

@@ -209,31 +209,46 @@ final class PredicateBuilderOperatorMenuTests: XCTestCase {
     }
 
     // MARK: Agreement with the compiler
-    /// Every operator the menu offers, for each key the builder lists for an event and for any event, compiles with
-    /// a value of the key's kind. Collections are left out: the indicator expands `$name` to a set before it
-    /// compiles. An event's payload and `es_event_type` are left out, since they name the event.
+    /// Every operator the menu offers, for each key the builder lists with any event picked and with each of the
+    /// events, compiles with a value of the key's kind, with no options and with `[c]` and `[d]` where the row takes
+    /// them. A collection operator isn't compiled: an indicator expands `$name` to a set before it compiles, so its
+    /// set twin, which the same kinds offer, stands for it. An event's payload and `es_event_type` are left out,
+    /// since they name the event.
     func testEveryOperatorOfferedCompiles() {
+        let events = PredicateEventTypes.payloads.keys.map { String($0.dropFirst("event.".count)) }.sorted()
+        XCTAssertGreaterThan(events.count, 50)
         var compiled = 0
-        for event in [nil, "exec", "close", "open"] as [String?] {
+        for event in [nil] + events as [String?] {
             let scope = KeyPathChoices.Scope(event: event, onlyEvent: event != nil)
             let keys = KeyPathChoices.sections("", scope: scope).flatMap(\.choices).map(\.path)
                 .filter { PredicateEventTypes.payloads[$0] == nil && $0 != "es_event_type" }
-            XCTAssertGreaterThan(keys.count, 50)
+            XCTAssertGreaterThan(keys.count, 50, event ?? "any event")
             for key in keys {
                 var row = row(key, event: event)
-                let named = key.hasPrefix("event.") ? key.split(separator: ".")[1] : "exec"
-                for op in row.offeredOperators(event: event) where op.shape != .collection {
-                    row.setOperator(op)
-                    let typed = row.kind == .number ? "1" : "a"
-                    if case .text = row.value { row.setTyped(.text(typed)) }
-                    if case .set = row.value { row.setTyped(.set([typed])) }
-                    let text = "event.\(named) != nil AND " + PredicateBuilder.text(of: row.predicate)
-                    let problem = IndicatorCompiler.problem(with: text)
-                    XCTAssertNil(problem, "\(text) (\(event ?? "any event")): \(problem.map { "\($0)" } ?? "")")
-                    compiled += 1
+                let named = event ?? (key.hasPrefix("event.") ? String(key.split(separator: ".")[1]) : "exec")
+                let offered = row.offeredOperators(event: event)
+                for op in offered where op.shape == .collection {
+                    let hasTwin = offered.contains {
+                        $0.shape == .set && $0.type == op.type && $0.negated == op.negated
+                    }
+                    XCTAssertTrue(hasTwin, "\(key): \(op.title) has no set twin")
+                }
+                for op in offered where op.shape != .collection {
+                    for options in [[], [.caseInsensitive, .diacriticInsensitive]] as [NSComparisonPredicate.Options] {
+                        row.setOperator(op)
+                        row.options = options
+                        if !row.takesOptions, !options.isEmpty { continue }
+                        let typed = row.kind == .number ? "1" : "a"
+                        if case .text = row.value { row.setTyped(.text(typed)) }
+                        if case .set = row.value { row.setTyped(.set([typed])) }
+                        let text = "event.\(named) != nil AND " + PredicateBuilder.text(of: row.predicate)
+                        let problem = IndicatorCompiler.problem(with: text)
+                        XCTAssertNil(problem, "\(text) (\(event ?? "any event")): \(problem.map { "\($0)" } ?? "")")
+                        compiled += 1
+                    }
                 }
             }
         }
-        XCTAssertGreaterThan(compiled, 5_000)
+        XCTAssertGreaterThan(compiled, 100_000)
     }
 }
