@@ -100,6 +100,28 @@ final class KeyPathInputTests: XCTestCase {
         window.close()
     }
 
+    /// Section titles scroll with the lines, so none covers a key path. A key path's start is gray, and a key whose
+    /// values the value picker lists says how many in place of what it holds.
+    func testTitlesGrayStartsAndValuesTags() throws {
+        let field = NSTextField()
+        let window = window(holding: field)
+        let list = KeyPathList()
+        list.show(KeyPathChoices.sections("process.codesigning_flag_names", event: nil), below: field, selecting: nil)
+        XCTAssertFalse(list.table.floatsGroupRows)
+        let row = try XCTUnwrap(list.lines.firstIndex { $0.choice?.path == "process.codesigning_flag_names" })
+        let table = NSTableView()
+        let kind = try XCTUnwrap(list.tableView(table, viewFor: NSTableColumn(identifier: .init("kind")), row: row))
+        XCTAssertEqual((kind.subviews.first as? ValuesTag)?.text, "28 values")
+        let line = try XCTUnwrap(list.tableView(table, viewFor: NSTableColumn(identifier: .init("path")), row: row)
+                                    as? KeyPathLineView)
+        let text = try XCTUnwrap(line.textField?.attributedStringValue)
+        XCTAssertEqual(text.string, "process.codesigning_flag_names")
+        XCTAssertEqual(text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .secondaryLabelColor)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: 8, effectiveRange: nil) as? NSColor, .labelColor)
+        list.hide()
+        window.close()
+    }
+
     /// Opening on a key path far down the list puts it about a third of the way down, with the lines before it.
     func testTheListOpensWithContext() throws {
         let field = NSTextField()

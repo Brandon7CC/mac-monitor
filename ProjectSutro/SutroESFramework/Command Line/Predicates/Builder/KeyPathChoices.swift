@@ -28,6 +28,8 @@ public final class KeyPathChoices {
         let kind: String
         /// What the schema says it is, or `nil`.
         let summary: String?
+        /// How many values the value picker lists for it, which the list shows in place of what it holds.
+        var values = 0
     }
 
     /// Choices under a title.
@@ -56,6 +58,10 @@ public final class KeyPathChoices {
         for field in LineageField.all {
             choices[field.path] = Choice(path: field.path, kind: field.kind == .strings ? "list" : "text",
                                          summary: nil)
+        }
+        for path in choices.keys {
+            choices[path]?.values = Set(ValueChoices.known(for: path).map(\.value)
+                + ValueChoices.groups(for: path).flatMap(\.values)).count
         }
         return choices
     }()
@@ -119,6 +125,18 @@ public final class KeyPathChoices {
         if path.hasPrefix("process.") { return "Process" }
         if ancestorPaths.contains(path) { return "Ancestors" }
         return "Record"
+    }
+
+    /// The start of a key path that names where it is, which the list shows in gray: an event's payload, as
+    /// `event.exec.`, the process's, as `process.`, or an ancestor's, as `lineage.`. A record's own keys have none.
+    ///
+    /// - Parameter path: A key path.
+    /// - Returns: Its start, with the dot after it, or an empty string.
+    static func prefix(of path: String) -> String {
+        let keys = path.split(separator: ".", omittingEmptySubsequences: false)
+        guard keys.count > 1 else { return "" }
+        if keys[0] == "event" { return keys.count > 2 ? "event.\(keys[1])." : "event." }
+        return keys[0] == "process" || ancestorPaths.contains(path) ? keys[0] + "." : ""
     }
 
     /// - Parameter event: An event's key under `event`, as `btm_launch_item_add`.
