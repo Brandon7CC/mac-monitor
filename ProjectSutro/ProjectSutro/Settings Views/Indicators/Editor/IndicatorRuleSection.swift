@@ -48,6 +48,7 @@ struct IndicatorRuleSection: View {
                 .fixedSize()
                 .disabled(!context.canChange)
             }
+            .firstInCard()
             switch draft.kind {
             case .event:
                 RulePredicateField(target: .event, lead: "Matches events where", draft: $draft, context: context)
@@ -64,9 +65,10 @@ struct IndicatorRuleSection: View {
                 Text("Rule")
                 Text(draft.plainSummary).fontWeight(.regular).foregroundStyle(.secondary)
             }
+            .firstInCard()
         } footer: {
             if context.canChange, let notice = draft.kindNotice(runs: runs) {
-                Text(notice).foregroundStyle(.secondary)
+                Text(notice).foregroundStyle(.secondary).firstInCard()
             }
         }
         .onAppear(perform: countRecorded)

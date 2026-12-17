@@ -25,13 +25,14 @@ struct SequenceStepSection: View {
             let problems = draft.problems(of: id, collections: context.collections)
             Section {
                 TextField("Name", text: $draft[dynamicMember: \.[step: id].name], prompt: Text("Step name"))
+                    .firstInCard()
                 if let name = problems.name { ProblemLine(text: name) }
                 RulePredicateField(target: .step(id), lead: nil, draft: $draft, context: context)
                     .id(id)
                 StepLinks(draft: $draft, id: id, context: context)
                 if let links = problems.links { ProblemLine(text: links) }
             } header: {
-                header(id)
+                header(id).firstInCard()
             }
             .disabled(!context.canChange)
         }
