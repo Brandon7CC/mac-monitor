@@ -25,7 +25,7 @@ struct IndicatorEditorWindow: View {
 
     var body: some View {
         let canChange = store.canChangeIndicators
-        IndicatorEditor(indicator: editing.indicator, model: search.queries, collections: store.collections,
+        IndicatorEditor(indicator: editing.indicator, model: search.queries, collections: store.available,
                         canChange: canChange, runs: store.engine.runs, isShipped: store.isShipped, set: store.set,
                         save: { indicator, finished in
                             store.save(indicator, from: editing.original) { reason in
@@ -37,7 +37,7 @@ struct IndicatorEditorWindow: View {
                         delete: !editing.isNew && canChange ? { store.delete($0) } : nil,
                         about: editing.isNew ? nil : IndicatorAbout(editing.indicator, baseline: store.engine.baseline,
                                                                     pack: store.engine.pack,
-                                                                    collections: store.collections),
+                                                                    collections: store.available),
                         events: editing.events, openedEvents: openedEvents, source: editing.source)
             .onAppear {
                 ForcedDarkMode.follow()

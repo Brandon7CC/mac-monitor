@@ -52,7 +52,7 @@ extension FieldFilter {
         let on = allCases.filter(filters.contains)
         guard !on.isEmpty else { return [] }
         return set.indicators.filter(\.isEnabled).flatMap { indicator -> [FieldFilterConflict] in
-            guard let rule = try? indicator.rule.expanded(with: set.collections) else { return [] }
+            guard let rule = try? indicator.rule.expanded(with: set.available) else { return [] }
             let rules: [(step: String?, predicate: String)]
             var spare = 0
             switch rule {

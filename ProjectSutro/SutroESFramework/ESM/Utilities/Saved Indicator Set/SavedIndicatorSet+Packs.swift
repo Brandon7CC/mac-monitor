@@ -179,10 +179,10 @@ extension SavedIndicatorSet {
         }
         let next = try baseline.replacement(from: payload)
         let nextShipped = Indicator.byID(next.indicators)
-        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here. A
-        /// pack's collections are expanded when it's built, so they name none of this Mac's.
+        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here. They
+        /// name only the pack's collections.
         let alone = CompiledIndicators(next.indicators, defaults: nextShipped, pack: next.sequence,
-                                       collections: IndicatorCollections(), reusing: compiled)
+                                       collections: next.collections, reusing: compiled)
         if let problem = alone.problems.first(where: { nextShipped[$0.id]?.isSupported == true }) {
             throw .cannotRun(name: nextShipped[problem.id]?.name ?? problem.id.uuidString, reason: problem.reason)
         }
@@ -199,7 +199,9 @@ extension SavedIndicatorSet {
             let limit: IndicatorFileError?
             (nextCompiled, limit) = CompiledIndicators.withinLimits(resolved.indicators, defaults: nextShipped,
                                                                     pack: next.sequence,
-                                                                    collections: resolved.collections,
+                                                                    collections: resolved.collections.including(
+                                                                        builtIn: next.collections,
+                                                                        unreadable: resolved.unreadableCollectionNames),
                                                                     reusing: compiled)
             let running = Set(saved.indicators.map(\.id)).subtracting(compiled.withheld)
             if let limit, !nextCompiled.withheld.isDisjoint(with: running) { throw limit }
@@ -254,7 +256,8 @@ extension SavedIndicatorSet {
     }
 
     /// The reply to a check: the set, its problems and the shipped indicators as installing the pack would leave
-    /// them. Call on ``queue``.
+    /// them, with the collections the pack would carry, so a reader of it expands and checks the indicators as the
+    /// pack would run them. Call on ``queue``.
     ///
     /// - Parameter plan: The set the pack makes.
     /// - Returns: The reply, which says nothing changed.
@@ -263,7 +266,10 @@ extension SavedIndicatorSet {
         answer.indicators = plan.saved.indicators
         answer.problems = plan.compiled.problems.map { IndicatorReply.Problem(id: $0.id, reason: $0.reason) }
         answer.pack = describe(plan.baseline)
-        answer.baseline = plan.baseline.indicators
+        answer.baseline = plan.baseline.indicators(
+            avoiding: Set(plan.saved.collections.names + plan.saved.unreadableCollectionNames))
+        answer.collections = plan.saved.collections.all
+        answer.builtInCollections = plan.baseline.collections.isEmpty ? nil : plan.baseline.collections.all
         return answer
     }
 }

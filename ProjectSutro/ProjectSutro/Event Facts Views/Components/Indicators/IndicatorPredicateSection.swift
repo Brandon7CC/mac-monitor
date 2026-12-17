@@ -55,7 +55,7 @@ struct IndicatorPredicateSection: View {
                             Text(step).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                         }
                         LaidOutPredicateView(layout: layouts[index].layout, name: indicator.name,
-                                             passed: passed(layouts[index].layout), collections: store.collections)
+                                             passed: passed(layouts[index].layout), collections: store.available)
                     }
                 }
                     .padding(.vertical, 8)
@@ -77,7 +77,7 @@ struct IndicatorPredicateSection: View {
     private func passed(_ layout: PredicateLayout) -> IndexSet {
         match.map {
             layout.passedLines(by: $0.fields, eventType: $0.eventType, isWholeRule: indicator.rule.kind != .sequence,
-                               collections: store.collections)
+                               collections: store.available)
         } ?? []
     }
 

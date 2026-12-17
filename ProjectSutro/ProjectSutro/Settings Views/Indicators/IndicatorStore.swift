@@ -29,6 +29,11 @@ final class IndicatorStore: ObservableObject {
     @Published private(set) var collections: IndicatorCollections {
         didSet { invalidate() }
     }
+    /// The collections of the indicators pack, which are built in, as the Security Extension last sent them
+    /// (``IndicatorBaseline/collections``).
+    @Published private(set) var builtInCollections: IndicatorCollections {
+        didSet { invalidate() }
+    }
     /// Changes with every edit, for views to make their summaries again.
     @Published private(set) var revision = 0
     /// This user's Mac Monitor 3.0 indicators, offered to the Mac's set once it's known, until taken or declined.
@@ -67,11 +72,17 @@ final class IndicatorStore: ObservableObject {
     private var silencedTwins: Set<UUID> = []
 
     /// The indicators and the collections they name, as the matchers, the Filters sheet and an export read them.
-    var set: IndicatorSet { IndicatorSet(indicators, collections: collections) }
+    var set: IndicatorSet {
+        IndicatorSet(indicators, collections: collections, builtIn: builtInCollections,
+                     unreadable: engine.unreadableCollections)
+    }
+
+    /// What the indicators' predicates can name: the Mac's collections and the pack's (``IndicatorSet/available``).
+    var available: IndicatorCollections { self.set.available }
 
     /// Forget what was made from the indicators and their collections, since either changed: the matchers, the
-    /// records' indicators, the offered list, the local problems, the counts of each collection's users, the twins
-    /// not drawn and each event's marks.
+    /// records' indicators, the offered list, the local problems, the counts of each collection's users, the pack's
+    /// too, the twins not drawn and each event's marks.
     private func invalidate() {
         revision += 1
         eventMatcher = nil
@@ -79,6 +90,7 @@ final class IndicatorStore: ObservableObject {
         offeredCache = nil
         localProblems = nil
         useCounts = nil
+        builtInUseCounts = nil
         silencedTwins = Self.silencedTwins(of: indicators)
         marks.removeAllObjects()
     }
@@ -101,6 +113,7 @@ final class IndicatorStore: ObservableObject {
         overlay = IndicatorOverlay(defaults: defaults)
         indicators = overlay.applied(to: engine.indicators)
         collections = engine.collections
+        builtInCollections = engine.builtInCollections
         silencedTwins = Self.silencedTwins(of: indicators)
         follow(engine)
     }
@@ -123,7 +136,8 @@ final class IndicatorStore: ObservableObject {
     /// - Parameter engine: The engine.
     private func follow(_ engine: IndicatorEngine) {
         let changes = engine.$indicators.map { _ in () }
-            .merge(with: engine.$collections.map { _ in () }, engine.$connection.map { _ in () })
+            .merge(with: engine.$collections.map { _ in () }, engine.$builtInCollections.map { _ in () },
+                   engine.$connection.map { _ in () })
         observers = [
             engine.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() },
             changes.dropFirst(3).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.rebuild() },
@@ -140,6 +154,9 @@ final class IndicatorStore: ObservableObject {
         let next = overlay.applied(to: engine.indicators)
         if next != indicators { indicators = next }
         if !engine.collections.isIdentical(to: collections) { collections = engine.collections }
+        if !engine.builtInCollections.isIdentical(to: builtInCollections) {
+            builtInCollections = engine.builtInCollections
+        }
         guard engine.connection == .connected else { return }
         let offer = IndicatorImportOffer.pending(in: defaults, mac: engine.indicators)
         if offer != importOffer { importOffer = offer }
@@ -167,6 +184,16 @@ final class IndicatorStore: ObservableObject {
         return counts
     }
     private var useCounts: [String: Int]?
+
+    /// How many indicators use each of the pack's collections, by its name (``IndicatorSet/builtInUseCounts``),
+    /// counted once until the indicators or the collections change.
+    var builtInCollectionUseCounts: [String: Int] {
+        if let builtInUseCounts { return builtInUseCounts }
+        let counts = set.builtInUseCounts
+        builtInUseCounts = counts
+        return counts
+    }
+    private var builtInUseCounts: [String: Int]?
 
     /// An event's record, pretty-printed as Export telemetry writes it, with its indicators under `indicators`: the
     /// Security Extension's verdicts, or those it matches now: what the JSON tab shows and ⌘C copies.
@@ -220,7 +247,7 @@ final class IndicatorStore: ObservableObject {
         if engine.connection == .connected { return engine.problems[indicator.id] }
         if localProblems == nil {
             let problems = indicators.compactMap { indicator in
-                indicator.sensorProblem(with: collections).map { (indicator.id, $0) }
+                indicator.sensorProblem(with: available).map { (indicator.id, $0) }
             }
             localProblems = Dictionary(problems) { first, _ in first }
         }

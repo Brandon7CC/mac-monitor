@@ -25,6 +25,7 @@ extension SavedIndicatorSet {
         case .removeCollection: try removing(request, from: &next)
         default: next.indicators = try nextIndicators(for: request)
         }
+        next.settleShipped()
         return next
     }
 
@@ -40,10 +41,10 @@ extension SavedIndicatorSet {
         case .list, .checkPack, .installPack, .setPackMode, .setCollections, .removeCollection:
             return indicators
         case .add:
-            try IndicatorFile.validateIncoming(request.indicators, collections: saved.collections)
+            try IndicatorFile.validateIncoming(request.indicators, collections: available(for: saved))
             return IndicatorExchange.merge(request.indicators, into: indicators).indicators
         case .replace:
-            try IndicatorFile.validateIncoming(request.indicators, collections: saved.collections)
+            try IndicatorFile.validateIncoming(request.indicators, collections: available(for: saved))
             return request.indicators
         case .reset:
             return defaults
@@ -89,7 +90,7 @@ extension SavedIndicatorSet {
             indicator.take(request.fields, from: edit)
             return indicator
         }
-        try IndicatorFile.validateIncoming(next.filter { incoming[$0.id] != nil }, collections: saved.collections)
+        try IndicatorFile.validateIncoming(next.filter { incoming[$0.id] != nil }, collections: available(for: saved))
         return next
     }
 

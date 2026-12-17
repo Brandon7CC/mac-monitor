@@ -317,7 +317,7 @@ public final class SavedIndicatorSet {
             let limit: IndicatorFileError?
             (nextCompiled, limit) = CompiledIndicators.withinLimits(nextSaved.indicators, defaults: shipped,
                                                                     pack: baseline.sequence,
-                                                                    collections: nextSaved.collections,
+                                                                    collections: available(for: nextSaved),
                                                                     reusing: compiled)
             if let limit, !nextCompiled.withheld.isSubset(of: compiled.withheld) { throw limit }
             let changes = nextSaved.collectionChanges(from: saved)
@@ -364,7 +364,9 @@ public final class SavedIndicatorSet {
         let had = Indicator.byID(saved.indicators)
         for indicator in next {
             guard let reason = reasons[indicator.id] else { continue }
-            let ruleChanged = had[indicator.id]?.rule != indicator.rule && shipped[indicator.id]?.rule != indicator.rule
+            let original = shipped[indicator.id]
+            let ruleChanged = had[indicator.id]?.rule != indicator.rule && original?.rule != indicator.rule
+                && original?.expandedRule != indicator.rule
             guard ruleChanged || !collections.isDisjoint(with: indicator.rule.collectionNames) else { continue }
             throw .cannotRun(indicator.name, reason)
         }
@@ -396,7 +398,8 @@ public final class SavedIndicatorSet {
         return IndicatorReply(status: status, changed: changed, indicators: saved.indicators,
                               problems: compiled.problems.map { IndicatorReply.Problem(id: $0.id, reason: $0.reason) },
                               failure: failure, notice: notice, readOnly: state != .writable,
-                              pack: describe(baseline), baseline: defaults, collections: saved.collections.all,
-                              unreadableCollections: unreadable.isEmpty ? nil : unreadable)
+                              pack: describe(baseline), baseline: settledDefaults, collections: saved.collections.all,
+                              unreadableCollections: unreadable.isEmpty ? nil : unreadable,
+                              builtInCollections: baseline.collections.isEmpty ? nil : baseline.collections.all)
     }
 }

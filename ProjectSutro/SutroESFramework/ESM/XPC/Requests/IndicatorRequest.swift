@@ -250,6 +250,10 @@ public struct IndicatorReply: XPCReply, Equatable {
     /// build's, or one past a limit. A collection with one of these names replaces it, and removing one by name takes
     /// it out. `nil` from a Security Extension older than 3.4, and from one that keeps none.
     public var unreadableCollections: [String]?
+    /// The collections of the shipped indicators' pack, in name order, which a Mac that has the pack has built in
+    /// (``IndicatorBaseline/collections``). `nil` from a Security Extension older than 3.4, and for a build's own
+    /// indicators, which have none.
+    public var builtInCollections: [IndicatorCollection]?
 
     /// - Parameters:
     ///   - status: How the request went.
@@ -264,10 +268,12 @@ public struct IndicatorReply: XPCReply, Equatable {
     ///   - baseline: The shipped indicators the set is saved against.
     ///   - collections: The Mac's collections.
     ///   - unreadableCollections: The names of the saved collections this build can't read.
+    ///   - builtInCollections: The collections of the shipped indicators' pack.
     public init(status: Status, changed: Bool = false, indicators: [Indicator], problems: [Problem] = [],
                 failure: String? = nil, notice: String? = nil, access: MuteAccess? = nil, readOnly: Bool = false,
                 pack: IndicatorPackStatus? = nil, baseline: [Indicator]? = nil,
-                collections: [IndicatorCollection]? = nil, unreadableCollections: [String]? = nil) {
+                collections: [IndicatorCollection]? = nil, unreadableCollections: [String]? = nil,
+                builtInCollections: [IndicatorCollection]? = nil) {
         self.status = status
         self.changed = changed
         self.indicators = indicators
@@ -280,6 +286,7 @@ public struct IndicatorReply: XPCReply, Equatable {
         self.baseline = baseline
         self.collections = collections
         self.unreadableCollections = unreadableCollections
+        self.builtInCollections = builtInCollections
     }
 }
 
@@ -313,6 +320,8 @@ extension IndicatorReply {
         collections = (try? container.decodeIfPresent([Lossy<IndicatorCollection>].self, forKey: .collections))?
             .compactMap(\.value)
         unreadableCollections = try? container.decodeIfPresent([String].self, forKey: .unreadableCollections)
+        builtInCollections = (try? container.decodeIfPresent([Lossy<IndicatorCollection>].self,
+                                                             forKey: .builtInCollections))?.compactMap(\.value)
     }
 }
 

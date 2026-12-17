@@ -54,18 +54,26 @@ public struct IndicatorPackOffer: Equatable, Identifiable, Sendable {
     /// - Parameters:
     ///   - preview: The Security Extension's answer to a check: the set as installing the pack would leave it.
     ///   - indicators: The set as it stands.
+    ///   - collections: The collections the set's predicates can name, so an indicator the pack only spells another way
+    ///     isn't counted as changed.
     ///   - pack: The release this Mac has.
     /// - Returns: The offer, or `nil` when the check found nothing later.
-    init?(_ preview: IndicatorReply, over indicators: [Indicator], pack: IndicatorPackStatus?) {
+    init?(_ preview: IndicatorReply, over indicators: [Indicator],
+          collections: IndicatorCollections = IndicatorCollections(), pack: IndicatorPackStatus?) {
         guard preview.status == .ok, let found = preview.pack, found.sequence > (pack?.sequence ?? 0) else {
             return nil
         }
         let next = Indicator.byID(preview.indicators)
         let current = Set(indicators.map(\.id))
+        let after = IndicatorSet(preview).available
         self.init(sequence: found.sequence,
                   added: preview.indicators.filter { !current.contains($0.id) }.map(\.name),
                   removed: indicators.filter { next[$0.id] == nil }.map(\.name),
-                  changed: indicators.compactMap { old in next[old.id].flatMap { $0 == old ? nil : $0.name } },
+                  changed: indicators.compactMap { old in
+                      next[old.id].flatMap {
+                          $0.isEqual(ignoringRuleSpelling: old, using: after, and: collections) ? nil : $0.name
+                      }
+                  },
                   total: preview.indicators.count, published: found.published, notes: preview.notes)
     }
 

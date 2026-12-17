@@ -61,7 +61,7 @@ extension SavedIndicatorSet {
         next.forgetUnreadableCollections(named: Set(incoming.all.map(\.name)))
         let replacing = request.operation == .replace
         guard replacing || !request.indicators.isEmpty else { return }
-        try IndicatorFile.validateIncoming(request.indicators, collections: next.collections)
+        try IndicatorFile.validateIncoming(request.indicators, collections: available(for: next))
         next.indicators = replacing ? request.indicators
             : IndicatorExchange.merge(request.indicators, into: next.indicators).indicators
     }

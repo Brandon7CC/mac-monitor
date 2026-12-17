@@ -63,9 +63,9 @@ extension SavedIndicatorSet {
     ///
     /// - Returns: The shipped indicators, compiled: the set to fall back to, whose rules a saved set reuses.
     func selfTest() -> CompiledIndicators {
-        /// The shipped indicators name no collection: a pack's are expanded when it's built.
+        /// The shipped indicators name only the pack's collections.
         let shippedSet = CompiledIndicators(defaults, defaults: shipped, pack: baseline.sequence,
-                                            collections: IndicatorCollections())
+                                            collections: baseline.collections)
         defaultProblems = shippedSet.problems
         for problem in shippedSet.problems {
             logger.fault("""
@@ -110,7 +110,8 @@ extension SavedIndicatorSet {
             try IndicatorFile.validate(file.saved.indicators)
             (loaded, limit) = CompiledIndicators.withinLimits(file.saved.indicators, defaults: shipped,
                                                               pack: baseline.sequence,
-                                                              collections: file.saved.collections, reusing: shippedSet)
+                                                              collections: available(for: file.saved),
+                                                              reusing: shippedSet)
         } catch IndicatorFileError.unsupportedVersion(let version) {
             saved = SavedIndicators(defaults, defaults: defaults)
             compiled = shippedSet
