@@ -33,7 +33,11 @@ final class SavedIndicatorSetBuiltInCollectionTests: XCTestCase {
         set.load()
     }
 
-    /// The pack's indicator, as the set lists it.
+    /// The pack's indicator, as a reply lists it.
+    ///
+    /// - Parameter reply: The reply.
+    /// - Returns: The indicator.
+    /// - Throws: If the reply doesn't list it.
     private func listed(_ reply: IndicatorReply) throws -> Indicator {
         try XCTUnwrap(reply.indicators.first { $0.id == pack.indicators[0].id })
     }
@@ -147,5 +151,67 @@ final class SavedIndicatorSetBuiltInCollectionTests: XCTestCase {
                        .event(try IndicatorPackCollectionTests.expanded))
         XCTAssertTrue(written.allSatisfy { !$0.rule.collectionNames.contains("launch_folders") })
         XCTAssertEqual(written.first { $0.id == user.id }?.rule.collectionNames, ["mine"])
+    }
+
+    /// A saved collection the Security Extension can't read, with the pack's collection's name, counts as the Mac's:
+    /// the pack's is left out and its indicator runs as its expanded predicate, and removing it by name brings the form
+    /// back.
+    func testAnUnreadableCollectionWithThePacksNameIsAConflict() throws {
+        let kept: [[String: Any]] = [
+            ["kind": "collection",
+             "collection": ["name": "launch_folders", "entries": [["kind": "glob", "value": "*"]]]],
+        ]
+        let object: [String: Any] = ["version": 1, "saved": ["entries": kept, "deleted": []]]
+        try writeIndicatorFile(JSONSerialization.data(withJSONObject: object), in: directory)
+        set = SavedIndicatorSet(directory: directory, owner: getuid(),
+                                linked: IndicatorBaseline(installed: pack, source: .linked))
+        set.load()
+        let reply = set.send(IndicatorRequest(.list))
+        XCTAssertEqual(reply.unreadableCollections, ["launch_folders"])
+        XCTAssertEqual(reply.builtInCollections?.map(\.name), ["launch_folders"])
+        XCTAssertEqual(reply.collections, [])
+        XCTAssertEqual(try listed(reply).rule, .event(try IndicatorPackCollectionTests.expanded))
+        XCTAssertTrue(try listed(reply).sameIndicator(as: pack.indicators[0]))
+        XCTAssertEqual(reply.baseline?.first?.rule, .event(try IndicatorPackCollectionTests.expanded))
+        XCTAssertTrue(reply.problems.isEmpty)
+        let seen = IndicatorSet(reply)
+        XCTAssertEqual(seen.conflicts, ["launch_folders"])
+        XCTAssertNil(seen.available["launch_folders"], "Nothing the Mac can use has the name")
+
+        let removed = set.send(IndicatorRequest(.removeCollection, collection: "launch_folders"))
+        XCTAssertEqual(removed.status, .ok, removed.failure ?? "")
+        XCTAssertNil(removed.unreadableCollections)
+        XCTAssertEqual(try listed(removed).rule, .event(IndicatorPackCollectionTests.form))
+        XCTAssertEqual(IndicatorSet(removed).conflicts, [])
+    }
+
+    /// A reply from a Security Extension older than 3.4 has no `builtInCollections` key, and reads as a Mac with none:
+    /// its predicates name only the Mac's own collections.
+    func testAReplyWithoutTheKeyReadsAsNone() throws {
+        let reply = set.send(IndicatorRequest(.list))
+        XCTAssertEqual(reply.builtInCollections?.map(\.name), ["launch_folders"])
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: reply.encoded()) as? [String: Any])
+        XCTAssertNotNil(object.removeValue(forKey: "builtInCollections"))
+        let old = try XCTUnwrap(IndicatorReply.decode(JSONSerialization.data(withJSONObject: object)))
+        XCTAssertEqual(old.status, .ok)
+        XCTAssertNil(old.builtInCollections)
+        XCTAssertTrue(IndicatorSet(old).builtIn.isEmpty)
+        XCTAssertEqual(IndicatorSet(old).available.names, [])
+        XCTAssertEqual(IndicatorSet(old).conflicts, [])
+    }
+
+    /// An export on a Mac where a collection of its own has the pack's collection's name leaves `$name` as written,
+    /// since the Mac's collection is the one named, and lists it with the file.
+    func testExportLeavesANameTheMacsCollectionShadows() throws {
+        let mine = launchFolders(entries: [.init(.subpath, "/tmp")])
+        let user = collectionUser("Mine")
+        let reply = set.send(IndicatorRequest(.setCollections, indicators: [user], collections: [mine]))
+        XCTAssertEqual(reply.status, .ok, reply.failure ?? "")
+        let seen = IndicatorSet(reply)
+        XCTAssertEqual(seen.conflicts, ["launch_folders"])
+        let (written, collections) = seen.exported(reply.indicators)
+        XCTAssertEqual(written, reply.indicators, "Nothing is expanded: every name is the Mac's")
+        XCTAssertEqual(written.first { $0.id == user.id }?.rule.collectionNames, ["launch_folders"])
+        XCTAssertEqual(collections, [mine])
     }
 }
