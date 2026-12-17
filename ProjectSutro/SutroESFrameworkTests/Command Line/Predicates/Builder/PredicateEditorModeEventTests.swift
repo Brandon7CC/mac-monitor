@@ -154,4 +154,32 @@ final class PredicateEditorModeEventTests: XCTestCase {
         XCTAssertEqual(mode.eventChoice, .event("close"))
         XCTAssertNil(mode.loaded)
     }
+
+    // MARK: Whether the rows are open
+    /// The text always takes clicks and typing. Only the builder waits for an event: a new predicate switched to the
+    /// text, a predicate the builder refuses, which opens in the text, and a builder that failed to show one all
+    /// keep the whole predicate editable.
+    func testTheTextIsAlwaysOpen() throws {
+        var new = PredicateEditorMode(text: "")
+        XCTAssertEqual(new.mode, .builder)
+        XCTAssertFalse(new.rowsAreOpen)
+        new.select(.text, text: "")
+        XCTAssertEqual(new.eventChoice, .unchosen)
+        XCTAssertTrue(new.rowsAreOpen)
+        new.select(.builder, text: "")
+        XCTAssertFalse(new.rowsAreOpen)
+        XCTAssertEqual(new.choose(.event("exec"), rows: nil), "event.exec != nil")
+        XCTAssertTrue(new.rowsAreOpen)
+
+        let refused = PredicateEditorMode(text: "event.exec.args.@sum > 2")
+        XCTAssertEqual(refused.mode, .text)
+        XCTAssertEqual(refused.eventChoice, .unchosen)
+        XCTAssertTrue(refused.rowsAreOpen)
+
+        var failed = PredicateEditorMode(text: "")
+        failed.failed()
+        XCTAssertEqual(failed.mode, .text)
+        XCTAssertTrue(failed.rowsAreOpen)
+        XCTAssertTrue(PredicateEditorMode(text: "process.ppid == 1").rowsAreOpen)
+    }
 }

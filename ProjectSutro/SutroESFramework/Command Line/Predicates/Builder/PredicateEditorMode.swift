@@ -45,6 +45,8 @@ public struct PredicateEditorMode: Equatable {
     public private(set) var eventChoice = EventChoice.unchosen
     /// The event the Event menu has picked, or `nil` for none or any event.
     public var event: String? { eventChoice.event }
+    /// Can the rows be added to? The text always can. The builder can once an event or any event is picked.
+    public var rowsAreOpen: Bool { mode == .text || eventChoice != .unchosen }
     /// The rows the builder shows after its next load, or `nil` for one blank row. A predicate's event isn't among
     /// them, which the menu shows.
     public private(set) var loaded: NSPredicate?

@@ -48,7 +48,7 @@ struct PredicateBuilderView: NSViewRepresentable {
         if let editor = scrollView.documentView as? PredicateBuilderEditor {
             editor.reorders = context.environment.isEnabled
             editor.event = state.mode.event
-            editor.isEditable = state.mode.eventChoice != .unchosen
+            editor.isEditable = state.mode.rowsAreOpen
             let seen = context.environment.predicateSeenValues
             editor.valueSource = PredicateValueSource(collections: collections) { await seen?($0) }
         }

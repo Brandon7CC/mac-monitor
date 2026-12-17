@@ -90,9 +90,9 @@ struct PredicateField<Leading: View>: View {
         }
     }
 
-    /// Can the builder's rows be added to? Not before an event is chosen.
+    /// Can the rows be added to? The text always can, and the builder not before an event is chosen.
     private var rowsAreOpen: Bool {
-        state.mode.eventChoice != .unchosen
+        state.mode.rowsAreOpen
     }
 
     /// The Event menu, and what to do before an event is chosen.
