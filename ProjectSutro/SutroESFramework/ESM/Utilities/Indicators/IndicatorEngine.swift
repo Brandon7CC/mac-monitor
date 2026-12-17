@@ -48,6 +48,8 @@ public final class IndicatorEngine: ObservableObject {
     /// The user default that keeps the collections that set's predicates name, as a JSON array of collections,
     /// written with it.
     public static let collectionsCacheKey = "indicators.collections.cache"
+    /// Where the pack's collections are kept (``builtInCollections``).
+    public static let builtInCollectionsCacheKey = "indicators.builtin.cache"
     /// The user default that keeps Mac Monitor's own indicators as the Security Extension last sent them, as a JSON
     /// array of indicators.
     public static let baselineCacheKey = "indicators.baseline.cache"
@@ -67,6 +69,10 @@ public final class IndicatorEngine: ObservableObject {
     /// The collections the set's predicates name, as the Security Extension last sent them, or the cache's until it
     /// does. None from one older than 3.4, which has none.
     @Published public private(set) var collections: IndicatorCollections
+    /// The collections of the pack the shipped indicators are, which are built in (``IndicatorBaseline/collections``),
+    /// as the Security Extension last sent them, or the cache's until it does. This build's pack's until a cache is
+    /// kept. None from a Security Extension older than 3.4.
+    @Published public private(set) var builtInCollections: IndicatorCollections
     /// The names of the saved collections the Security Extension can't read, kept as they were saved, in name order
     /// (``IndicatorReply/unreadableCollections``): a collection with one of these names replaces it, and removing
     /// one by name takes it out. None until it answers.
@@ -104,7 +110,10 @@ public final class IndicatorEngine: ObservableObject {
     public var canChangeIndicators: Bool { connection == .connected && access == .write && !isReadOnly }
 
     /// The set and the collections its predicates name, as the readers that match them take them.
-    public var indicatorSet: IndicatorSet { IndicatorSet(indicators, collections: collections) }
+    public var indicatorSet: IndicatorSet {
+        IndicatorSet(indicators, collections: collections, builtIn: builtInCollections,
+                     unreadable: unreadableCollections)
+    }
 
     private let defaults: UserDefaults
     private var transport: Transport?
@@ -122,7 +131,7 @@ public final class IndicatorEngine: ObservableObject {
         self.defaults = defaults
         self.transport = transport
         let cached = Self.cachedSet(in: defaults)
-        (indicators, collections) = (cached.indicators, cached.collections)
+        (indicators, collections, builtInCollections) = (cached.indicators, cached.collections, cached.builtIn)
     }
 
     /// Send requests over a transport from now on, and ask for the set again after each change the Security
@@ -146,13 +155,20 @@ public final class IndicatorEngine: ObservableObject {
     /// collection past the Mac's limits. A set Mac Monitor 3.3 and earlier kept reads with no collections.
     ///
     /// - Parameter defaults: Where it's kept.
-    /// - Returns: It, or ``Indicator/defaults`` with no collections when none was kept or it can't be read.
+    /// - Returns: It, or ``Indicator/defaults`` with no collections of the Mac's when none was kept or it can't be
+    ///   read. Its built in collections are those kept, or this build's pack's.
     public static func cachedSet(in defaults: UserDefaults = .standard) -> IndicatorSet {
         let indicators = defaults.data(forKey: cacheKey).flatMap(lossyIndicators) ?? Indicator.defaults
-        let collections = defaults.data(forKey: collectionsCacheKey)
-            .flatMap { try? JSONDecoder().decode([Lossy<IndicatorCollection>].self, from: $0) }?
-            .compactMap(\.value) ?? []
-        return IndicatorSet(indicators, collections: IndicatorCollections(keeping: collections))
+        let collections = lossyCollections(defaults.data(forKey: collectionsCacheKey)) ?? []
+        let builtIn = lossyCollections(defaults.data(forKey: builtInCollectionsCacheKey))
+            .map(IndicatorCollections.init(keeping:)) ?? LinkedIndicatorPack.pack.collections
+        return IndicatorSet(indicators, collections: IndicatorCollections(keeping: collections), builtIn: builtIn)
+    }
+
+    /// - Parameter data: A cached list of collections.
+    /// - Returns: Those that read, or `nil` when none was kept.
+    private static func lossyCollections(_ data: Data?) -> [IndicatorCollection]? {
+        data.flatMap { try? JSONDecoder().decode([Lossy<IndicatorCollection>].self, from: $0) }?.compactMap(\.value)
     }
 
     /// Mac Monitor's own indicators as the Security Extension last sent them, read on any thread, such as an
@@ -249,9 +265,12 @@ public final class IndicatorEngine: ObservableObject {
         publish(reply.unreadableCollections ?? [], to: \.unreadableCollections)
         /// The indicators and their collections change together, and are kept together.
         let next = IndicatorSet(reply)
-        let cached = [Self.cacheKey, Self.collectionsCacheKey].allSatisfy { defaults.data(forKey: $0) != nil }
+        let cached = [Self.cacheKey, Self.collectionsCacheKey, Self.builtInCollectionsCacheKey]
+            .allSatisfy { defaults.data(forKey: $0) != nil }
         guard !next.isIdentical(to: indicatorSet) || !cached else { return }
         if !next.collections.isIdentical(to: collections) { collections = next.collections }
+        if !next.builtIn.isIdentical(to: builtInCollections) { builtInCollections = next.builtIn }
+        defaults.set(try? JSONEncoder().encode(next.builtIn.all), forKey: Self.builtInCollectionsCacheKey)
         if !next.indicators.isIdentical(to: indicators) { indicators = next.indicators }
         defaults.set(try? JSONEncoder().encode(next.collections.all), forKey: Self.collectionsCacheKey)
         defaults.set(try? JSONEncoder().encode(next.indicators), forKey: Self.cacheKey)

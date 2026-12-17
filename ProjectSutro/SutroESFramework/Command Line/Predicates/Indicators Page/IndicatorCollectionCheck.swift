@@ -84,7 +84,7 @@ public struct IndicatorCollectionCheck {
         staleProblem = Self.staleProblem(of: draft, in: set.collections)
 
         let used = saved ?? collection.name
-        var expanding = set.collections
+        var expanding = set.available
         if let saved, saved != collection.name { expanding.remove(named: saved) }
         try? expanding.set(collection)
         users = used.isEmpty ? [] : set.users(of: used).map { indicator in

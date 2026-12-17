@@ -93,7 +93,7 @@ public final class IndicatorCommand {
                 let targets = try IndicatorLookup(indicators: reply.indicators).unique(references)
                 completion(output.writeResult(Data(IndicatorTable.details(
                     targets, problems: reply.problems, defaults: reply.shipped,
-                    collections: IndicatorSet(reply).collections).utf8)))
+                    collections: IndicatorSet(reply).available).utf8)))
             }
         case .export(let references) where references.isEmpty:
             run(.list(format: .json), completion: completion)
@@ -198,7 +198,7 @@ public final class IndicatorCommand {
             throw CommandLineFailure.olderSecurityExtension(since: IndicatorCollections.since)
         }
         do throws(IndicatorCollections.UseProblem) {
-            _ = try indicator.rule.expanded(with: IndicatorSet(reply).collections)
+            _ = try indicator.rule.expanded(with: IndicatorSet(reply).available)
         } catch {
             throw CommandLineFailure(.dataError, "\(refusal) \(TerminalSafeText.text(error.description))")
         }
@@ -238,9 +238,9 @@ public final class IndicatorCommand {
     /// - Throws: ``CommandLineFailure`` (70) when they can't be encoded, so nothing is written and the command fails
     ///   rather than leave an empty file.
     func file(of indicators: [Indicator], from reply: IndicatorReply) throws -> String {
-        let collections = IndicatorSet(reply).collections.used(by: indicators)
+        let (written, collections) = IndicatorSet(reply).exported(indicators)
         do {
-            return String(decoding: try encode(indicators, collections), as: UTF8.self) + "\n"
+            return String(decoding: try encode(written, collections), as: UTF8.self) + "\n"
         } catch {
             throw CommandLineFailure(.software, """
                 The indicators couldn't be written as JSON: \(TerminalSafeText.text(error.localizedDescription))

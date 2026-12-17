@@ -126,8 +126,8 @@ public struct IndicatorTestRun {
     ///
     /// - Returns: The report.
     func run() -> IndicatorTestReport {
-        /// A pack's collections are expanded when it's built, so its indicators name none.
-        var replay = IndicatorReplay(pack.indicators.filter(\.isSupported), collections: IndicatorCollections())
+        /// A pack's indicators name only its own collections.
+        var replay = IndicatorReplay(pack.indicators.filter(\.isSupported), collections: pack.collections)
         let problems = compileProblems(replay.compiled)
         var report = IndicatorTestReport(pack: pack, problems: problems)
         let failing = Set(problems.map(\.indicator.id))

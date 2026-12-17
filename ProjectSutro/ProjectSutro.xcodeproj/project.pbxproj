@@ -274,6 +274,7 @@
 		3D4F00000000000000000016 /* SavedIndicatorSet+Verifying.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */; };
 		3D4F00000000000000000014 /* SavedIndicatorSet+Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */; };
 		3D4F0000000000000000000A /* SavedIndicatorSet+Changes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */; };
+		6C0C5B0000000000010002 /* SavedIndicatorSet+BuiltIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C5B0000000000010001 /* SavedIndicatorSet+BuiltIn.swift */; };
 		6C0C5A000000000000000004 /* SavedIndicatorSet+Collections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */; };
 		3D4F00000000000000000006 /* SavedIndicatorSet+Packs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000005 /* SavedIndicatorSet+Packs.swift */; };
 		4D4D00000000000000000051 /* IndicatorInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D00000000000000000050 /* IndicatorInvocation.swift */; };
@@ -1290,6 +1291,7 @@
 		3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Verifying.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Updates.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Changes.swift"; sourceTree = "<group>"; };
+		6C0C5B0000000000010001 /* SavedIndicatorSet+BuiltIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+BuiltIn.swift"; sourceTree = "<group>"; };
 		6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Collections.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000005 /* SavedIndicatorSet+Packs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SavedIndicatorSet+Packs.swift"; sourceTree = "<group>"; };
 		4D4D00000000000000000050 /* IndicatorInvocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorInvocation.swift; sourceTree = "<group>"; };
@@ -3788,6 +3790,7 @@
 				4D4D0000000000000000004B /* SavedIndicatorSet.swift */,
 				3D4F00000000000000000009 /* SavedIndicatorSet+Changes.swift */,
 				6C0C5A000000000000000003 /* SavedIndicatorSet+Collections.swift */,
+				6C0C5B0000000000010001 /* SavedIndicatorSet+BuiltIn.swift */,
 				4D4D0000000000000000004D /* SavedIndicatorSet+Loading.swift */,
 				3D4F00000000000000000015 /* SavedIndicatorSet+Verifying.swift */,
 				3D4F00000000000000000013 /* SavedIndicatorSet+Updates.swift */,
@@ -6290,6 +6293,7 @@
 				3D4F00000000000000000014 /* SavedIndicatorSet+Updates.swift in Sources */,
 				3D4F0000000000000000000A /* SavedIndicatorSet+Changes.swift in Sources */,
 				6C0C5A000000000000000004 /* SavedIndicatorSet+Collections.swift in Sources */,
+				6C0C5B0000000000010002 /* SavedIndicatorSet+BuiltIn.swift in Sources */,
 				3D4F00000000000000000006 /* SavedIndicatorSet+Packs.swift in Sources */,
 				28AF16612923099400AA75A5 /* ESMessage+CoreDataClass.swift in Sources */,
 				28A2501B299FF635007B0753 /* FileRenameEvent.swift in Sources */,

@@ -179,10 +179,10 @@ extension SavedIndicatorSet {
         }
         let next = try baseline.replacement(from: payload)
         let nextShipped = Indicator.byID(next.indicators)
-        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here. A
-        /// pack's collections are expanded when it's built, so they name none of this Mac's.
+        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here. They
+        /// name only the pack's collections.
         let alone = CompiledIndicators(next.indicators, defaults: nextShipped, pack: next.sequence,
-                                       collections: IndicatorCollections(), reusing: compiled)
+                                       collections: next.collections, reusing: compiled)
         if let problem = alone.problems.first(where: { nextShipped[$0.id]?.isSupported == true }) {
             throw .cannotRun(name: nextShipped[problem.id]?.name ?? problem.id.uuidString, reason: problem.reason)
         }
@@ -199,7 +199,9 @@ extension SavedIndicatorSet {
             let limit: IndicatorFileError?
             (nextCompiled, limit) = CompiledIndicators.withinLimits(resolved.indicators, defaults: nextShipped,
                                                                     pack: next.sequence,
-                                                                    collections: resolved.collections,
+                                                                    collections: resolved.collections.including(
+                                                                        builtIn: next.collections,
+                                                                        unreadable: resolved.unreadableCollectionNames),
                                                                     reusing: compiled)
             let running = Set(saved.indicators.map(\.id)).subtracting(compiled.withheld)
             if let limit, !nextCompiled.withheld.isDisjoint(with: running) { throw limit }

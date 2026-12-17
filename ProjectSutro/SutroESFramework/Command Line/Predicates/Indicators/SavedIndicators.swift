@@ -152,6 +152,23 @@ public struct SavedIndicators {
         }
         let listed = Set(indicators.map(\.id))
         indicators += defaults.filter { !listed.contains($0.id) && !deleted.contains($0.id) }
+        settleShipped()
+    }
+
+    /// Spell each shipped indicator nobody edited the way this Mac can run it. A pack's indicator has its collections
+    /// named (``IndicatorPack``), unless a collection of this Mac's, readable or not, has the name of one of them.
+    /// The Mac's own is used then, so the indicator is its expanded predicate. Call after the collections or the
+    /// shipped indicators change.
+    mutating func settleShipped() {
+        let taken = Set(collections.names + unreadableCollectionNames)
+        let shipped = Indicator.byID(defaults)
+        for index in indicators.indices {
+            guard let original = shipped[indicators[index].id], let expanded = original.expandedRule,
+                  indicators[index].hasSameRule(as: original) else { continue }
+            let named = taken.isDisjoint(with: original.rule.collectionNames)
+            indicators[index].rule = named ? original.rule : expanded
+            indicators[index].expandedRule = expanded
+        }
     }
 
     /// Does a saved reference name a kind of rule this build knows? As ``Indicator/init(from:)`` reads a full entry's

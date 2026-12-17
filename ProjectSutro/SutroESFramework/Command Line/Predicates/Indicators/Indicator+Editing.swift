@@ -61,7 +61,10 @@ public extension Indicator {
             case .description: description = other.description
             case .symbol: symbol = other.symbol
             case .color: color = other.color
-            case .predicate: rule = other.rule
+            case .predicate:
+                /// A rule written another way is no longer the pack's.
+                if rule != other.rule { expandedRule = nil }
+                rule = other.rule
             case .tactic: tactic = other.tactic
             case .technique: technique = other.technique
             case .severity: severity = other.severity
@@ -76,6 +79,7 @@ public extension Indicator {
     /// - Returns: `true` when ``changedFields(to:)`` is empty.
     func sameIndicator(as other: Indicator) -> Bool {
         var mine = self
+        mine.alignRule(with: other)
         mine.id = other.id
         mine.isEnabled = other.isEnabled
         mine.copyViews(from: other)

@@ -101,6 +101,12 @@ public struct Indicator: Codable, Identifiable, Hashable {
     /// The oldest Mac Monitor that can run it, for one an indicator pack ships, or `nil` for any. A newer one is kept
     /// but not run (``isSupported``).
     public var minEngine: ReleaseVersion?
+    /// For an entry a pack ships with its collections named, the pack's expanded predicate, the one Mac Monitor 3.3
+    /// and earlier run. ``rule`` is then the one that names the collections, or this same rule when a collection of
+    /// this Mac's has one of their names (``IndicatorPack``). Either way it's one rule, so an indicator nobody edited
+    /// is never read as changed (``hasSameRule(as:)``). `nil` for every other indicator, and never saved, sent or
+    /// exported.
+    public var expandedRule: Rule?
 
     /// Does its symbol mark its events in the event tables? Setting it changes only the symbol, as builds before
     /// ``tableMarks`` saved it.
@@ -242,6 +248,7 @@ extension Indicator {
     ///   differ.
     func hasSameRule(as other: Indicator) -> Bool {
         var mine = self
+        mine.alignRule(with: other)
         mine.copySwitches(from: other)
         mine.tactic = other.tactic
         mine.technique = other.technique
@@ -249,6 +256,25 @@ extension Indicator {
         mine.revision = other.revision
         mine.minEngine = other.minEngine
         return mine == other
+    }
+
+    /// Is its rule the same as another's, written either way? A pack's indicator is its expanded predicate or the same
+    /// predicate naming the pack's collections (``expandedRule``), and one of them in common is one rule.
+    ///
+    /// - Parameter other: Another indicator.
+    /// - Returns: `true` when they have a spelling of their rule in common.
+    func writesSameRule(as other: Indicator) -> Bool {
+        let theirs = [other.rule, other.expandedRule].compactMap { $0 }
+        return [rule, expandedRule].compactMap { $0 }.contains(where: theirs.contains)
+    }
+
+    /// Spell its rule the way another indicator does when it's the same rule written the other way
+    /// (``writesSameRule(as:)``), so a comparison of the two finds no difference in the rule.
+    ///
+    /// - Parameter other: The indicator to spell it like, such as a shipped one.
+    mutating func alignRule(with other: Indicator) {
+        guard writesSameRule(as: other) else { return }
+        (rule, expandedRule) = (other.rule, other.expandedRule)
     }
 
     /// Take another indicator's switches.
@@ -313,7 +339,8 @@ public enum IndicatorSelection: Hashable {
     /// - Returns: Those that can be filtered by one at a time, as the set has them. Any indicator, under the Filters
     ///   button, shows the events of those that mark the tables.
     public static func offered(_ set: IndicatorSet) -> [Indicator] {
-        set.indicators.filter { $0.isEnabled && $0.problem(with: set.collections) == nil }
+        let available = set.available
+        return set.indicators.filter { $0.isEnabled && $0.problem(with: available) == nil }
     }
 
     /// The indicators ``any`` filters by.

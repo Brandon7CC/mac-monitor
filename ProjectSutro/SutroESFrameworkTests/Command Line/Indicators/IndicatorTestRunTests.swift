@@ -96,6 +96,36 @@ final class IndicatorTestRunTests: XCTestCase {
         }
     }
 
+    /// A pack's indicator that runs the form of its predicate with the pack's own collections, which the replay
+    /// compiles with, matches as the expanded predicate does, so the recording the pack ships a case for still matches.
+    func testAFormThatNamesThePacksCollectionIsReplayed() throws {
+        let names = IndicatorCollection(name: "quarantine_names", holds: .other,
+                                        entries: [.init(.suffix, "apple.quarantine")])
+        let form = "event.deleteextattr != nil AND event.deleteextattr.extattr IN $quarantine_names"
+        let expanded = try IndicatorCollections([names]).expanded(form)
+        let entry: [String: Any] = [
+            "id": UUID().uuidString, "revision": 1, "minEngine": "3.2.0", "name": "Quarantine by collection",
+            "description": "", "severity": "low", "isEnabled": false, "symbol": "xmark.shield", "color": "red",
+            "tableMarks": ["dot"], "tactic": "defenseImpairment", "predicate": expanded,
+            "predicateWithCollections": form,
+        ]
+        let file: [String: Any] = [
+            "format": IndicatorExchange.format, "version": 2,
+            "pack": ["sequence": 3, "published": "2026-11-15T09:35:16Z", "commit": String(repeating: "b", count: 40),
+                     "min_engine": "3.2.0", "core": [], "retired": []],
+            "indicators": [entry],
+            "collections": [try XCTUnwrap(try JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(names)) as? [String: Any])],
+        ]
+        let pack = try IndicatorPack.decode(try JSONSerialization.data(withJSONObject: file))
+        let id = try XCTUnwrap(pack.indicators.first?.id)
+        XCTAssertEqual(pack.indicators.first?.rule, .event(form))
+        let report = try report([testCase(Self.quarantine, "match", id: id, count: 1, records: [1]),
+                                 testCase(Self.other, "none", id: id)], pack: pack)
+        XCTAssertEqual(report.exit, .success, report.text)
+        XCTAssertTrue(report.text.hasSuffix("Every indicator compiled.\n"), report.text)
+    }
+
     /// A sequence's case replays as the Security Extension runs it: the download's chmod completes the chain, and
     /// a recording with no download in it completes nothing.
     func testSequencesAreReplayed() throws {

@@ -56,6 +56,14 @@ public struct IndicatorCollections: Codable, Hashable, Sendable {
         }
     }
 
+    /// The collections of a Mac and of its indicator pack together, which no limit applies to: the first of each
+    /// name.
+    ///
+    /// - Parameter collections: The collections, in order.
+    init(merging collections: [IndicatorCollection]) {
+        byName = Dictionary(collections.map { ($0.name, $0) }) { first, _ in first }
+    }
+
     /// Every collection, in name order.
     public var all: [IndicatorCollection] {
         byName.values.sorted { $0.name < $1.name }
@@ -122,6 +130,35 @@ public struct IndicatorCollections: Codable, Hashable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(all)
+    }
+}
+
+
+// MARK: - Built in collections
+public extension IndicatorCollections {
+    /// What a Mac's predicates can name: its own collections and those of its indicator pack. The pack's are built
+    /// in, so they don't count toward ``maxCount``. A Mac's own collection with a pack collection's name stays, and
+    /// the pack's isn't there (``conflicts(with:unreadable:)``).
+    ///
+    /// - Parameters:
+    ///   - builtIn: The indicator pack's collections.
+    ///   - unreadable: The names of the Mac's saved collections it can't read, which keep their names too.
+    /// - Returns: The collections a predicate can name.
+    func including(builtIn: IndicatorCollections, unreadable: [String] = []) -> IndicatorCollections {
+        guard !builtIn.isEmpty else { return self }
+        let kept = Set(unreadable)
+        return IndicatorCollections(merging: all + builtIn.all.filter { !kept.contains($0.name) })
+    }
+
+    /// The pack's collections that have the name of one of the Mac's own.
+    ///
+    /// - Parameters:
+    ///   - builtIn: The indicator pack's collections.
+    ///   - unreadable: The names of the Mac's saved collections it can't read.
+    /// - Returns: Their names, in name order.
+    func conflicts(with builtIn: IndicatorCollections, unreadable: [String] = []) -> [String] {
+        let kept = Set(unreadable)
+        return builtIn.names.filter { byName[$0] != nil || kept.contains($0) }
     }
 }
 

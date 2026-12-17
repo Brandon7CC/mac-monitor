@@ -16,6 +16,11 @@ public struct IndicatorCollectionRow: Identifiable, Hashable {
     public let collection: IndicatorCollection
     /// How many indicators use it.
     public let useCount: Int
+    /// Is it one of the indicators pack's, built in? A Mac can't change it.
+    public var isBuiltIn = false
+    /// Is it built in, and has this Mac a collection of its own with its name? The Mac's is used, so no indicator
+    /// uses this one.
+    public var isConflicting = false
 
     public var id: String { collection.name }
 
@@ -27,7 +32,30 @@ public struct IndicatorCollectionRow: Identifiable, Hashable {
 
     /// How many indicators use it, such as "Used by 2", or "Unused".
     public var usage: String {
-        useCount == 0 ? "Unused" : "Used by \(useCount)"
+        if isConflicting { return "Conflicting" }
+        return useCount == 0 ? "Unused" : "Used by \(useCount)"
+    }
+
+    /// What the page says for a built in collection that has the name of one of this Mac's, as its help.
+    public static let conflictHelp = "This Mac has its own collection with this name, which is used instead."
+
+    /// The rows of the collections the indicators pack carries, which the page lists apart from the Mac's own.
+    ///
+    /// - Parameters:
+    ///   - set: The Mac's indicators and collections.
+    ///   - search: What's typed in the search field, or "".
+    /// - Returns: A row for each built in collection the search finds, in name order. A collection that a Mac's own has
+    ///   the name of is a conflict and is used by none.
+    public static func builtInRows(of set: IndicatorSet, search: String = "") -> [IndicatorCollectionRow] {
+        let conflicts = Set(set.conflicts)
+        var counts: [String: Int] = [:]
+        for name in set.indicators.flatMap(\.rule.collectionNames) { counts[name, default: 0] += 1 }
+        return set.builtIn.all.filter { $0.matches(search: search) }.map { collection in
+            var row = IndicatorCollectionRow(collection: collection, useCount: counts[collection.name] ?? 0)
+            row.isBuiltIn = true
+            row.isConflicting = conflicts.contains(collection.name)
+            return row
+        }
     }
 
     /// The rows the page lists.
@@ -93,9 +121,11 @@ public struct IndicatorCollectionRow: Identifiable, Hashable {
     ///   - rows: The rows listed.
     ///   - unreadable: The unreadable collections' names listed.
     ///   - search: What's typed in the search field, or "".
+    ///   - builtIn: The rows of the indicators pack's collections listed.
     /// - Returns: Why there are none, or `nil` when there are some.
-    public static func emptyText(_ rows: [IndicatorCollectionRow], unreadable: [String], search: String) -> String? {
-        guard rows.isEmpty, unreadable.isEmpty else { return nil }
+    public static func emptyText(_ rows: [IndicatorCollectionRow], unreadable: [String], search: String,
+                                 builtIn: [IndicatorCollectionRow] = []) -> String? {
+        guard rows.isEmpty, unreadable.isEmpty, builtIn.isEmpty else { return nil }
         if IndicatorScope.isSearch(search) { return "No collections match." }
         return "A collection is a named set of values that an indicator's predicate tests with key_path IN $name."
     }
