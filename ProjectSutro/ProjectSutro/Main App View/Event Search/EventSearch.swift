@@ -111,7 +111,7 @@ final class EventSearchController: ObservableObject {
         indicatorsChange = IndicatorStore.shared.$revision.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self else { return }
-                layer(indicator.isOn, with: applied)
+                layer(refreshed, with: applied)
             }
     }
 
@@ -171,33 +171,42 @@ final class EventSearchController: ObservableObject {
         let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return clear() }
         guard let predicate = try? StreamFilter.Predicate(trimmed, for: .search),
-              layer(indicator.isOn, with: predicate) else { return }
+              layer(refreshed, with: predicate) else { return }
         remember(trimmed)
     }
 
     /// Stop filtering by the applied predicate, and empty the predicate editor. The indicator filter stays.
     func clear() {
-        layer(indicator.isOn, with: nil)
+        layer(refreshed, with: nil)
         draft = ""
     }
 
-    /// Show only the events of Any indicator, or stop. The applied predicate and the predicate editor stay.
+    /// Show only the events of Any indicator, or stop. The applied predicate and the predicate editor stay. Stopping
+    /// forgets which indicators were unchecked.
     ///
     /// - Parameter isOn: Should the tables show only the indicators' events?
     func filterByIndicators(_ isOn: Bool) {
-        layer(isOn, with: applied)
+        layer(indicator.switched(isOn, offered: IndicatorStore.shared.offered, for: .search), with: applied)
     }
 
-    /// Filter the tables by the indicator filter and a predicate together. The indicator filter's predicate is read
-    /// from the indicators as they are now. A filter no offered indicator matches is dropped, and stays on.
+    /// Check or uncheck indicators in Any indicator's list: the tables show the events of those that are checked.
     ///
     /// - Parameters:
-    ///   - indicatorFilter: Is the indicator filter on?
+    ///   - ids: The indicators' identities.
+    ///   - isChecked: Should their events show?
+    func checkIndicators(_ ids: [UUID], _ isChecked: Bool) {
+        layer(indicator.checking(ids, isChecked, offered: IndicatorStore.shared.offered, for: .search), with: applied)
+    }
+
+    /// Filter the tables by the indicator filter and a predicate together. A filter no offered indicator matches is
+    /// dropped, and stays on.
+    ///
+    /// - Parameters:
+    ///   - next: The indicator filter, read from the indicators as they are now.
     ///   - predicate: The predicate applied in the editor.
     /// - Returns: Could they be parsed together? Nothing changes when they can't.
     @discardableResult
-    private func layer(_ indicatorFilter: Bool, with predicate: StreamFilter.Predicate?) -> Bool {
-        let next = indicator.switched(indicatorFilter, offered: IndicatorStore.shared.offered, for: .search)
+    private func layer(_ next: IndicatorFilter, with predicate: StreamFilter.Predicate?) -> Bool {
         let combined: StreamFilter.Predicate?
         do {
             combined = try StreamFilter.Predicate.all([next.predicate, predicate].compactMap { $0 }, for: .search)
@@ -208,6 +217,11 @@ final class EventSearchController: ObservableObject {
         applied = predicate
         recordPredicate = combined
         return true
+    }
+
+    /// The indicator filter read again from the indicators as they are now, keeping what's unchecked.
+    private var refreshed: IndicatorFilter {
+        indicator.switched(indicator.isOn, offered: IndicatorStore.shared.offered, for: .search)
     }
 
     /// Add the starter predicates added since a saved list was written, once each: one deleted stays deleted.

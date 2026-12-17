@@ -606,6 +606,7 @@
 		D15C0000000000000000014F /* PredicateTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C0000000000000000014E /* PredicateTextView.swift */; };
 		D15C00000000000000000151 /* RecordKeyLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C00000000000000000150 /* RecordKeyLibrary.swift */; };
 		D15C00000000000000000153 /* FilterCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C00000000000000000152 /* FilterCard.swift */; };
+		D15C00000000000000000A02 /* IndicatorChecklistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C00000000000000000A01 /* IndicatorChecklistView.swift */; };
 		D15C00000000000000000158 /* MuteTableRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C00000000000000000157 /* MuteTableRows.swift */; };
 		D15C0000000000000000015A /* MuteInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C00000000000000000159 /* MuteInspector.swift */; };
 		D15C00000000000000000162 /* BoundedMatches.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C00000000000000000161 /* BoundedMatches.swift */; };
@@ -1622,6 +1623,7 @@
 		D15C0000000000000000014E /* PredicateTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredicateTextView.swift; sourceTree = "<group>"; };
 		D15C00000000000000000150 /* RecordKeyLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordKeyLibrary.swift; sourceTree = "<group>"; };
 		D15C00000000000000000152 /* FilterCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterCard.swift; sourceTree = "<group>"; };
+		D15C00000000000000000A01 /* IndicatorChecklistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorChecklistView.swift; sourceTree = "<group>"; };
 		D15C00000000000000000157 /* MuteTableRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuteTableRows.swift; sourceTree = "<group>"; };
 		D15C00000000000000000159 /* MuteInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuteInspector.swift; sourceTree = "<group>"; };
 		D15C00000000000000000161 /* BoundedMatches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoundedMatches.swift; sourceTree = "<group>"; };
@@ -2524,6 +2526,7 @@
 			children = (
 				28302B4A294D32E6001A616D /* FilterView.swift */,
 				D15C00000000000000000152 /* FilterCard.swift */,
+				D15C00000000000000000A01 /* IndicatorChecklistView.swift */,
 			);
 			path = "Filter View";
 			sourceTree = "<group>";
@@ -6380,6 +6383,7 @@
 				28CEF0F529776CE0003057D2 /* SystemBTMRemoveMetadataView.swift in Sources */,
 				28302B4B294D32E6001A616D /* FilterView.swift in Sources */,
 				D15C00000000000000000153 /* FilterCard.swift in Sources */,
+				D15C00000000000000000A02 /* IndicatorChecklistView.swift in Sources */,
 				284F855D2E7210B4001542E3 /* MuteTypeBadgeView.swift in Sources */,
 				28B9A93329DBEAC1006619FF /* SystemLinkEventMetadataView.swift in Sources */,
 				28CEF0DF29776B51003057D2 /* SystemTargetExecProcMetadataView.swift in Sources */,
