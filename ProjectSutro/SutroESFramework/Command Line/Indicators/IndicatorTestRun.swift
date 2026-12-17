@@ -15,6 +15,8 @@ import Foundation
 ///
 /// - Every indicator this build can run is compiled as the Security Extension compiles it, and one that doesn't
 ///   compile fails the run.
+/// - An entry that carries a form of its predicate with its collections named (`predicateWithCollections`) must have
+///   it used as this build expands it (``IndicatorPack/ignoredForms``), or the run fails.
 /// - Each case replays its events (``IndicatorReplay``) and checks the indicator does what the case expects. A case
 ///   also fails when any record leaves its indicator undetermined.
 /// - Each benign corpus capture replays against every indicator the cases test, and fails for one that hits it more

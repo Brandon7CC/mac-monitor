@@ -77,6 +77,11 @@ public struct IndicatorPack: Decodable, Equatable {
     /// The collections the pack carries, which are built in to a Mac that has the pack: those that pass the checks a
     /// Mac's own do (``IndicatorCollection/problem``), the first of each name.
     public let collections: IndicatorCollections
+    /// The indicators whose `predicateWithCollections` this build didn't use, in the pack's order, so each runs as its
+    /// expanded predicate: the form names a collection the pack lacks or doesn't pass, or expanding it with the pack's
+    /// gives something other than the predicate, byte for byte. `macmonitor indicators test` fails on any, since a
+    /// pack that carries a form should have it used.
+    public let ignoredForms: [Indicator]
 
     private enum CodingKeys: String, CodingKey {
         case format, version, pack, indicators, collections
@@ -101,10 +106,14 @@ public struct IndicatorPack: Decodable, Equatable {
         let listed = (try? container.decodeIfPresent([Lossy<IndicatorCollection>].self, forKey: .collections)) ?? []
         collections = IndicatorCollections(keeping: listed.compactMap(\.value).filter { $0.problem == nil })
         let built = collections
+        var ignored: [Indicator] = []
         indicators = entries.compactMap {
             guard case .read(let indicator, let form) = $0 else { return nil }
-            return Self.resolving(indicator, form: form, with: built)
+            let resolved = Self.resolving(indicator, form: form, with: built)
+            if form != nil, resolved.expandedRule == nil { ignored.append(resolved) }
+            return resolved
         }
+        ignoredForms = ignored
         newer = entries.compactMap { if case .newer(let entry) = $0 { entry } else { nil } }
     }
 

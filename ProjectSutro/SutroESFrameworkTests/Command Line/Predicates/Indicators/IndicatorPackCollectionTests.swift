@@ -25,13 +25,10 @@ final class IndicatorPackCollectionTests: XCTestCase {
                                              holds: .paths, entries: [.init(.subpath, "/Library/LaunchAgents"),
                                                                       .init(.homeSubpath, "Library/LaunchAgents")])
 
-    /// The form expanded with ``folders``, as a pack ships its `predicate`.
+    /// The form expanded with `folders`, as a pack ships its `predicate`.
     static var expanded: String {
         get throws { try IndicatorCollections([folders]).expanded(form) }
     }
-
-    /// The form expanded with the collection `launchFolders()`, as a pack ships its `predicate`.
-    private var expanded: String { get throws { try Self.expanded } }
 
     /// A pack's payload as JSON.
     ///
@@ -72,63 +69,62 @@ final class IndicatorPackCollectionTests: XCTestCase {
         try XCTUnwrap(try JSONSerialization.jsonObject(with: JSONEncoder().encode(collection)) as? [String: Any])
     }
 
-    /// A pack with the entry and the collection `launch_folders`, unless given others.
+    /// A pack as the indicators repository builds one: an entry and the collections it names.
+    ///
+    /// - Parameters:
+    ///   - entries: Its entries, as JSON objects: one that uses `launch_folders` with its form unless given.
+    ///   - collections: The collections it carries: `launch_folders` unless given.
+    /// - Returns: The pack, read.
+    /// - Throws: If the payload can't be made or read.
     static func pack(_ entries: [[String: Any]]? = nil, collections: [IndicatorCollection]? = nil) throws
         -> IndicatorPack {
         let listed = try (collections ?? [folders]).map(wire)
         return try IndicatorPack.decode(try payload(try entries ?? [entry(try expanded)], collections: listed))
     }
 
-    private func payload(_ entries: [[String: Any]], collections: [Any]?) throws -> Data {
-        try Self.payload(entries, collections: collections)
-    }
-
-    private func entry(_ predicate: String, form: String? = form) -> [String: Any] { Self.entry(predicate, form: form) }
-
-    private func wire(_ collection: IndicatorCollection) throws -> [String: Any] { try Self.wire(collection) }
-
-    private func pack(_ entries: [[String: Any]]? = nil, collections: [IndicatorCollection]? = nil) throws
-        -> IndicatorPack {
-        try Self.pack(entries, collections: collections)
-    }
-
     /// A pack with no `collections` key and no form reads as it did: every predicate expanded, no collections.
     func testPackWithoutTheNewKeysReadsAsBefore() throws {
-        let pack = try IndicatorPack.decode(try payload([entry(try expanded, form: nil)], collections: nil))
+        let plain = try Self.entry(try Self.expanded, form: nil)
+        let pack = try IndicatorPack.decode(try Self.payload([plain], collections: nil))
         XCTAssertTrue(pack.collections.isEmpty)
-        XCTAssertEqual(pack.indicators.first?.rule, .event(try expanded))
+        XCTAssertEqual(pack.ignoredForms, [])
+        XCTAssertEqual(pack.indicators.first?.rule, .event(try Self.expanded))
         XCTAssertNil(pack.indicators.first?.expandedRule)
     }
 
     /// An entry with its form, in a pack that carries every collection the form names, runs the form and keeps the
     /// expanded predicate as the one 3.3 runs.
     func testAFormWithItsCollectionsIsUsed() throws {
-        let pack = try pack()
+        let pack = try Self.pack()
         XCTAssertEqual(pack.collections.names, ["launch_folders"])
+        XCTAssertEqual(pack.ignoredForms, [])
         XCTAssertEqual(pack.indicators.first?.rule, .event(Self.form))
-        XCTAssertEqual(pack.indicators.first?.expandedRule, .event(try expanded))
-        XCTAssertEqual(try pack.indicators.first?.rule.expanded(with: pack.collections), .event(try expanded))
+        XCTAssertEqual(pack.indicators.first?.expandedRule, .event(try Self.expanded))
+        XCTAssertEqual(try pack.indicators.first?.rule.expanded(with: pack.collections), .event(try Self.expanded))
     }
 
     /// A form that names a collection the pack doesn't carry falls back to the expanded predicate.
     func testAMissingCollectionFallsBack() throws {
-        let pack = try pack(collections: [programNames()])
+        let pack = try Self.pack(collections: [programNames()])
         XCTAssertEqual(pack.collections.names, ["programs"])
-        XCTAssertEqual(pack.indicators.first?.rule, .event(try expanded))
+        XCTAssertEqual(pack.indicators.first?.rule, .event(try Self.expanded))
         XCTAssertNil(pack.indicators.first?.expandedRule)
-        let none = try IndicatorPack.decode(try payload([entry(try expanded)], collections: nil))
-        XCTAssertEqual(none.indicators.first?.rule, .event(try expanded))
+        XCTAssertEqual(pack.ignoredForms.map(\.id), [pack.indicators[0].id], "The form is reported as not used")
+        let none = try IndicatorPack.decode(try Self.payload([Self.entry(try Self.expanded)], collections: nil))
+        XCTAssertEqual(none.indicators.first?.rule, .event(try Self.expanded))
     }
 
     /// A form that doesn't expand to exactly the entry's predicate isn't used, and nor is one on an entry that isn't
     /// a rule on one event.
     func testAFormThatExpandsToSomethingElseFallsBack() throws {
-        let other = try pack([entry(#"es_event_type == "ES_EVENT_TYPE_NOTIFY_EXEC""#)])
+        let other = try Self.pack([Self.entry(#"es_event_type == "ES_EVENT_TYPE_NOTIFY_EXEC""#)])
         XCTAssertEqual(other.indicators.first?.rule, .event(#"es_event_type == "ES_EVENT_TYPE_NOTIFY_EXEC""#))
         XCTAssertNil(other.indicators.first?.expandedRule)
+        XCTAssertEqual(other.ignoredForms.count, 1)
         let sequence = try XCTUnwrap(try JSONSerialization.jsonObject(
             with: Data(IndicatorSequenceTests.packEntry.utf8)) as? [String: Any])
-        let plain = try pack([entry(try expanded), sequence.merging(["predicateWithCollections": Self.form]) { $1 }])
+        let formed = sequence.merging(["predicateWithCollections": Self.form]) { $1 }
+        let plain = try Self.pack([Self.entry(try Self.expanded), formed])
         XCTAssertEqual(plain.indicators.last?.rule.kind, .sequence)
         XCTAssertNil(plain.indicators.last?.expandedRule)
     }
@@ -136,13 +132,13 @@ final class IndicatorPackCollectionTests: XCTestCase {
     /// A collection that fails the checks a Mac's own do is left out, so the entry that names it falls back, and the
     /// rest of the pack reads.
     func testACollectionThatFailsItsChecksIsLeftOut() throws {
-        var broken = try wire(launchFolders())
+        var broken = try Self.wire(launchFolders())
         broken["name"] = "Launch Folders"
-        let good = try wire(programNames())
-        let data = try payload([entry(try expanded)], collections: [broken, good, ["name": 3]])
+        let good = try Self.wire(programNames())
+        let data = try Self.payload([Self.entry(try Self.expanded)], collections: [broken, good, ["name": 3]])
         let pack = try IndicatorPack.decode(data)
         XCTAssertEqual(pack.collections.names, ["programs"])
-        XCTAssertEqual(pack.indicators.first?.rule, .event(try expanded))
+        XCTAssertEqual(pack.indicators.first?.rule, .event(try Self.expanded))
     }
 
     /// Mac Monitor 3.3 reads a pack by the keys `format`, `version`, `pack` and `indicators`, and an entry's
@@ -158,17 +154,17 @@ final class IndicatorPackCollectionTests: XCTestCase {
             let version: Int
             let indicators: [Entry33]
         }
-        let data = try payload([entry(try expanded)], collections: [try wire(launchFolders())])
+        let data = try Self.payload([Self.entry(try Self.expanded)], collections: [try Self.wire(launchFolders())])
         let old = try JSONDecoder().decode(Pack33.self, from: data)
-        XCTAssertEqual(old.indicators.map(\.predicate), [try expanded])
+        XCTAssertEqual(old.indicators.map(\.predicate), [try Self.expanded])
         XCTAssertEqual(old.version, 2)
-        XCTAssertFalse(try expanded.contains("$"))
+        XCTAssertFalse(try Self.expanded.contains("$"))
     }
 
     /// An indicator nobody edited is never read as edited, spelled as the form, as the expanded predicate, or as the
     /// pack's other spelling, while one with a different rule is.
     func testAnUneditedPackIndicatorIsNotModified() throws {
-        let shipped = try XCTUnwrap(try pack().indicators.first)
+        let shipped = try XCTUnwrap(try Self.pack().indicators.first)
         var asExpanded = shipped
         asExpanded.rule = try XCTUnwrap(shipped.expandedRule)
         asExpanded.expandedRule = nil
@@ -185,7 +181,7 @@ final class IndicatorPackCollectionTests: XCTestCase {
     /// Settling a saved set spells an unedited indicator as the form, unless a collection of the Mac's has the name
     /// of one the form names, as the expanded predicate. Neither reads as edited.
     func testSavedIndicatorsSettleOnTheFormOrFallBack() throws {
-        let pack = try pack()
+        let pack = try Self.pack()
         let shipped = try XCTUnwrap(pack.indicators.first)
         var saved = SavedIndicators([shipped], defaults: pack.indicators)
         saved.indicators[0].rule = try XCTUnwrap(shipped.expandedRule)
@@ -201,11 +197,11 @@ final class IndicatorPackCollectionTests: XCTestCase {
 
     /// A pack's collections come with its baseline, and the collections of the build's own indicators are none.
     func testTheBaselineCarriesThePacksCollections() throws {
-        let baseline = IndicatorBaseline(installed: try pack())
+        let baseline = IndicatorBaseline(installed: try Self.pack())
         XCTAssertEqual(baseline.collections.names, ["launch_folders"])
         XCTAssertTrue(IndicatorBaseline(linked: []).collections.isEmpty)
         let avoided = baseline.indicators(avoiding: ["launch_folders"])
-        XCTAssertEqual(avoided.first?.rule, .event(try expanded))
+        XCTAssertEqual(avoided.first?.rule, .event(try Self.expanded))
         XCTAssertEqual(baseline.indicators(avoiding: ["programs"]).first?.rule, .event(Self.form))
     }
 

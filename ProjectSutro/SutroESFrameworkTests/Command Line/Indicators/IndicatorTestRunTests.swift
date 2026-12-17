@@ -120,10 +120,31 @@ final class IndicatorTestRunTests: XCTestCase {
         let pack = try IndicatorPack.decode(try JSONSerialization.data(withJSONObject: file))
         let id = try XCTUnwrap(pack.indicators.first?.id)
         XCTAssertEqual(pack.indicators.first?.rule, .event(form))
+        XCTAssertEqual(pack.ignoredForms, [])
         let report = try report([testCase(Self.quarantine, "match", id: id, count: 1, records: [1]),
                                  testCase(Self.other, "none", id: id)], pack: pack)
         XCTAssertEqual(report.exit, .success, report.text)
         XCTAssertTrue(report.text.hasSuffix("Every indicator compiled.\n"), report.text)
+    }
+
+    /// A form this build doesn't use, here one that names a collection the pack doesn't carry, fails the run and is
+    /// listed, so a pack never ships a form that quietly runs expanded.
+    func testAFormThatIsNotUsedFailsTheRun() throws {
+        let entry: [String: Any] = [
+            "id": UUID().uuidString, "revision": 1, "minEngine": "3.2.0", "name": "Quarantine by collection",
+            "description": "", "severity": "low", "isEnabled": false, "symbol": "xmark.shield", "color": "red",
+            "tableMarks": ["dot"], "tactic": "defenseImpairment",
+            "predicate": #"event.deleteextattr != nil AND event.deleteextattr.extattr ENDSWITH "apple.quarantine""#,
+            "predicateWithCollections": "event.deleteextattr != nil AND event.deleteextattr.extattr IN $missing",
+        ]
+        let unused = try pack([entry])
+        XCTAssertEqual(unused.ignoredForms.map(\.name), ["Quarantine by collection"])
+        XCTAssertEqual(try report([]).exit, .success, "A pack with no form is as it was")
+        let failed = try report([], pack: unused)
+        XCTAssertEqual(failed.exit, .dataError)
+        XCTAssertTrue(failed.text.contains("Form not used, so the indicator runs expanded\n  Quarantine by collection"),
+                      failed.text)
+        XCTAssertTrue(failed.text.hasSuffix("1 indicator's form wasn't used.\n"), failed.text)
     }
 
     /// A sequence's case replays as the Security Extension runs it: the download's chmod completes the chain, and
