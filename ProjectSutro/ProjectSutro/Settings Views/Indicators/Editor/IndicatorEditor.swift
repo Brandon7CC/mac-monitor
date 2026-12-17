@@ -114,26 +114,36 @@ struct IndicatorEditor: View {
         let overlap = set.map { PreviewOverlap(set: $0, excluding: indicator.id, isShipped: isShipped) }
         let focusedSource = source.flatMap { draft.focus == $0.target ? $0.id : nil }
         BottomBarStack {
-            Form {
-                // In the form, so it lines up with the cards on every width.
-                Section {
-                    IndicatorHeader(indicator: $indicator, canChange: canChange, isNew: about == nil,
-                                    note: lookNote.flatMap { $0.look == Self.look(of: indicator) ? $0.text : nil })
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                Form {
+                    Group {
+                        // In the form, so it lines up with the cards on every width.
+                        Section {
+                            IndicatorHeader(indicator: $indicator, canChange: canChange, isNew: about == nil,
+                                            note: lookNote.flatMap {
+                                                $0.look == Self.look(of: indicator) ? $0.text : nil
+                                            })
+                                .frame(minWidth: Self.cardWidth(in: width))
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets())
+                        }
+                        if !canChange {
+                            Text("This Mac's indicators can't be changed now, so only how the event tables mark "
+                                 + "this one can.")
+                                .foregroundStyle(.secondary)
+                        }
+                        IndicatorDetails(indicator: $indicator, canChange: canChange)
+                        IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model,
+                                             indicator: indicator, source: focusedSource, overlap: overlap)
+                        if let about { IndicatorAboutSection(about: about) }
+                    }
+                    // A grouped form keeps its cards 704 points wide at most. Each row asks for the window's width.
+                    .frame(minWidth: Self.cardWidth(in: width) - Self.rowInsets, alignment: .leading)
                 }
-                if !canChange {
-                    Text("This Mac's indicators can't be changed now, so only how the event tables mark this "
-                         + "one can.")
-                        .foregroundStyle(.secondary)
-                }
-                IndicatorDetails(indicator: $indicator, canChange: canChange)
-                IndicatorRuleSection(draft: rule, context: context, runs: runs, model: model,
-                                     indicator: indicator, source: focusedSource, overlap: overlap)
-                if let about { IndicatorAboutSection(about: about) }
+                .formStyle(.grouped)
+                .environment(\.predicateSeenValues, model.map { model in { await model.seenValues(at: $0) } })
             }
-            .formStyle(.grouped)
-            .environment(\.predicateSeenValues, model.map { model in { await model.seenValues(at: $0) } })
         } bar: {
             actionBar(blocker)
         }
@@ -291,6 +301,17 @@ struct IndicatorEditor: View {
         let look = Indicator.lookSource(among: IndicatorStore.shared.marks(for: message).indicators)
         guard let look, Self.look(of: look) == Self.look(of: indicator) else { return }
         lookNote = (Indicator.lookNote(from: look, events: indicator.rule.predicates.count), Self.look(of: indicator))
+    }
+
+    /// The space a grouped form keeps on each side of its cards.
+    private static let formMargin: CGFloat = 20
+    /// The space a grouped form keeps on both sides of a row, inside its card.
+    private static let rowInsets: CGFloat = 20
+
+    /// - Parameter width: The form's width.
+    /// - Returns: How wide each card is, the form's width less its margins.
+    private static func cardWidth(in width: CGFloat) -> CGFloat {
+        max(0, width - 2 * formMargin)
     }
 
     /// - Parameter indicator: An indicator.
