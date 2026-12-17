@@ -36,7 +36,8 @@ struct IndicatorCollectionsSections: View {
                                                              detail: summary),
                                  items: rows, footer: unreadable.isEmpty ? Self.footer : nil, row: row)
         }
-        let builtIn = IndicatorCollectionRow.builtInRows(of: store.set, search: search)
+        let builtIn = IndicatorCollectionRow.builtInRows(of: store.set, search: search,
+                                                       useCounts: store.builtInCollectionUseCounts)
         if !builtIn.isEmpty {
             Section {
                 ForEach(builtIn) { row in BuiltInCollectionRow(row: row) }

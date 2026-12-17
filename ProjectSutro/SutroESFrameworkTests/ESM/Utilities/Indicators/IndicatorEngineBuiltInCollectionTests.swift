@@ -62,4 +62,17 @@ final class IndicatorEngineBuiltInCollectionTests: XCTestCase {
         XCTAssertEqual(IndicatorCollectionRow.rows(of: engine.indicatorSet).map(\.id), ["launch_folders"])
         XCTAssertEqual(engine.indicatorSet.available["launch_folders"], mine)
     }
+
+    /// The counts on the built in rows are the ones a caller gives, counted once, and the rows count for themselves
+    /// when none is given. A conflicting collection is counted by the indicators that name it all the same.
+    func testTheRowsUseTheCountsTheCallerGives() throws {
+        let (engine, _) = try listedEngine(makeDefaults())
+        let set = engine.indicatorSet
+        XCTAssertEqual(set.builtInUseCounts, ["launch_folders": 1])
+        XCTAssertEqual(IndicatorCollectionRow.builtInRows(of: set, useCounts: ["launch_folders": 7]).map(\.usage),
+                       ["Used by 7"])
+        XCTAssertEqual(IndicatorCollectionRow.builtInRows(of: set, useCounts: [:]).map(\.usage), ["Unused"])
+        XCTAssertEqual(IndicatorCollectionRow.builtInRows(of: set).map(\.usage), ["Used by 1"])
+        XCTAssertEqual(set.useCounts, [:], "The Mac's own counts leave the pack's out")
+    }
 }

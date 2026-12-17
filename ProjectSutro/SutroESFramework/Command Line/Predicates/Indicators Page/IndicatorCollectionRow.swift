@@ -44,12 +44,14 @@ public struct IndicatorCollectionRow: Identifiable, Hashable {
     /// - Parameters:
     ///   - set: The Mac's indicators and collections.
     ///   - search: What's typed in the search field, or "".
+    ///   - useCounts: How many indicators use each of the pack's collections (``IndicatorSet/builtInUseCounts``),
+    ///     counted once by the caller, or `nil` to count them here.
     /// - Returns: A row for each built in collection the search finds, in name order. A collection that a Mac's own has
     ///   the name of is a conflict and is used by none.
-    public static func builtInRows(of set: IndicatorSet, search: String = "") -> [IndicatorCollectionRow] {
+    public static func builtInRows(of set: IndicatorSet, search: String = "",
+                                   useCounts: [String: Int]? = nil) -> [IndicatorCollectionRow] {
         let conflicts = Set(set.conflicts)
-        var counts: [String: Int] = [:]
-        for name in set.indicators.flatMap(\.rule.collectionNames) { counts[name, default: 0] += 1 }
+        let counts = useCounts ?? set.builtInUseCounts
         return set.builtIn.all.filter { $0.matches(search: search) }.map { collection in
             var row = IndicatorCollectionRow(collection: collection, useCount: counts[collection.name] ?? 0)
             row.isBuiltIn = true

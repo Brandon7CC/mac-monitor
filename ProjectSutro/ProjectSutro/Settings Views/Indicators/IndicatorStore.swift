@@ -81,8 +81,8 @@ final class IndicatorStore: ObservableObject {
     var available: IndicatorCollections { self.set.available }
 
     /// Forget what was made from the indicators and their collections, since either changed: the matchers, the
-    /// records' indicators, the offered list, the local problems, the counts of each collection's users, the twins
-    /// not drawn and each event's marks.
+    /// records' indicators, the offered list, the local problems, the counts of each collection's users, the pack's
+    /// too, the twins not drawn and each event's marks.
     private func invalidate() {
         revision += 1
         eventMatcher = nil
@@ -90,6 +90,7 @@ final class IndicatorStore: ObservableObject {
         offeredCache = nil
         localProblems = nil
         useCounts = nil
+        builtInUseCounts = nil
         silencedTwins = Self.silencedTwins(of: indicators)
         marks.removeAllObjects()
     }
@@ -183,6 +184,16 @@ final class IndicatorStore: ObservableObject {
         return counts
     }
     private var useCounts: [String: Int]?
+
+    /// How many indicators use each of the pack's collections, by its name (``IndicatorSet/builtInUseCounts``),
+    /// counted once until the indicators or the collections change.
+    var builtInCollectionUseCounts: [String: Int] {
+        if let builtInUseCounts { return builtInUseCounts }
+        let counts = set.builtInUseCounts
+        builtInUseCounts = counts
+        return counts
+    }
+    private var builtInUseCounts: [String: Int]?
 
     /// An event's record, pretty-printed as Export telemetry writes it, with its indicators under `indicators`: the
     /// Security Extension's verdicts, or those it matches now: what the JSON tab shows and ⌘C copies.

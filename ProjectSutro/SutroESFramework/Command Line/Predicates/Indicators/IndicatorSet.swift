@@ -55,15 +55,13 @@ public struct IndicatorSet: Hashable {
     }
 
     /// What its predicates can name: the Mac's own collections and, where the Mac has none of the name, the pack's.
-    /// What every reader that expands or checks an indicator's predicate takes (``Indicator/problem(with:)``).
-    ///
+    /// Every reader that expands or checks an indicator's predicate takes this (``Indicator/problem(with:)``).
     public var available: IndicatorCollections {
         collections.including(builtIn: builtIn, unreadable: unreadable)
     }
 
     /// The names of the pack's collections that a collection of the Mac's has the name of. The Mac's is used, and
     /// the indicators that name the pack's run as their expanded predicates.
-    ///
     public var conflicts: [String] {
         collections.conflicts(with: builtIn, unreadable: unreadable)
     }
@@ -95,6 +93,14 @@ public extension IndicatorSet {
     /// has isn't counted.
     var useCounts: [String: Int] {
         var counts = Dictionary(uniqueKeysWithValues: collections.names.map { ($0, 0) })
+        for name in indicators.flatMap(\.rule.collectionNames) where counts[name] != nil { counts[name]! += 1 }
+        return counts
+    }
+
+    /// How many indicators name each of the pack's collections, by its name: 0 for one none names. A conflicting
+    /// collection is counted by the indicators that name it all the same.
+    var builtInUseCounts: [String: Int] {
+        var counts = Dictionary(uniqueKeysWithValues: builtIn.names.map { ($0, 0) })
         for name in indicators.flatMap(\.rule.collectionNames) where counts[name] != nil { counts[name]! += 1 }
         return counts
     }

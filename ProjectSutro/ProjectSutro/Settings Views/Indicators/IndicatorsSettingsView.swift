@@ -239,7 +239,8 @@ struct IndicatorsSettingsView: View {
         guard let scope = page.scope else {
             let rows = IndicatorCollectionRow.rows(of: store.set, search: query, useCounts: store.collectionUseCounts)
             let unreadable = IndicatorCollectionRow.unreadable(store.unreadableCollections, search: query)
-            let builtIn = IndicatorCollectionRow.builtInRows(of: store.set, search: query)
+            let builtIn = IndicatorCollectionRow.builtInRows(of: store.set, search: query,
+                                                       useCounts: store.builtInCollectionUseCounts)
             return IndicatorCollectionRow.emptyText(rows, unreadable: unreadable, search: query, builtIn: builtIn)
         }
         return IndicatorCard.emptyText(cards, in: scope, search: query)
