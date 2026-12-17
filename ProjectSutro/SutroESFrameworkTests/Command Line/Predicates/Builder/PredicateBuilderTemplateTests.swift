@@ -164,4 +164,17 @@ final class PredicateBuilderTemplateTests: XCTestCase {
         shallow.setFrameSize(NSSize(width: Self.fieldWidth, height: shallow.frame.height))
         XCTAssertLessThanOrEqual(PredicateBuilder.width(of: shallow), Self.fieldWidth)
     }
+
+    /// A long key path doesn't squeeze a text value to its least: the value keeps its share of the row.
+    func testATextValueKeepsItsShare() throws {
+        let texts = KeyPathChoices.sections("", event: nil).flatMap(\.choices).filter { $0.kind == "text" }
+        let longest = try XCTUnwrap(texts.map(\.path).filter { $0.hasPrefix("event.") }.max { $0.count < $1.count })
+        let editor = try builderRoundTrip(#"\#(longest) CONTAINS[c] "/Library/LaunchAgents/""#).editor
+        editor.setFrameSize(NSSize(width: Self.fieldWidth, height: editor.frame.height))
+        editor.layoutSubtreeIfNeeded()
+        let view = try XCTUnwrap(PredicateBuilder.rowViews(in: editor).first)
+        let value = try XCTUnwrap(view.valueView as? NSTextField)
+        let controls = view.bounds.width - PredicateBuilderRowView.leading
+        XCTAssertGreaterThanOrEqual(value.frame.width, (controls * 0.4).rounded() - 1, "\(longest) in \(controls)")
+    }
 }

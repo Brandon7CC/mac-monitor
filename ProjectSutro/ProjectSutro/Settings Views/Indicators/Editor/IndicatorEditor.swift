@@ -145,10 +145,14 @@ struct IndicatorEditor: View {
         } message: {
             Text(deleteQuestion.message)
         }
-        /// No wider than the form needs, so Zoom makes it taller, not wider.
-        .frame(minWidth: 560, idealWidth: 720, maxWidth: 900, minHeight: 520, idealHeight: 780)
+        /// As wide as the window, so a long rule has room.
+        .frame(minWidth: 560, idealWidth: 1000, minHeight: 520, idealHeight: 900)
         .navigationTitle(indicator.name.trimmingCharacters(in: .whitespaces).isEmpty ? "New Indicator" : indicator.name)
-        .background(WindowCloseGuard(isEdited: indicator != opened, found: { window = $0 }) { _ in
+        .background(WindowCloseGuard(isEdited: indicator != opened, found: { found in
+            window = found
+            // One size for every editor, kept between launches. A second editor open at once keeps its own.
+            found.setFrameAutosaveName("IndicatorEditor")
+        }) { _ in
             switch IndicatorEditing.closeAnswer(isEdited: indicator != opened, isSaving: isSaving) {
             case .close: return true
             case .ask: confirmsClose = true

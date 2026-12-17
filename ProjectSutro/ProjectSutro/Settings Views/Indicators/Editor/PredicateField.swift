@@ -20,8 +20,8 @@ struct PredicateField<Leading: View>: View {
     @Binding var text: String
     /// The Mac's collections, whose `$name` it colors and completes after `IN`, and which the builder offers.
     let collections: IndicatorCollections
-    /// The tallest the text gets, in points. The builder gets taller, to 2.2 times it.
-    var height: CGFloat = 140
+    /// The tallest the text gets, in points. The builder gets taller, to 1.9 times it.
+    var height: CGFloat = 300
     /// What its top row shows before the switch.
     let leading: Leading
 
@@ -82,7 +82,7 @@ struct PredicateField<Leading: View>: View {
         switch state.mode.mode {
         case .builder:
             PredicateBuilderView(text: $text, state: state, collections: collections)
-                .frame(height: min(max(state.builderHeight, state.oneRow), height * 2.2))
+                .frame(height: min(max(state.builderHeight, state.oneRow), height * 1.9))
         case .text:
             let line = PredicateTextLines.self
             PredicateTextView(text: $text, editor: editor, audience: .indicator, collections: collections)
@@ -96,7 +96,7 @@ extension PredicateField where Leading == EmptyView {
     ///   - text: The predicate.
     ///   - collections: The Mac's collections.
     ///   - height: The tallest the text gets, in points.
-    init(text: Binding<String>, collections: IndicatorCollections, height: CGFloat = 140) {
+    init(text: Binding<String>, collections: IndicatorCollections, height: CGFloat = 300) {
         self.init(text: text, collections: collections, height: height) { EmptyView() }
     }
 }

@@ -347,9 +347,9 @@ struct ProjectSutroApp: App {
                     .environmentObject(predicateSearch)
             }
         }
-        .defaultSize(width: 720, height: 780)
-        /// Never narrower than the editor's form.
-        .windowResizability(.contentSize)
+        .defaultSize(width: 1000, height: 900)
+        /// Never narrower than the editor's form, and as wide as the rule needs.
+        .windowResizability(.contentMinSize)
         /// Never the window a trace opens in.
         .handlesExternalEvents(matching: [])
 
