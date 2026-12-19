@@ -13,7 +13,8 @@ import SutroESFramework
 /// Settings > Indicators' Collections page, which the Collections row at the bottom of the list shows: the Mac's
 /// collections in name order, each with what it holds, how many entries, and how many indicators use it, and the
 /// saved collections the Security Extension can't read, by name, each with Remove. The search finds collections.
-/// Clicking a collection opens its sheet (``IndicatorCollectionSheet``).
+/// Clicking a collection opens its sheet (``IndicatorCollectionSheet``), and clicking one of the pack's shows it
+/// (``BuiltInCollectionSheet``).
 struct IndicatorCollectionsSections: View {
     @ObservedObject var store: IndicatorStore
     /// What's typed in the search field.
@@ -22,6 +23,8 @@ struct IndicatorCollectionsSections: View {
     let canChange: Bool
     /// Opens a collection's sheet.
     let open: (IndicatorCollection) -> Void
+    /// Shows one of the pack's collections.
+    let show: (IndicatorCollectionRow) -> Void
 
     var body: some View {
         let useCounts = store.collectionUseCounts
@@ -40,7 +43,7 @@ struct IndicatorCollectionsSections: View {
                                                        useCounts: store.builtInCollectionUseCounts)
         if !builtIn.isEmpty {
             Section {
-                ForEach(builtIn) { row in BuiltInCollectionRow(row: row) }
+                ForEach(builtIn) { row in BuiltInCollectionRow(row: row) { show(row) } }
             } header: {
                 Text(Self.builtInTitle)
             } footer: {
@@ -91,9 +94,11 @@ struct IndicatorCollectionsSections: View {
 
 
 /// A collection the indicators pack carries: its name, what it holds, and how many indicators use it, or that it's
-/// conflicting. Nothing on it changes it.
+/// conflicting, then the button that shows it. Clicking anywhere on it shows it too. Nothing on it changes it.
 private struct BuiltInCollectionRow: View {
     let row: IndicatorCollectionRow
+    /// Shows the collection's entries and the indicators that use it.
+    let show: () -> Void
 
     var body: some View {
         HStack {
@@ -107,7 +112,13 @@ private struct BuiltInCollectionRow: View {
             }
             Spacer()
             Text(row.usage).font(.callout).foregroundStyle(row.isConflicting ? .orange : .secondary)
+            Button(action: show) { Image(systemName: "info.circle") }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Show \(row.collection.name)")
         }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: show)
         .help(row.isConflicting ? IndicatorCollectionRow.conflictHelp
               : row.collection.description.isEmpty ? row.collection.name : row.collection.description)
     }

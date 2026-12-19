@@ -41,6 +41,8 @@ struct IndicatorsSettingsView: View {
     @State private var page: IndicatorsPage = .start
     /// The collection being added or changed, while its sheet is open.
     @State private var editingCollection: CollectionEditing?
+    /// The pack's collection being shown, while its sheet is open.
+    @State private var shownCollection: IndicatorCollectionRow?
     /// The indicators being exported.
     @State private var exporting: IndicatorsFile?
     @State private var importing = false
@@ -93,6 +95,8 @@ struct IndicatorsSettingsView: View {
                 if page.scope == nil {
                     IndicatorCollectionsSections(store: store, search: query, canChange: collectionLock == nil) {
                         editingCollection = CollectionEditing(collection: $0)
+                    } show: {
+                        shownCollection = $0
                     }
                 } else {
                     ForEach(cards) { card in
@@ -105,6 +109,9 @@ struct IndicatorsSettingsView: View {
         .modifier(IndicatorChooserPresenter(tactic: scope.shown(search: query).tactic))
         .sheet(item: $editingCollection) { editing in
             IndicatorCollectionSheet(collection: editing.collection, store: store, lock: collectionLock)
+        }
+        .sheet(item: $shownCollection) { row in
+            BuiltInCollectionSheet(row: row, users: store.set.users(of: row.collection.name))
         }
         .fileExporter(isPresented: Binding { exporting != nil } set: { if !$0 { exporting = nil } },
                       document: exporting, contentType: .json, defaultFilename: exporting?.defaultName) { _ in }

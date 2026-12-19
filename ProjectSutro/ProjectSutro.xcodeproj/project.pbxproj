@@ -898,6 +898,7 @@
 		C1D000000000000000000009 /* IndicatorCollectionDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D000000000000000000008 /* IndicatorCollectionDraft.swift */; };
 		C1D00000000000000000000B /* IndicatorCollectionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D00000000000000000000A /* IndicatorCollectionCheck.swift */; };
 		C1D100000000000000000003 /* IndicatorCollectionsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000002 /* IndicatorCollectionsPage.swift */; };
+		C1D10000000000000000000B /* BuiltInCollectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D10000000000000000000A /* BuiltInCollectionSheet.swift */; };
 		C1D100000000000000000005 /* IndicatorCollectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000004 /* IndicatorCollectionSheet.swift */; };
 		C1D100000000000000000007 /* CollectionEntriesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D100000000000000000006 /* CollectionEntriesSection.swift */; };
 /* End PBXBuildFile section */
@@ -1916,6 +1917,7 @@
 		C1D000000000000000000008 /* IndicatorCollectionDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionDraft.swift; sourceTree = "<group>"; };
 		C1D00000000000000000000A /* IndicatorCollectionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionCheck.swift; sourceTree = "<group>"; };
 		C1D100000000000000000002 /* IndicatorCollectionsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionsPage.swift; sourceTree = "<group>"; };
+		C1D10000000000000000000A /* BuiltInCollectionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltInCollectionSheet.swift; sourceTree = "<group>"; };
 		C1D100000000000000000004 /* IndicatorCollectionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorCollectionSheet.swift; sourceTree = "<group>"; };
 		C1D100000000000000000006 /* CollectionEntriesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionEntriesSection.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -5445,6 +5447,7 @@
 			isa = PBXGroup;
 			children = (
 				C1D100000000000000000002 /* IndicatorCollectionsPage.swift */,
+				C1D10000000000000000000A /* BuiltInCollectionSheet.swift */,
 				C1D100000000000000000004 /* IndicatorCollectionSheet.swift */,
 				C1D100000000000000000006 /* CollectionEntriesSection.swift */,
 			);
@@ -6334,6 +6337,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C1D100000000000000000007 /* CollectionEntriesSection.swift in Sources */,
+				C1D10000000000000000000B /* BuiltInCollectionSheet.swift in Sources */,
 				C1D100000000000000000005 /* IndicatorCollectionSheet.swift in Sources */,
 				C1D100000000000000000003 /* IndicatorCollectionsPage.swift in Sources */,
 				24335986185A20D17D721A1D /* XProtectRuleInspector.swift in Sources */,
