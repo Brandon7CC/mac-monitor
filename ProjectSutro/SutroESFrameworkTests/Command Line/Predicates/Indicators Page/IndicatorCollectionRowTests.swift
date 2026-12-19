@@ -69,6 +69,27 @@ final class IndicatorCollectionRowTests: XCTestCase {
         XCTAssertEqual(IndicatorCollectionRow.summary(of: single), "0 of 1 collection in use")
     }
 
+    /// The collections the indicators pack carries are listed on the page, so the Collections row counts them with
+    /// the Mac's own, and a search counts those it finds. The page's top line says how many the pack carries, after
+    /// the Mac's own when it has some.
+    func testThePacksCollectionsAreCountedAndSummarized() throws {
+        let pack = try IndicatorCollections([launchFolders("pack_folders")])
+        var set = try set()
+        set.builtIn = pack
+        XCTAssertEqual(IndicatorCollectionRow.count(of: set, unreadable: ["newer"]), "4")
+        XCTAssertEqual(IndicatorCollectionRow.count(of: set, unreadable: [], search: "folders"), "2")
+        XCTAssertEqual(IndicatorCollectionRow.count(of: set, unreadable: [], search: "$pack"), "1")
+        XCTAssertEqual(IndicatorCollectionRow.pageSummary(of: set),
+                       "1 of 2 collections in use, 1 from the indicators pack")
+        let packOnly = IndicatorSet([], collections: IndicatorCollections(), builtIn: pack)
+        XCTAssertEqual(IndicatorCollectionRow.count(of: packOnly, unreadable: []), "1")
+        XCTAssertEqual(IndicatorCollectionRow.pageSummary(of: packOnly), "1 from the indicators pack")
+        XCTAssertEqual(IndicatorCollectionRow.pageSummary(of: packOnly, unreadable: ["newer"]),
+                       "0 of 1 collection in use, 1 from the indicators pack")
+        XCTAssertEqual(IndicatorCollectionRow.pageSummary(of: try self.set()), "1 of 2 collections in use")
+        XCTAssertEqual(IndicatorCollectionRow.pageSummary(of: IndicatorSet()), "No collections")
+    }
+
     /// Use counts counted once by the caller are used as given, in each row and in the top line.
     func testGivenUseCounts() throws {
         let set = try set()
