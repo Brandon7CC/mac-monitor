@@ -86,8 +86,8 @@ public struct IndicatorCollectionRow: Identifiable, Hashable {
         Set(names).sorted().filter { IndicatorCollection.matches(search: search, in: [$0, "$" + $0]) }
     }
 
-    /// The Collections row's count: how many collections there are, readable or not, or while searching the
-    /// Collections page, how many the search finds.
+    /// The Collections row's count: how many collections the page lists, the Mac's own, readable or not, and those
+    /// the indicators pack carries, or while searching the Collections page, how many the search finds.
     ///
     /// - Parameters:
     ///   - set: The Mac's indicators and collections.
@@ -95,8 +95,10 @@ public struct IndicatorCollectionRow: Identifiable, Hashable {
     ///   - search: What's typed in the search field on the Collections page, or "".
     /// - Returns: The count. Only a search looks at each collection.
     public static func count(of set: IndicatorSet, unreadable: [String], search: String = "") -> String {
-        guard IndicatorScope.isSearch(search) else { return "\(set.collections.count + Set(unreadable).count)" }
-        let found = set.collections.all.filter { $0.matches(search: search) }.count
+        guard IndicatorScope.isSearch(search) else {
+            return "\(set.collections.count + Set(unreadable).count + set.builtIn.count)"
+        }
+        let found = (set.collections.all + set.builtIn.all).filter { $0.matches(search: search) }.count
         return "\(found + Self.unreadable(unreadable, search: search).count)"
     }
 
@@ -115,6 +117,24 @@ public struct IndicatorCollectionRow: Identifiable, Hashable {
         guard total > 0 else { return "No collections" }
         let used = (useCounts ?? set.useCounts).values.filter { $0 > 0 }.count
         return "\(used) of \(total) \(total == 1 ? "collection" : "collections") in use"
+    }
+
+    /// The Collections page's top line: how many of the Mac's own collections are in use, then how many the
+    /// indicators pack carries. With none of the Mac's it says only what the pack carries.
+    ///
+    /// - Parameters:
+    ///   - set: The Mac's indicators and collections.
+    ///   - unreadable: The names of the saved collections the Security Extension can't read.
+    ///   - useCounts: How many indicators use each of the Mac's collections, counted once by the caller, or `nil` to
+    ///     count them here.
+    /// - Returns: Such as "2 of 4 collections in use, 22 from the indicators pack", "22 from the indicators pack",
+    ///   or "No collections" when there are none at all.
+    public static func pageSummary(of set: IndicatorSet, unreadable: [String] = [],
+                                   useCounts: [String: Int]? = nil) -> String {
+        let own = summary(of: set, unreadable: unreadable, useCounts: useCounts)
+        guard set.builtIn.count > 0 else { return own }
+        let carried = "\(IndicatorCollection.grouped(set.builtIn.count)) from the indicators pack"
+        return set.collections.count + Set(unreadable).count == 0 ? carried : "\(own), \(carried)"
     }
 
     /// What the page says when it lists nothing.

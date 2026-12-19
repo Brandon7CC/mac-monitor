@@ -60,8 +60,8 @@ struct IndicatorsSettingsView: View {
         SettingsPage(pane: .indicators) {
             HStack(spacing: 10) {
                 if page.scope == nil {
-                    Text(IndicatorCollectionRow.summary(of: store.set, unreadable: store.unreadableCollections,
-                                                        useCounts: store.collectionUseCounts))
+                    Text(IndicatorCollectionRow.pageSummary(of: store.set, unreadable: store.unreadableCollections,
+                                                            useCounts: store.collectionUseCounts))
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button("Add Collection…") { editingCollection = CollectionEditing(collection: nil) }
@@ -255,8 +255,8 @@ struct IndicatorsSettingsView: View {
             .help(row.tactic.map { "\($0.name), ATT&CK tactic \($0.identifier)" } ?? row.title)
     }
 
-    /// The Collections row, in a group of its own at the bottom of the list, with how many collections there are, or
-    /// on its page while searching, how many the search finds. Picking it stops the search.
+    /// The Collections row, in a group of its own at the bottom of the list, with how many collections its page
+    /// lists, the pack's too, or on its page while searching, how many the search finds. Picking it stops the search.
     private var collectionsRow: some View {
         let search = page.scope == nil ? query : ""
         return SettingsClassRow(title: IndicatorsPage.collectionsTitle, symbol: IndicatorsPage.collectionsSymbol,
