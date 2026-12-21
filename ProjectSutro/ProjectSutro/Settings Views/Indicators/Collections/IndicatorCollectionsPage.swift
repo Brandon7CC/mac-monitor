@@ -94,7 +94,8 @@ struct IndicatorCollectionsSections: View {
 
 
 /// A collection the indicators pack carries: its name, what it holds, and how many indicators use it, or that it's
-/// conflicting, then the button that shows it. Clicking anywhere on it shows it too. Nothing on it changes it.
+/// conflicting, then the button that shows it. Clicking anywhere on it shows it too, so its name isn't selectable
+/// text here, which would take the click: the sheet's is. Nothing on it changes it.
 private struct BuiltInCollectionRow: View {
     let row: IndicatorCollectionRow
     /// Shows the collection's entries and the indicators that use it.
@@ -104,7 +105,7 @@ private struct BuiltInCollectionRow: View {
         HStack {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.collection.name).font(.body.monospaced()).textSelection(.enabled)
+                    Text(row.collection.name).font(.body.monospaced())
                     Text(row.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             } icon: {
