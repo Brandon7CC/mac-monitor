@@ -26,18 +26,31 @@ extension XCTestCase {
     ///   - directory: The directory: a fresh one unless given.
     ///   - defaults: The shipped indicators the build links in.
     ///   - sequence: Which pack release they are: 0, for none, unless given.
+    ///   - collections: The collections that pack carries: the linked pack's, which its indicators name, unless given.
     ///   - verifier: Checks a pack's signature: a release's requirement, unless given.
     ///   - fetcher: Stands in for GitHub. Without one, the set never looks for a pack.
     ///   - clock: What time the set thinks it is: now, unless given.
     /// - Returns: The set, not loaded yet.
     /// - Throws: If the directory can't be created.
     func makeSavedIndicatorSet(in directory: URL? = nil, defaults: [Indicator] = Indicator.defaults,
-                               sequence: Int = 0, verifier: IndicatorPackVerifier = IndicatorPackVerifier(),
+                               sequence: Int = 0, collections: IndicatorCollections = .shipped,
+                               verifier: IndicatorPackVerifier = IndicatorPackVerifier(),
                                fetcher: IndicatorPackFetching? = nil,
                                clock: @escaping () -> Date = Date.init) throws -> SavedIndicatorSet {
-        SavedIndicatorSet(directory: try directory ?? makeIndicatorDirectory(), owner: getuid(),
-                          linked: IndicatorBaseline(linked: defaults, sequence: sequence), verifier: verifier,
-                          fetcher: fetcher, clock: clock)
+        let linked = IndicatorBaseline(linked: defaults, sequence: sequence, collections: collections)
+        return SavedIndicatorSet(directory: try directory ?? makeIndicatorDirectory(), owner: getuid(),
+                                 linked: linked, verifier: verifier, fetcher: fetcher, clock: clock)
+    }
+
+    /// An indicator set whose shipped indicators name no collection, as a pack that carries none links them: each is
+    /// its expanded predicate. For tests of the Mac's own collections alone.
+    ///
+    /// - Parameter directory: The directory: a fresh one unless given.
+    /// - Returns: The set, not loaded yet.
+    /// - Throws: If the directory can't be created.
+    func makeExpandedIndicatorSet(in directory: URL? = nil) throws -> SavedIndicatorSet {
+        try makeSavedIndicatorSet(in: directory, defaults: Indicator.expandedDefaults,
+                                  collections: IndicatorCollections())
     }
 
     /// Write a file as the saved set, bypassing the set.
@@ -73,7 +86,11 @@ extension XCTestCase {
     /// - Throws: A failure when there's no file, or it doesn't decode.
     func savedIndicators(in directory: URL, defaults: [Indicator] = Indicator.defaults) throws -> [Indicator] {
         let data = try XCTUnwrap(indicatorFile(in: directory), "No saved file")
-        return try IndicatorFile.decode(data, defaults: defaults).saved.indicators
+        return try IndicatorFile.decode(data, defaults: defaults).saved.indicators.map { indicator in
+            var saved = indicator
+            saved.expandedRule = nil
+            return saved
+        }
     }
 
     /// The names in a directory.

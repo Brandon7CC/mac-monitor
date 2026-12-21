@@ -16,7 +16,22 @@ import Foundation
 extension Indicator {
     /// The shipped indicators that are a rule on one event, in order: all but the sequences, which have steps in
     /// place of a predicate.
-    static let eventDefaults = defaults.filter { $0.predicate != nil }
+    static let eventDefaults = expandedDefaults.filter { $0.predicate != nil }
+    /// The shipped indicators, each with a predicate that names no collection: the pack's expanded predicate for one
+    /// it ships with its collections named. A test that compiles or parses a shipped predicate by itself reads these.
+    static let expandedDefaults = defaults.map { indicator -> Indicator in
+        var plain = indicator
+        if let expanded = indicator.expandedRule { plain.rule = expanded }
+        plain.expandedRule = nil
+        return plain
+    }
+    /// The shipped indicators as a reply, a saved file or an export lists them: without the pack's expanded
+    /// predicate, which is never saved, sent or exported.
+    static let listedDefaults = defaults.map { indicator -> Indicator in
+        var listed = indicator
+        listed.expandedRule = nil
+        return listed
+    }
     /// tccd's path. It's on the sealed system volume, so the path is its.
     static let tccd = "/System/Library/PrivateFrameworks/TCC.framework/Support/tccd"
     /// Every archive type Archive written matches.

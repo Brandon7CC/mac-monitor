@@ -152,7 +152,7 @@ final class SensorClientProbeTests: XCTestCase {
 
         /// Replies to any request with the shipped indicators and read access.
         func indicators(_ request: Data, reply: @escaping (Data) -> Void) {
-            reply(IndicatorReply(status: .ok, indicators: Indicator.defaults, access: .read).encoded())
+            reply(IndicatorReply(status: .ok, indicators: Indicator.listedDefaults, access: .read).encoded())
         }
     }
 
@@ -179,7 +179,7 @@ final class SensorClientProbeTests: XCTestCase {
         let service = ServiceWithIndicators()
         let probed = probe(NSXPCConnection(listenerEndpoint: service.listener.endpoint))
         let data = try XCTUnwrap(probed.reply.flatMap { $0 })
-        XCTAssertEqual(IndicatorReply.decode(data)?.indicators, Indicator.defaults)
+        XCTAssertEqual(IndicatorReply.decode(data)?.indicators, Indicator.listedDefaults)
     }
 
     /// Probe `indicators` with a `list` on a connection, and wait for the answer.

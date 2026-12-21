@@ -17,9 +17,9 @@ final class IndicatorEditCommandTests: XCTestCase {
     private var savedMutes = SavedMuteSet(testing: MuteStore(directory: URL(fileURLWithPath: "/nonexistent")))
     private var savedIndicators: SavedIndicatorSet?
     /// How many indicators Mac Monitor ships.
-    private let shipped = Indicator.defaults.count
+    private let shipped = Indicator.expandedDefaults.count
     /// The shipped indicator most tests edit: Property list modified, found by its identity, which every pack keeps.
-    private let plist = Indicator.defaults.first { $0.id == Indicator.uuid(0x2A) }!
+    private let plist = Indicator.expandedDefaults.first { $0.id == Indicator.uuid(0x2A) }!
 
     /// A mute set and an indicator set in fresh directories.
     ///
@@ -27,7 +27,7 @@ final class IndicatorEditCommandTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         savedMutes = SavedMuteSet(testing: try makeMuteStore())
-        savedIndicators = try makeSavedIndicatorSet()
+        savedIndicators = try makeExpandedIndicatorSet()
     }
 
     /// Run one indicators command against this test's sets and wait for it. Nothing may ask.
@@ -81,11 +81,11 @@ final class IndicatorEditCommandTests: XCTestCase {
             'macmonitor indicators edit \(plist.id.uuidString) --restore' brings back this build's version.
             """])
         let after = try current()
-        let index = try XCTUnwrap(Indicator.defaults.firstIndex(of: plist))
+        let index = try XCTUnwrap(Indicator.expandedDefaults.firstIndex(of: plist))
         XCTAssertEqual(after[index].id, plist.id)
         XCTAssertEqual(after[index].isEnabled, plist.isEnabled)
         XCTAssertEqual(plist.changedFields(to: after[index]), [.predicate, .severity])
-        XCTAssertEqual(after.map(\.id), Indicator.defaults.map(\.id))
+        XCTAssertEqual(after.map(\.id), Indicator.expandedDefaults.map(\.id))
     }
 
     /// A tactic, technique or severity edit keeps a shipped indicator following Mac Monitor's updates, so it says
@@ -117,7 +117,7 @@ final class IndicatorEditCommandTests: XCTestCase {
 
             """)
         XCTAssertEqual(restored.errors, [])
-        XCTAssertEqual(try current(), Indicator.defaults)
+        XCTAssertEqual(try current(), Indicator.expandedDefaults)
         XCTAssertEqual(run(.edit(IndicatorEdit(plist.name, .restore))).output,
                        "“\(plist.name)” is already Mac Monitor's own.\n")
 
@@ -130,11 +130,11 @@ final class IndicatorEditCommandTests: XCTestCase {
     /// A rename onto another indicator's name, in any case, is refused (65) and changes nothing. A change of case
     /// to its own name is a rename like any other.
     func testEditRefusesATakenNameButAllowsItsOwnCase() throws {
-        let other = try XCTUnwrap(Indicator.defaults.first { $0.id != plist.id })
+        let other = try XCTUnwrap(Indicator.expandedDefaults.first { $0.id != plist.id })
         XCTAssertEqual(edit(plist.name, [.name: other.name.uppercased()]).failure, CommandLineFailure(.dataError, """
             An indicator is already named \(IndicatorTable.describe(other)). Choose another name.
             """))
-        XCTAssertEqual(try current(), Indicator.defaults)
+        XCTAssertEqual(try current(), Indicator.expandedDefaults)
         XCTAssertEqual(edit(plist.name, [.name: plist.name.uppercased()]).output, """
             Changed “\(plist.name)” (\(plist.id.uuidString)): name. \(shipped) indicators now.
 
@@ -167,7 +167,7 @@ final class IndicatorEditCommandTests: XCTestCase {
         let unchanged = edit(plist.name, [.severity: plist.severity.rawValue, .name: plist.name])
         XCTAssertNoThrow(try unchanged.result?.get())
         XCTAssertEqual(unchanged.output, "“\(plist.name)” already has that.\n")
-        XCTAssertEqual(try current(), Indicator.defaults)
+        XCTAssertEqual(try current(), Indicator.expandedDefaults)
     }
 
     /// `--file` takes the editable keys the file's one indicator has, and nothing else: not its switch, its views,
@@ -346,13 +346,13 @@ final class IndicatorEditCommandTests: XCTestCase {
         XCTAssertTrue(threshold.message.contains("has no threshold"), threshold.message)
         let long = try XCTUnwrap(run(edit, file: ["name": String(repeating: "n", count: 200)]).failure)
         XCTAssertEqual(long.exit, .dataError)
-        XCTAssertEqual(try current(), Indicator.defaults)
+        XCTAssertEqual(try current(), Indicator.expandedDefaults)
     }
 
     /// `export ID|NAME...` writes only the indicators named, in the order named, each once. One no indicator has is
     /// refused (65) and nothing is written.
     func testExportNamedIndicators() throws {
-        let keychain = try XCTUnwrap(Indicator.defaults.first { $0.name == "Keychain opened" })
+        let keychain = try XCTUnwrap(Indicator.expandedDefaults.first { $0.name == "Keychain opened" })
         let exported = run(.export(["keychain opened", plist.id.uuidString, keychain.id.uuidString]))
         XCTAssertEqual(try IndicatorExchange.indicators(from: Data(exported.output.utf8)), [keychain, plist])
         let unknown = run(.export(["Nope"]))
@@ -376,7 +376,7 @@ final class IndicatorEditCommandTests: XCTestCase {
         let refused = try XCTUnwrap(run(.edit(IndicatorEdit(plist.name, values)), grant: .streaming).failure)
         XCTAssertEqual(refused.exit, .noPermission)
         XCTAssertEqual(refused.message, CommandLineAccess.needsChanges)
-        XCTAssertEqual(try current(), Indicator.defaults)
+        XCTAssertEqual(try current(), Indicator.expandedDefaults)
         XCTAssertNoThrow(try run(.edit(IndicatorEdit(plist.name, values)), grant: .everything).result?.get())
     }
 }

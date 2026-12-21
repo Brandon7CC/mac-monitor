@@ -15,7 +15,7 @@ import XCTest
 final class IndicatorExchangeTests: XCTestCase {
     /// Every indicator Mac Monitor ships comes back from its file as it went in, edits and all.
     func testRoundTrip() throws {
-        var edited = Indicator.defaults
+        var edited = Indicator.listedDefaults
         edited[0].tableMarks = []
         edited[1].isEnabled = false
         edited[2].tactic = nil
@@ -32,9 +32,9 @@ final class IndicatorExchangeTests: XCTestCase {
 
     /// A bare array of indicators imports, and so does one indicator alone.
     func testBareIndicatorsImport() throws {
-        let one = Indicator.defaults[3]
-        let array = try JSONEncoder().encode([one, Indicator.defaults[4]])
-        XCTAssertEqual(try IndicatorExchange.indicators(from: array), [one, Indicator.defaults[4]])
+        let one = Indicator.listedDefaults[3]
+        let array = try JSONEncoder().encode([one, Indicator.listedDefaults[4]])
+        XCTAssertEqual(try IndicatorExchange.indicators(from: array), [one, Indicator.listedDefaults[4]])
         XCTAssertEqual(try IndicatorExchange.indicators(from: try JSONEncoder().encode(one)), [one])
     }
 
@@ -71,7 +71,7 @@ final class IndicatorExchangeTests: XCTestCase {
         XCTAssertEqual(try imported(#""critical""#), .medium)
         XCTAssertEqual(try imported("null"), .medium)
         for severity in IndicatorSeverity.allCases {
-            var indicator = Indicator.defaults[0]
+            var indicator = Indicator.listedDefaults[0]
             indicator.severity = severity
             XCTAssertEqual(try IndicatorExchange.indicators(from: IndicatorExchange.data(of: [indicator])), [indicator])
         }
@@ -101,12 +101,12 @@ final class IndicatorExchangeTests: XCTestCase {
 
     /// An import replaces an indicator with its identity in place, and adds the rest at the end, in order.
     func testMergeReplacesInPlaceAndAppends() {
-        var changed = Indicator.defaults[1]
+        var changed = Indicator.listedDefaults[1]
         changed.name = "Renamed"
         let new = Indicator(name: "New", description: "", symbol: "star", color: .red, predicate: "event_type >= 0")
-        let merged = IndicatorExchange.merge([new, changed], into: Array(Indicator.defaults.prefix(3)))
+        let merged = IndicatorExchange.merge([new, changed], into: Array(Indicator.listedDefaults.prefix(3)))
         XCTAssertEqual(merged.indicators.map(\.name),
-                       [Indicator.defaults[0].name, "Renamed", Indicator.defaults[2].name, "New"])
+                       [Indicator.listedDefaults[0].name, "Renamed", Indicator.listedDefaults[2].name, "New"])
         XCTAssertEqual(merged.added, 1)
         XCTAssertEqual(merged.replaced, 1)
     }
@@ -116,8 +116,8 @@ final class IndicatorExchangeTests: XCTestCase {
     func testImportReadsOnlyAFileWithinTheCap() throws {
         let directory = try makeTemporaryDirectory(prefix: "IndicatorExchangeTests")
         let file = directory.appendingPathComponent("indicators.json")
-        try IndicatorExchange.data(of: [Indicator.defaults[0]]).write(to: file)
-        XCTAssertEqual(try IndicatorExchange.indicators(contentsOf: file), [Indicator.defaults[0]])
+        try IndicatorExchange.data(of: [Indicator.listedDefaults[0]]).write(to: file)
+        XCTAssertEqual(try IndicatorExchange.indicators(contentsOf: file), [Indicator.listedDefaults[0]])
         XCTAssertEqual(IndicatorExchange.maxFileBytes, 4 << 20)
 
         let large = directory.appendingPathComponent("large.json")

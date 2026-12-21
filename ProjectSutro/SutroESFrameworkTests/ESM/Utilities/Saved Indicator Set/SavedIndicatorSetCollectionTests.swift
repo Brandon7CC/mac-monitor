@@ -37,7 +37,7 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
         XCTAssertEqual(reply.status, .ok)
         XCTAssertTrue(reply.changed)
         XCTAssertEqual(reply.collections, [launchFolders()])
-        XCTAssertEqual(reply.indicators, Indicator.defaults)
+        XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
         XCTAssertEqual(try savedCollections(), [launchFolders()])
         let reloaded = try makeSavedIndicatorSet(in: directory)
         XCTAssertEqual(reloaded.send(IndicatorRequest(.list)).collections, [launchFolders()])
@@ -69,7 +69,7 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
                        + "use this one.")
         XCTAssertFalse(one.changed)
         XCTAssertEqual(one.collections, [launchFolders(), programs])
-        XCTAssertEqual(one.indicators, Indicator.defaults)
+        XCTAssertEqual(one.indicators, Indicator.listedDefaults)
         XCTAssertEqual(indicatorFile(in: directory), before)
 
         let two = set.send(IndicatorRequest(.setCollections, collections: [programNames(["nc"]), changed]))
@@ -96,7 +96,7 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
         XCTAssertEqual(refused.failure, IndicatorFileError.unknownEventTypes("Unknown", ["ES_EVENT_TYPE_NOTIFY_NOPE"])
                         .description)
         XCTAssertEqual(refused.collections, [])
-        XCTAssertEqual(refused.indicators, Indicator.defaults)
+        XCTAssertEqual(refused.indicators, Indicator.listedDefaults)
 
         let elsewhere = collectionUser("Uses hosts", in: "hosts")
         let missing = set.send(IndicatorRequest(.setCollections, indicators: [user, elsewhere],
@@ -109,9 +109,9 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
         let both = set.send(IndicatorRequest(.setCollections, indicators: [user], collections: [launchFolders()]))
         XCTAssertEqual(both.status, .ok)
         XCTAssertEqual(both.collections, [launchFolders()])
-        XCTAssertEqual(both.indicators, Indicator.defaults + [user])
+        XCTAssertEqual(both.indicators, Indicator.listedDefaults + [user])
         XCTAssertEqual(both.problems, [])
-        XCTAssertEqual(try savedIndicators(in: directory), Indicator.defaults + [user])
+        XCTAssertEqual(try savedIndicators(in: directory), Indicator.listedDefaults + [user])
         let second = collectionUser("Also runs from one")
         XCTAssertEqual(set.send(IndicatorRequest(.add, indicators: [second])).status, .ok)
     }
@@ -153,7 +153,7 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
     func testAChangeToACollectionChecksItsUsersAgain() throws {
         let names = collectionUser("Runs a program", comparing: "process.executable.name", in: "programs")
         let broken = collectionUser("Uses a missing one", in: "missing")
-        let saved = SavedIndicators(Indicator.defaults + [names, broken],
+        let saved = SavedIndicators(Indicator.listedDefaults + [names, broken],
                                     collections: try IndicatorCollections([programNames()]))
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(saved).encoded()), in: directory)
         let set = try makeSavedIndicatorSet(in: directory)
@@ -252,7 +252,7 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
     func testLoadingAndRestoreDefaultsKeepTheCollections() throws {
         let user = collectionUser("Runs from a launch folder")
         let missing = collectionUser("Uses a missing one", in: "missing")
-        let saved = SavedIndicators(Array(Indicator.defaults.dropFirst()) + [user, missing],
+        let saved = SavedIndicators(Array(Indicator.listedDefaults.dropFirst()) + [user, missing],
                                     collections: try IndicatorCollections([launchFolders()]))
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(saved).encoded()), in: directory)
         let set = try makeSavedIndicatorSet(in: directory)
@@ -266,7 +266,7 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
 
         let reset = set.send(IndicatorRequest(.reset))
         XCTAssertEqual(reset.status, .ok)
-        XCTAssertEqual(reset.indicators, Indicator.defaults)
+        XCTAssertEqual(reset.indicators, Indicator.listedDefaults)
         XCTAssertEqual(reset.collections, [launchFolders()])
         XCTAssertEqual(try savedCollections(), [launchFolders()])
     }
@@ -296,7 +296,7 @@ final class SavedIndicatorSetCollectionTests: XCTestCase {
         XCTAssertEqual(used?.status, .invalid)
         XCTAssertEqual(engine.failure, "“Launched” uses $launch_folders, so it can't be removed. Change it first.")
 
-        let older = ServiceHoldingChanges(answering: .unsupported, engine: nil, baseline: Indicator.defaults)
+        let older = ServiceHoldingChanges(answering: .unsupported, engine: nil, baseline: Indicator.listedDefaults)
         let connection = NSXPCConnection(listenerEndpoint: older.endpoint)
         connection.remoteObjectInterface = NSXPCInterface(with: StreamProtocol.self)
         connection.activate()

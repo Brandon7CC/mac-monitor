@@ -23,7 +23,7 @@ final class IndicatorConfirmationTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         savedMutes = SavedMuteSet(testing: try makeMuteStore())
-        savedIndicators = try makeSavedIndicatorSet()
+        savedIndicators = try makeExpandedIndicatorSet()
     }
 
     /// Run one indicators command against this test's sets and wait for it.
@@ -41,7 +41,7 @@ final class IndicatorConfirmationTests: XCTestCase {
     private let own = Indicator(name: "Curl", description: "", symbol: "star", color: .red,
                                 predicate: IndicatorCommandLineTests.curl)
     /// Property list modified, found by its identity, which every pack keeps.
-    private let plist = Indicator.defaults.first { $0.id == Indicator.uuid(0x2A) }!
+    private let plist = Indicator.expandedDefaults.first { $0.id == Indicator.uuid(0x2A) }!
 
     /// `--replace` with a file of one indicator says it removes every shipped one, names the first few, and asks.
     /// With no one to ask it's 64, a no is 1, and a yes replaces the set.
@@ -54,13 +54,14 @@ final class IndicatorConfirmationTests: XCTestCase {
             to ask at. Add --yes to go ahead.
             """))
         XCTAssertEqual(run(invocation, confirm: { _ in false }).failure, .declined)
-        XCTAssertEqual(run(.list()).output.split(separator: "\n").count, Indicator.defaults.count + 1)
+        XCTAssertEqual(run(.list()).output.split(separator: "\n").count, Indicator.expandedDefaults.count + 1)
 
         let questions = DiagnosticLines()
         let replaced = run(invocation) { questions.append($0); return true }
         XCTAssertEqual(replaced.output, "Replaced this Mac's indicators with the file's: 1 indicator now.\n")
-        let count = Indicator.defaults.count
-        let first = Indicator.defaults.prefix(3).map { TerminalSafeText.quoted($0.name) }.joined(separator: ", ")
+        let count = Indicator.expandedDefaults.count
+        let first = Indicator.expandedDefaults.prefix(3).map { TerminalSafeText.quoted($0.name) }
+            .joined(separator: ", ")
         XCTAssertEqual(questions.all, ["""
             Replace this Mac's indicators with the 1 indicator from “\(replacing.path)”?
             It adds 1 indicator, removes \(count) and changes 0: \(count) indicators now, 1 after.
@@ -78,9 +79,8 @@ final class IndicatorConfirmationTests: XCTestCase {
         let merging = try indicatorFile(of: [edited, own], named: "edited.json")
         let questions = DiagnosticLines()
         let merged = run(.importFile(path: merging.path, replace: false)) { questions.append($0); return true }
-        XCTAssertEqual(merged.output, "Added the file's indicators to this Mac's: \(Indicator.defaults.count + 1) "
-                       + "indicators now.\n")
-        let count = Indicator.defaults.count
+        let count = Indicator.expandedDefaults.count
+        XCTAssertEqual(merged.output, "Added the file's indicators to this Mac's: \(count + 1) indicators now.\n")
         XCTAssertEqual(questions.all, ["""
             Add the 2 indicators from “\(merging.path)” to this Mac's indicators? Each replaces the indicator with its \
             ID.
@@ -106,12 +106,13 @@ final class IndicatorConfirmationTests: XCTestCase {
             ask at. Add --yes to go ahead.
             """))
         XCTAssertEqual(edit(false) { _ in false }.failure, .declined)
-        XCTAssertEqual(try IndicatorExchange.indicators(from: Data(run(.export()).output.utf8)), Indicator.defaults)
+        XCTAssertEqual(try IndicatorExchange.indicators(from: Data(run(.export()).output.utf8)),
+                       Indicator.expandedDefaults)
 
         let questions = DiagnosticLines()
         let edited = edit(false) { questions.append($0); return true }
         XCTAssertTrue(edited.output.hasPrefix("Changed “\(plist.name)” ("), edited.output)
-        let count = Indicator.defaults.count
+        let count = Indicator.expandedDefaults.count
         XCTAssertEqual(questions.all, ["""
             Change “\(plist.name)”'s symbol and predicate from “one.json”?
             It adds 0 indicators, removes 0 and changes 1: \(count) indicators now, \(count) after.

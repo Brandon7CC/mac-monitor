@@ -34,7 +34,8 @@ final class IndicatorEngineCollectionTests: XCTestCase {
         XCTAssertGreaterThan(told, 0)
         XCTAssertEqual(engine.indicators, indicators)
         XCTAssertEqual(engine.collections["launch_folders"], folders)
-        XCTAssertEqual(engine.indicatorSet, IndicatorSet(indicators, collections: engine.collections))
+        XCTAssertEqual(engine.indicatorSet,
+                       IndicatorSet(indicators, collections: engine.collections, builtIn: .shipped))
         XCTAssertTrue(IndicatorEngine.cachedSet(in: defaults).isIdentical(to: engine.indicatorSet))
         XCTAssertEqual(IndicatorEngine(defaults: defaults).collections, engine.collections)
     }
@@ -45,9 +46,9 @@ final class IndicatorEngineCollectionTests: XCTestCase {
     func testTheCacheReadsLeniently() throws {
         let defaults = makeDefaults()
         let mine = ownIndicator("Mine", CompiledIndicatorsTests.everyExec)
-        defaults.set(try JSONEncoder().encode(Indicator.defaults + [mine]), forKey: IndicatorEngine.cacheKey)
+        defaults.set(try JSONEncoder().encode(Indicator.listedDefaults + [mine]), forKey: IndicatorEngine.cacheKey)
         let legacy = IndicatorEngine.cachedSet(in: defaults)
-        XCTAssertEqual(legacy.indicators, Indicator.defaults + [mine])
+        XCTAssertEqual(legacy.indicators, Indicator.listedDefaults + [mine])
         XCTAssertTrue(legacy.collections.isEmpty)
 
         let unreadable = try JSONSerialization.data(withJSONObject: [["name": 7]]

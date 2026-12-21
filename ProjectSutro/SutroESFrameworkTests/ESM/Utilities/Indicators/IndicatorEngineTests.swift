@@ -76,7 +76,7 @@ final class IndicatorEngineTests: XCTestCase {
     func testNoReplyIsReadOnly() throws {
         let defaults = makeDefaults()
         let mine = ownIndicator("Mine", Self.exec)
-        defaults.set(try JSONEncoder().encode(Indicator.defaults + [mine]), forKey: IndicatorEngine.cacheKey)
+        defaults.set(try JSONEncoder().encode(Indicator.listedDefaults + [mine]), forKey: IndicatorEngine.cacheKey)
         let engine = IndicatorEngine(defaults: defaults) { _, reply in DispatchQueue.main.async { reply(nil) } }
 
         XCTAssertNil(send(IndicatorRequest(.list), through: engine))
@@ -85,11 +85,11 @@ final class IndicatorEngineTests: XCTestCase {
         XCTAssertEqual(engine.notice, IndicatorEngine.updateNotice)
         XCTAssertTrue(IndicatorEngine.updateNotice.contains("Update the Security Extension"))
         XCTAssertNil(engine.failure, "A list isn't a change")
-        XCTAssertEqual(engine.indicators, Indicator.defaults + [mine])
+        XCTAssertEqual(engine.indicators, Indicator.listedDefaults + [mine])
 
         XCTAssertNil(send(IndicatorRequest(.remove, ids: [mine.id]), through: engine))
         XCTAssertEqual(engine.failure, IndicatorEngine.updateNotice)
-        XCTAssertEqual(engine.indicators, Indicator.defaults + [mine])
+        XCTAssertEqual(engine.indicators, Indicator.listedDefaults + [mine])
     }
 
     /// Without a transport, nothing is sent and nothing changes.
@@ -107,11 +107,11 @@ final class IndicatorEngineTests: XCTestCase {
         send(IndicatorRequest(.list), through: engine)
         XCTAssertEqual(engine.access, .read)
         XCTAssertFalse(engine.canChangeIndicators)
-        let first = try XCTUnwrap(Indicator.defaults.first)
+        let first = try XCTUnwrap(Indicator.listedDefaults.first)
         XCTAssertEqual(send(IndicatorRequest(.setEnabled, ids: [first.id], enabled: false), through: engine)?.status,
                        .refused)
         XCTAssertNotNil(engine.failure)
-        XCTAssertEqual(engine.indicators, Indicator.defaults)
+        XCTAssertEqual(engine.indicators, Indicator.listedDefaults)
     }
 
     /// A set a newer Mac Monitor saved is read-only from the first list, whoever asks, with the Security Extension's
@@ -152,7 +152,7 @@ final class IndicatorEngineTests: XCTestCase {
         XCTAssertEqual(engine.problems, [:])
         XCTAssertFalse(engine.isDefault)
 
-        let first = try XCTUnwrap(Indicator.defaults.first)
+        let first = try XCTUnwrap(Indicator.listedDefaults.first)
         engine.setEnabled([first.id], false)
         send(IndicatorRequest(.list), through: engine)
         XCTAssertEqual(engine.indicators.first?.isEnabled, false)
@@ -163,10 +163,10 @@ final class IndicatorEngineTests: XCTestCase {
 
         engine.restoreDefaults()
         send(IndicatorRequest(.list), through: engine)
-        XCTAssertEqual(engine.indicators, Indicator.defaults)
+        XCTAssertEqual(engine.indicators, Indicator.listedDefaults)
         XCTAssertNil(engine.failure)
 
-        var viewed = Indicator.defaults
+        var viewed = Indicator.listedDefaults
         viewed[0].tableMarks = []
         send(IndicatorRequest(.replace, indicators: viewed), through: engine)
         XCTAssertTrue(engine.isDefault, "View switches aren't the indicator")
