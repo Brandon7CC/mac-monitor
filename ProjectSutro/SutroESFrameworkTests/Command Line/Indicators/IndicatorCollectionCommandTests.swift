@@ -20,7 +20,7 @@ final class IndicatorCollectionCommandTests: XCTestCase {
     private var savedIndicators: SavedIndicatorSet?
 
     /// Property list modified, found by its identity, which every pack keeps.
-    private let plist = Indicator.defaults.first { $0.id == Indicator.uuid(0x2A) }!
+    private let plist = Indicator.expandedDefaults.first { $0.id == Indicator.uuid(0x2A) }!
     /// What a Security Extension older than 3.4 is refused with.
     private let older34 = CommandLineFailure(.unavailable, """
         The Security Extension is older than 3.4. Open Mac Monitor to update it.
@@ -32,7 +32,7 @@ final class IndicatorCollectionCommandTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         savedMutes = SavedMuteSet(testing: try makeMuteStore())
-        savedIndicators = try makeSavedIndicatorSet()
+        savedIndicators = try makeExpandedIndicatorSet()
     }
 
     /// Run one indicators command against this test's sets and wait for it.
@@ -157,7 +157,7 @@ final class IndicatorCollectionCommandTests: XCTestCase {
     func testAnImportAddsTheFilesCollectionsWithItsIndicators() throws {
         let user = collectionUser("Launch agent run")
         let url = try file(of: [user], carrying: [launchFolders()], named: "agents.json")
-        let count = Indicator.defaults.count
+        let count = Indicator.expandedDefaults.count
         let questions = DiagnosticLines()
         let imported = run(.importFile(path: url.path, replace: false)) { questions.append($0); return true }
         XCTAssertEqual(imported.output, "Added the file's indicators to this Mac's: \(count + 1) indicators now. "
@@ -205,7 +205,7 @@ final class IndicatorCollectionCommandTests: XCTestCase {
         XCTAssertEqual(run(invocation) { _ in false }.failure, .declined)
         XCTAssertEqual(listed.collections.all, [launchFolders()])
 
-        let count = Indicator.defaults.count + 1
+        let count = Indicator.expandedDefaults.count + 1
         let questions = DiagnosticLines()
         let replaced = run(invocation) { questions.append($0); return true }
         XCTAssertEqual(replaced.output, "Added the file's indicators to this Mac's: \(count + 1) indicators now. "
@@ -238,7 +238,7 @@ final class IndicatorCollectionCommandTests: XCTestCase {
         ]]
         let object: [String: Any] = ["version": 1, "saved": ["entries": [newer], "deleted": []]]
         try writeIndicatorFile(JSONSerialization.data(withJSONObject: object), in: directory)
-        savedIndicators = try makeSavedIndicatorSet(in: directory)
+        savedIndicators = try makeExpandedIndicatorSet(in: directory)
         savedIndicators?.load()
         let url = try file(of: [], carrying: [launchFolders()], named: "folders.json")
         let invocation = IndicatorInvocation.importFile(path: url.path, replace: false)
@@ -279,7 +279,7 @@ final class IndicatorCollectionCommandTests: XCTestCase {
     /// A Security Extension older than 3.4 keeps no collections, so an import that carries or names one, and an add
     /// or edit whose predicate names one, is refused before anything is sent, saying to update it (69).
     func testAnOlderSecurityExtensionIsToldBeforeAnythingIsSent() throws {
-        let older = ServiceHoldingChanges(answering: .ok, engine: nil, baseline: Indicator.defaults)
+        let older = ServiceHoldingChanges(answering: .ok, engine: nil, baseline: Indicator.expandedDefaults)
         let user = collectionUser("Launch agent run")
         let uses = try XCTUnwrap(user.predicate)
         let files = [try IndicatorExchange.data(of: [user], collections: [launchFolders()]),

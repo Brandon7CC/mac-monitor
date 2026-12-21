@@ -110,7 +110,7 @@ final class StreamSessionIndicatorTests: XCTestCase {
         let listed = connection.sendIndicators(IndicatorRequest(.list))
         XCTAssertEqual(listed?.status, .ok)
         XCTAssertEqual(listed?.access, .list)
-        XCTAssertEqual(listed?.indicators, Indicator.defaults)
+        XCTAssertEqual(listed?.indicators, Indicator.listedDefaults)
         let changing = connection.sendIndicators(add)
         XCTAssertEqual(changing?.status, .refused)
         XCTAssertEqual(changing?.failure, CommandLineAccess.needsChanges)

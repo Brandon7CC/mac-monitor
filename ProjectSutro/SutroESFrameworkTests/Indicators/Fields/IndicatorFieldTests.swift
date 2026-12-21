@@ -41,7 +41,7 @@ final class IndicatorFieldTests: XCTestCase {
     /// binary, and the process's team ID.
     func testDefaultsReadServedFields() throws {
         var read: Set<String> = []
-        for indicator in Indicator.defaults {
+        for indicator in Indicator.expandedDefaults {
             for source in indicator.rule.predicates.map(\.predicate) {
                 let predicate = try StreamFilter.Predicate(source, for: .indicator)
                 _ = predicate.parsed.contains { expression in

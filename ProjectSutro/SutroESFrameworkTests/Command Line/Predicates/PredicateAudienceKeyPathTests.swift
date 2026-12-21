@@ -142,7 +142,7 @@ final class PredicateAudienceKeyPathTests: XCTestCase {
                 + #"AND ANY lineage.paths ENDSWITH "/curl""#,
             #"event.exec != nil AND launched_by.parent.signing_id == "com.apple.Safari""#,
         ]
-        for indicator in Indicator.defaults {
+        for indicator in Indicator.expandedDefaults {
             switch indicator.rule {
             case .event(let predicate): predicates.append(predicate)
             case .sequence(let sequence): predicates += sequence.steps.map(\.predicate)

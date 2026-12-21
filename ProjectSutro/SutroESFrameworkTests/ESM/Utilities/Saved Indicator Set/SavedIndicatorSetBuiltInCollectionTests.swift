@@ -58,7 +58,7 @@ final class SavedIndicatorSetBuiltInCollectionTests: XCTestCase {
 
     /// A set whose pack carries no collection lists none, and reads as a Security Extension that has none.
     func testAPackWithoutCollectionsListsNone() throws {
-        let plain = try makeSavedIndicatorSet()
+        let plain = try makeExpandedIndicatorSet()
         plain.load()
         XCTAssertNil(plain.send(IndicatorRequest(.list)).builtInCollections)
     }

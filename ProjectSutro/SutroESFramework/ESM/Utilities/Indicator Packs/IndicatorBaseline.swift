@@ -51,8 +51,10 @@ public struct IndicatorBaseline: Equatable {
     ///   - indicators: The indicators a build links in.
     ///   - sequence: Which release they are: 0 unless they're a pack's.
     ///   - retired: The identities never used again: those Mac Monitor 3.1 stopped shipping, unless given.
+    ///   - collections: The collections they name: none unless given.
     public init(linked indicators: [Indicator], sequence: Int = 0,
-                retired: Set<UUID> = Indicator.retiredDefaults) {
+                retired: Set<UUID> = Indicator.retiredDefaults,
+                collections: IndicatorCollections = IndicatorCollections()) {
         source = .linked
         self.sequence = sequence
         self.indicators = indicators
@@ -60,7 +62,7 @@ public struct IndicatorBaseline: Equatable {
         commit = nil
         newer = []
         self.retired = retired
-        collections = IndicatorCollections()
+        self.collections = collections
     }
 
     /// - Parameter pack: The pack a build links in.

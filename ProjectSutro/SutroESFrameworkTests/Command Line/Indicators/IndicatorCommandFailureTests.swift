@@ -46,7 +46,7 @@ final class IndicatorCommandFailureTests: XCTestCase {
         defer { client.invalidate() }
         let (output, errors) = (BufferOutput(), DiagnosticLines())
         let file = try file.map { try JSONSerialization.data(withJSONObject: $0) }
-            ?? IndicatorExchange.data(of: [Indicator.defaults[0]])
+            ?? IndicatorExchange.data(of: [Indicator.listedDefaults[0]])
         let command = IndicatorCommand(client: client, output: output, diagnose: errors.append,
                                        readFile: { _ in file }, encode: encode, timeout: timeout,
                                        listTimeout: Self.answered)
@@ -66,7 +66,7 @@ final class IndicatorCommandFailureTests: XCTestCase {
             XCTAssertEqual(failed.output, "", "\(invocation)")
         }
         let exported = try run(.export(), against: service)
-        XCTAssertEqual(try IndicatorExchange.indicators(from: Data(exported.output.utf8)), Indicator.defaults)
+        XCTAssertEqual(try IndicatorExchange.indicators(from: Data(exported.output.utf8)), Indicator.listedDefaults)
         XCTAssertTrue(exported.output.hasSuffix("}\n"))
     }
 
@@ -75,7 +75,7 @@ final class IndicatorCommandFailureTests: XCTestCase {
     /// Extension older than `macmonitor`.
     func testAChangeThatTimesOutMayHaveBeenMade() throws {
         let service = ServiceHoldingChanges()
-        let plist = try XCTUnwrap(Indicator.defaults.first { $0.name == "Property list modified" })
+        let plist = try XCTUnwrap(Indicator.listedDefaults.first { $0.name == "Property list modified" })
         let changes: [IndicatorInvocation] = [
             .importFile(path: "big.json", replace: true, confirmed: true), .remove([plist.name]),
             .disable([plist.id.uuidString]), .add(name: "Curl", predicate: IndicatorCommandLineTests.curl),
@@ -97,7 +97,7 @@ final class IndicatorCommandFailureTests: XCTestCase {
     /// unsupported: it says the Security Extension is older (69), and nothing else is sent, an add least of all.
     func testAnEditTheExtensionDoesntKnowSaysItsOlder() throws {
         let service = ServiceHoldingChanges(answering: .unsupported)
-        let plist = try XCTUnwrap(Indicator.defaults.first { $0.name == "Property list modified" })
+        let plist = try XCTUnwrap(Indicator.listedDefaults.first { $0.name == "Property list modified" })
         let changes: [IndicatorEdit.Change] = [.values([.predicate: IndicatorCommandLineTests.curl]),
                                                .file("one.json", confirmed: true)]
         for change in changes {
@@ -118,13 +118,13 @@ final class IndicatorCommandFailureTests: XCTestCase {
         let file = { (indicator: Indicator) in
             try JSONSerialization.jsonObject(with: IndicatorExchange.data(of: [indicator]))
         }
-        let plist = try XCTUnwrap(Indicator.defaults.first { $0.name == "Property list modified" })
+        let plist = try XCTUnwrap(Indicator.listedDefaults.first { $0.name == "Property list modified" })
         let counting: [String: Any] = ["kind": "threshold", "threshold": [
             "predicate": "event.open != nil", "matches": 10, "within": 60, "by": []]]
         let older34 = CommandLineFailure(.unavailable, """
             The Security Extension is older than 3.4. Open Mac Monitor to update it.
             """)
-        let older33 = ServiceHoldingChanges(answering: .ok, engine: nil, baseline: Indicator.defaults)
+        let older33 = ServiceHoldingChanges(answering: .ok, engine: nil, baseline: Indicator.listedDefaults)
         let imported = try run(.importFile(path: "t.json", replace: false, confirmed: true), against: older33,
                                file: file(threshold))
         XCTAssertEqual(imported.failure, older34)

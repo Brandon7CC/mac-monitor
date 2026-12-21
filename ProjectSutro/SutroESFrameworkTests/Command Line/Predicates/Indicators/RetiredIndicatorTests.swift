@@ -25,9 +25,9 @@ final class RetiredIndicatorTests: XCTestCase {
     func testDroppedIdentitiesAreNeverShippedAgain() throws {
         XCTAssertEqual(Indicator.retiredDefaults, Set([2, 12, 14].map(Indicator.uuid)))
         let dropped = Indicator.retiredDefaults.union([34, 36, 37, 38, 39].map(Indicator.uuid))
-        XCTAssertTrue(dropped.isDisjoint(with: (Indicator.defaults + Indicator.builtInMarks).map(\.id)))
+        XCTAssertTrue(dropped.isDisjoint(with: (Indicator.listedDefaults + Indicator.builtInMarks).map(\.id)))
         XCTAssertNil(CompiledIndicators.shippedDefaults[Self.osascriptID])
-        XCTAssertFalse(Indicator.defaults.contains { $0.name == "osascript" })
+        XCTAssertFalse(Indicator.listedDefaults.contains { $0.name == "osascript" })
         let osascript = try droppedOsascript()
         XCTAssertEqual(osascript.tactic, .execution)
         XCTAssertEqual(osascript.technique, "T1059.002")
@@ -48,7 +48,7 @@ final class RetiredIndicatorTests: XCTestCase {
         let mmap: NSDictionary = ["es_event_type": "ES_EVENT_TYPE_NOTIFY_MMAP", "event": ["mmap": [:]],
                                   "target_path": "/System/Library/Components/AppleScript.component/Contents/MacOS/"
                                     + "AppleScript"]
-        let script = try XCTUnwrap(Indicator.defaults.first { $0.name == "AppleScript or JXA loaded" })
+        let script = try XCTUnwrap(Indicator.listedDefaults.first { $0.name == "AppleScript or JXA loaded" })
         XCTAssertTrue(try StreamFilter.Predicate(script.predicate!, for: .indicator).evaluate(on: mmap))
     }
 
@@ -63,7 +63,7 @@ final class RetiredIndicatorTests: XCTestCase {
         XCTAssertNotNil(try osascriptEntry(in: saved)["default"], "Saved by identity, as unedited")
         let set = try loadedSet(saved)
         let reply = set.send(IndicatorRequest(.list))
-        XCTAssertEqual(reply.indicators, Indicator.defaults)
+        XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
         XCTAssertNil(reply.notice)
         XCTAssertNil(set.current.ruleHits.first { $0.id == Self.osascriptID })
         XCTAssertEqual(set.send(IndicatorRequest(.add, indicators: [ownIndicator("Mine", Self.exec)])).status, .ok)
@@ -91,7 +91,7 @@ final class RetiredIndicatorTests: XCTestCase {
         unedited.isEnabled = false
         unedited.tableMarks = [.dot, .symbol]
         let legacy = try JSONSerialization.data(withJSONObject: savedWithOsascript(unedited))
-        XCTAssertNil(IndicatorImportOffer(legacy: legacy, mac: Indicator.defaults))
+        XCTAssertNil(IndicatorImportOffer(legacy: legacy, mac: Indicator.listedDefaults))
         XCTAssertEqual(IndicatorOverlay.legacy(legacy, shipped: Indicator.defaults), IndicatorOverlay())
 
         let edited = try editedOsascript()
@@ -102,7 +102,7 @@ final class RetiredIndicatorTests: XCTestCase {
         }
         XCTAssertNil(try osascriptEntry(in: saved)["severity"], "As 3.0 saved it")
         let offer = try XCTUnwrap(IndicatorImportOffer(legacy: JSONSerialization.data(withJSONObject: saved),
-                                                       mac: Indicator.defaults))
+                                                       mac: Indicator.listedDefaults))
         XCTAssertEqual(offer.edited, [])
         XCTAssertEqual(offer.added.map(\.id), [Self.osascriptID])
         XCTAssertEqual(offer.added.first?.predicate, edited.predicate)
@@ -122,7 +122,7 @@ final class RetiredIndicatorTests: XCTestCase {
         var macs = try editedOsascript()
         macs.isEnabled = false
         macs.tableMarks = []
-        let mac = Indicator.defaults + [macs]
+        let mac = Indicator.listedDefaults + [macs]
         var mine = try droppedOsascript()
         mine.rule = .event(mine.predicate! + #" AND process.executable.name != "Terminal""#)
         let legacy = try JSONSerialization.data(withJSONObject: savedWithOsascript(mine))
@@ -147,7 +147,7 @@ final class RetiredIndicatorTests: XCTestCase {
         let overlay = IndicatorOverlay(defaults: defaults)
         XCTAssertEqual(overlay.views, [Self.osascriptID: views], "Read back, not dropped")
 
-        let kept = Indicator.defaults + [try editedOsascript()]
+        let kept = Indicator.listedDefaults + [try editedOsascript()]
         XCTAssertEqual(overlay.applied(to: kept).last?.views, views)
     }
 
@@ -160,11 +160,11 @@ final class RetiredIndicatorTests: XCTestCase {
         var message = try XCTUnwrap(try SyntheticCorpus.records().first?.message)
         message.indicators = IndicatorVerdicts([hit])
         try withEventStore([message]) { _, stored in
-            let shown = try XCTUnwrap(EventIndicatorMatcher(Indicator.defaults).matches(stored[0]).first)
+            let shown = try XCTUnwrap(EventIndicatorMatcher(Indicator.listedDefaults).matches(stored[0]).first)
             XCTAssertEqual([shown.id.uuidString, shown.name], [Self.osascriptID.uuidString, "osascript"])
             XCTAssertEqual(shown.tactic, .execution)
             XCTAssertEqual(shown.severity, .low)
-            let json = RecordIndicators.encoding(with: RecordIndicators(Indicator.defaults)) {
+            let json = RecordIndicators.encoding(with: RecordIndicators(Indicator.listedDefaults)) {
                 ProcessHelpers.eventToJSON(value: stored[0])
             }
             let listed = try XCTUnwrap(try jsonObject(Data(json.utf8))["indicators"] as? [[String: Any]])

@@ -58,9 +58,9 @@ final class SavedIndicatorSetLimitTests: XCTestCase {
     /// are withheld, the file isn't moved aside, and the notice says why. Removing one takes it, and removing the
     /// other brings every indicator back. Adding one past the limit is refused.
     func testASetPastTheRulesOnOneTypeIsKept() throws {
-        let shippedOnExec = CompiledIndicators(Indicator.defaults).candidates(forType: Self.execTypeNumber)
+        let shippedOnExec = CompiledIndicators(Indicator.listedDefaults).candidates(forType: Self.execTypeNumber)
         let own = execRules(IndicatorLimits.maxRulesPerType - shippedOnExec + 2)
-        let saved = SavedIndicators(Indicator.defaults + own)
+        let saved = SavedIndicators(Indicator.listedDefaults + own)
         let directory = try makeIndicatorDirectory()
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(saved).encoded()), in: directory)
         let set = try makeSavedIndicatorSet(in: directory)
@@ -157,7 +157,7 @@ final class SavedIndicatorSetLimitTests: XCTestCase {
         let predicate = try XCTUnwrap(legacy.predicate)
         XCTAssertLessThanOrEqual(predicate.count, StreamFilter.Predicate.maxLength)
         XCTAssertGreaterThan(predicate.utf16.count, StreamFilter.Predicate.maxLength)
-        let saved = SavedIndicators(Indicator.defaults + [legacy])
+        let saved = SavedIndicators(Indicator.listedDefaults + [legacy])
         let directory = try makeIndicatorDirectory()
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(saved).encoded()), in: directory)
         let set = try makeSavedIndicatorSet(in: directory)

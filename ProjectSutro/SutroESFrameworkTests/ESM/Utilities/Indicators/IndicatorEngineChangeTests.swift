@@ -46,7 +46,7 @@ final class IndicatorEngineChangeTests: XCTestCase {
 
     /// `update` sends the fields with the indicators, and the engine shows the set the reply has.
     func testUpdateSendsTheFieldsAndShowsTheReply() throws {
-        var edited = Indicator.defaults[2]
+        var edited = Indicator.listedDefaults[2]
         edited.severity = edited.severity == .high ? .low : .high
         let reply = expectation(description: "Reply")
         engine.update([edited], fields: [.severity]) { XCTAssertEqual($0?.status, .ok); reply.fulfill() }
@@ -61,7 +61,7 @@ final class IndicatorEngineChangeTests: XCTestCase {
     func testOnlyWhatChangedIsSent() throws {
         let mine = ownIndicator("Mine", IndicatorCommandLineTests.curl)
         engine.change(mine, from: nil)
-        let opened = Indicator.defaults[1]
+        let opened = Indicator.listedDefaults[1]
         var switched = opened
         switched.isEnabled.toggle()
         engine.change(switched, from: opened)
@@ -112,7 +112,7 @@ final class IndicatorEngineChangeTests: XCTestCase {
     /// An indicator another writer removed while the editor had it open isn't brought back by saving the editor:
     /// the Security Extension refuses the update, and Settings says why.
     func testAnEditOfARemovedIndicatorIsRefused() throws {
-        let opened = Indicator.defaults[0]
+        let opened = Indicator.listedDefaults[0]
         XCTAssertEqual(set.send(IndicatorRequest(.remove, ids: [opened.id])).status, .ok)
         var edited = opened
         edited.rule = .event(edited.predicate! + " AND process.pid > 1")
@@ -124,9 +124,9 @@ final class IndicatorEngineChangeTests: XCTestCase {
     /// An editor opened on an indicator the set has is never an add, even once another writer removed it: its save
     /// is refused as an update, and the indicator stays removed. One opened by Add Indicator is an add.
     func testAnEditorOpenedOnAnIndicatorNeverAddsIt() throws {
-        let opened = IndicatorEditing.existing(Indicator.defaults[0])
+        let opened = IndicatorEditing.existing(Indicator.listedDefaults[0])
         XCTAssertFalse(opened.isNew)
-        XCTAssertEqual(opened.original, Indicator.defaults[0])
+        XCTAssertEqual(opened.original, Indicator.listedDefaults[0])
         XCTAssertEqual(set.send(IndicatorRequest(.remove, ids: [opened.id])).status, .ok)
         XCTAssertFalse(settled().contains { $0.id == opened.id })
         var edited = opened.indicator
@@ -144,11 +144,11 @@ final class IndicatorEngineChangeTests: XCTestCase {
     /// An editor's window is the same window while its indicator changes elsewhere: two editors of one indicator are
     /// equal, whatever each holds, and editors of two indicators aren't.
     func testAnIndicatorHasOneEditorWindow() {
-        let opened = IndicatorEditing.existing(Indicator.defaults[0])
-        var switched = Indicator.defaults[0]
+        let opened = IndicatorEditing.existing(Indicator.listedDefaults[0])
+        var switched = Indicator.listedDefaults[0]
         switched.isEnabled.toggle()
         XCTAssertEqual(opened, IndicatorEditing.existing(switched))
         XCTAssertEqual(Set([opened, IndicatorEditing.existing(switched)]).count, 1)
-        XCTAssertNotEqual(opened, IndicatorEditing.existing(Indicator.defaults[1]))
+        XCTAssertNotEqual(opened, IndicatorEditing.existing(Indicator.listedDefaults[1]))
     }
 }

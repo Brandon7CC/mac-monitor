@@ -28,14 +28,14 @@ final class IndicatorImportOfferTests: XCTestCase {
     /// already imported. An import is an add.
     func testOnlyAddedIndicatorsAreOffered() throws {
         let first = ownIndicator("First", Self.exec), second = ownIndicator("Second", Self.exec, severity: .high)
-        let data = try legacy(Indicator.defaults + [first, second])
-        let offer = try XCTUnwrap(IndicatorImportOffer(legacy: data, mac: Indicator.defaults + [second]))
+        let data = try legacy(Indicator.listedDefaults + [first, second])
+        let offer = try XCTUnwrap(IndicatorImportOffer(legacy: data, mac: Indicator.listedDefaults + [second]))
         XCTAssertEqual(offer.added, [first])
         XCTAssertEqual(offer.edited, [])
         XCTAssertEqual(offer.request(replacingEdited: true), IndicatorRequest(.add, indicators: [first]))
-        XCTAssertNil(IndicatorImportOffer(legacy: try legacy(Indicator.defaults), mac: Indicator.defaults))
-        XCTAssertNil(IndicatorImportOffer(legacy: nil, mac: Indicator.defaults))
-        XCTAssertNil(IndicatorImportOffer(legacy: Data("not findings".utf8), mac: Indicator.defaults))
+        XCTAssertNil(IndicatorImportOffer(legacy: try legacy(Indicator.listedDefaults), mac: Indicator.listedDefaults))
+        XCTAssertNil(IndicatorImportOffer(legacy: nil, mac: Indicator.listedDefaults))
+        XCTAssertNil(IndicatorImportOffer(legacy: Data("not findings".utf8), mac: Indicator.listedDefaults))
     }
 
     /// A 3.0 indicator the Security Extension can't run, such as one that names no event type, which Mac Monitor 3.0
@@ -43,16 +43,16 @@ final class IndicatorImportOfferTests: XCTestCase {
     func testIndicatorsThatCantRunAreLeftOut() throws {
         let runs = ownIndicator("Runs", Self.exec)
         let untyped = ownIndicator("Untyped", #"process.executable.name == "curl""#)
-        var edited = Indicator.defaults
+        var edited = Indicator.listedDefaults
         edited[0].rule = .event("process.pid > 1")
         let offer = try XCTUnwrap(IndicatorImportOffer(legacy: try legacy(edited + [runs, untyped]),
-                                                       mac: Indicator.defaults))
+                                                       mac: Indicator.listedDefaults))
         XCTAssertEqual(offer.added, [runs])
         XCTAssertEqual(offer.edited, [])
         XCTAssertEqual(offer.leftOut.map(\.id), [untyped.id, edited[0].id])
         XCTAssertEqual(offer.request(replacingEdited: true), IndicatorRequest(.add, indicators: [runs]))
-        let only = try XCTUnwrap(IndicatorImportOffer(legacy: try legacy(Indicator.defaults + [untyped]),
-                                                      mac: Indicator.defaults))
+        let only = try XCTUnwrap(IndicatorImportOffer(legacy: try legacy(Indicator.listedDefaults + [untyped]),
+                                                      mac: Indicator.listedDefaults))
         XCTAssertEqual(only.added, [])
         XCTAssertEqual(only.leftOut, [untyped])
     }
@@ -61,11 +61,11 @@ final class IndicatorImportOfferTests: XCTestCase {
     /// Mac's on or off and view switches, and isn't offered once the Mac has the same indicator.
     func testEditedIndicatorsNeedTheirOwnOptIn() throws {
         let own = ownIndicator("Mine", Self.exec)
-        var edited = Indicator.defaults
+        var edited = Indicator.listedDefaults
         edited[0].rule = .event(edited[0].predicate! + " AND process.pid > 1")
         edited[0].isEnabled = true
         edited[0].tableMarks = []
-        var mac = Indicator.defaults
+        var mac = Indicator.listedDefaults
         mac[0].isEnabled = false
         let offer = try XCTUnwrap(IndicatorImportOffer(legacy: try legacy(edited + [own]), mac: mac))
         XCTAssertEqual(offer.added, [own])
@@ -84,30 +84,30 @@ final class IndicatorImportOfferTests: XCTestCase {
     /// A shipped indicator the user turned off, moved in the tables or deleted is never offered, and importing the
     /// rest through the Security Extension leaves it as the Mac has it.
     func testDisablesAndDeletionsAreNeverCarried() throws {
-        var changed = Indicator.defaults
+        var changed = Indicator.listedDefaults
         changed[0].isEnabled = false
         changed[1].tableMarks = []
         changed.remove(at: 2)
-        XCTAssertNil(IndicatorImportOffer(legacy: try legacy(changed), mac: Indicator.defaults))
+        XCTAssertNil(IndicatorImportOffer(legacy: try legacy(changed), mac: Indicator.listedDefaults))
 
         let own = ownIndicator("Mine", Self.exec)
-        let offer = try XCTUnwrap(IndicatorImportOffer(legacy: try legacy(changed + [own]), mac: Indicator.defaults))
+        let offer = try XCTUnwrap(IndicatorImportOffer(legacy: try legacy(changed + [own]), mac: Indicator.listedDefaults))
         let set = try makeSavedIndicatorSet()
         set.load()
         XCTAssertEqual(set.send(offer.request(replacingEdited: true)).status, .ok)
         let after = set.send(IndicatorRequest(.list)).indicators
-        XCTAssertEqual(after, Indicator.defaults + [own])
+        XCTAssertEqual(after, Indicator.listedDefaults + [own])
     }
 
     /// The offer is made until it's taken or declined, and the user's `findings` default is only ever read.
     func testItIsOfferedOnceAndTheirDefaultIsUntouched() throws {
         let defaults = makeDefaults()
-        XCTAssertNil(IndicatorImportOffer.pending(in: defaults, mac: Indicator.defaults))
-        let data = try legacy(Indicator.defaults + [ownIndicator("Mine", Self.exec)])
+        XCTAssertNil(IndicatorImportOffer.pending(in: defaults, mac: Indicator.listedDefaults))
+        let data = try legacy(Indicator.listedDefaults + [ownIndicator("Mine", Self.exec)])
         defaults.set(data, forKey: IndicatorImportOffer.legacyKey)
-        XCTAssertEqual(IndicatorImportOffer.pending(in: defaults, mac: Indicator.defaults)?.added.map(\.name), ["Mine"])
+        XCTAssertEqual(IndicatorImportOffer.pending(in: defaults, mac: Indicator.listedDefaults)?.added.map(\.name), ["Mine"])
         IndicatorImportOffer.markOffered(in: defaults)
-        XCTAssertNil(IndicatorImportOffer.pending(in: defaults, mac: Indicator.defaults))
+        XCTAssertNil(IndicatorImportOffer.pending(in: defaults, mac: Indicator.listedDefaults))
         XCTAssertEqual(defaults.data(forKey: IndicatorImportOffer.legacyKey), data)
     }
 }

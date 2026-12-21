@@ -163,7 +163,7 @@ final class AppleScriptWrittenIndicatorTests: XCTestCase {
     /// The rule runs on closes alone, where the index looks it up by the file's type, exactly, compiled or text: the
     /// recorded close of a database's `-shm`, which is data, never evaluates it.
     func testRuleIsAnchoredOnTheTypes() throws {
-        let indicator = try XCTUnwrap(Indicator.defaults.first { $0.name == Self.name })
+        let indicator = try XCTUnwrap(Indicator.expandedDefaults.first { $0.name == Self.name })
         XCTAssertEqual(indicator.id, Indicator.uuid(59))
         let rule = try IndicatorCompiler.compile(indicator.predicate!).get()
         let close = Int(ES_EVENT_TYPE_NOTIFY_CLOSE.rawValue)

@@ -56,3 +56,9 @@ extension XCTestCase {
         ownIndicator(name, #"es_event_type == "ES_EVENT_TYPE_NOTIFY_EXEC" AND "# + "\(keyPath) IN $\(collection)")
     }
 }
+
+
+extension IndicatorCollections {
+    /// The collections the linked indicator pack carries, which the shipped indicators name.
+    static let shipped = IndicatorBaseline.linked.collections
+}

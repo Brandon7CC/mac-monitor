@@ -44,17 +44,17 @@ final class SavedIndicatorSetTests: XCTestCase {
         let set = try loaded()
         let reply = set.send(IndicatorRequest(.list))
         XCTAssertEqual(reply.status, .ok)
-        XCTAssertEqual(reply.indicators, Indicator.defaults)
+        XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
         XCTAssertNil(reply.notice)
         XCTAssertFalse(reply.readOnly)
         XCTAssertEqual(set.current.count, Self.shippedIndicators.count)
-        XCTAssertEqual(try savedIndicators(in: directory), Indicator.defaults)
+        XCTAssertEqual(try savedIndicators(in: directory), Indicator.listedDefaults)
         XCTAssertEqual(names(in: directory), [IndicatorFile.layout.fileName], "No marker or temporary file is left")
     }
 
     /// A saved file is the set: its own indicators, with their severities, and the shipped ones it changed.
     func testASavedFileIsTheSet() throws {
-        var indicators = Indicator.defaults
+        var indicators = Indicator.listedDefaults
         indicators[0].isEnabled = false
         indicators.append(ownIndicator("Mine", Self.exec, severity: .high))
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(SavedIndicators(indicators)).encoded()), in: directory)
@@ -72,12 +72,12 @@ final class SavedIndicatorSetTests: XCTestCase {
             "Reflective loading": .high, "Dynamic library inserted": .high, "Login hook set": .high,
             "Quarantine attribute removed": .medium, "Keychain opened": .medium, "Shell startup file modified": .medium,
         ]
-        let earlier = Indicator.defaults.map { shipped in
+        let earlier = Indicator.listedDefaults.map { shipped in
             var indicator = shipped
             indicator.severity = earlierSeverities[shipped.name] ?? shipped.severity
             return indicator
         }
-        XCTAssertEqual(zip(earlier, Indicator.defaults).filter { $0.severity != $1.severity }.count,
+        XCTAssertEqual(zip(earlier, Indicator.listedDefaults).filter { $0.severity != $1.severity }.count,
                        earlierSeverities.count, "Each is a shipped indicator whose severity this build changed")
         var indicators = earlier
         let chosen = try XCTUnwrap(indicators.firstIndex { $0.name == "Login hook set" })
@@ -86,7 +86,7 @@ final class SavedIndicatorSetTests: XCTestCase {
         indicators[edited].rule = .event(indicators[edited].predicate! + " AND process.pid > 1")
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(SavedIndicators(indicators, defaults: earlier)).encoded()),
                                in: directory)
-        var expected = Indicator.defaults
+        var expected = Indicator.listedDefaults
         expected[chosen].severity = .low
         expected[edited] = indicators[edited]
         let set = try loaded()
@@ -113,11 +113,11 @@ final class SavedIndicatorSetTests: XCTestCase {
             try writeIndicatorFile(contents, in: directory)
             let set = try loaded()
             let reply = set.send(IndicatorRequest(.list))
-            XCTAssertEqual(reply.indicators, Indicator.defaults)
+            XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
             XCTAssertTrue(reply.notice?.contains(IndicatorFile.layout.unreadableFileName) == true,
                           reply.notice ?? "No notice")
             XCTAssertEqual(indicatorFile(named: IndicatorFile.layout.unreadableFileName, in: directory), contents)
-            XCTAssertEqual(try savedIndicators(in: directory), Indicator.defaults)
+            XCTAssertEqual(try savedIndicators(in: directory), Indicator.listedDefaults)
             XCTAssertEqual(set.send(IndicatorRequest(.add, indicators: [twin])).status, .ok, "It can be changed")
         }
     }
@@ -134,7 +134,7 @@ final class SavedIndicatorSetTests: XCTestCase {
         let over = try paddedFile([mine], to: IndicatorLimits.maxFileBytes + 1)
         try writeIndicatorFile(over, in: directory)
         let reply = try loaded().send(IndicatorRequest(.list))
-        XCTAssertEqual(reply.indicators, Indicator.defaults)
+        XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
         let notice = try XCTUnwrap(reply.notice)
         XCTAssertTrue(notice.contains("It's \(IndicatorLimits.maxFileBytes + 1) bytes, larger than 4 MiB."), notice)
         XCTAssertEqual(indicatorFile(named: IndicatorFile.layout.unreadableFileName, in: directory), over)
@@ -159,12 +159,12 @@ final class SavedIndicatorSetTests: XCTestCase {
         try writeIndicatorFile(newer, in: directory)
         let set = try loaded()
         let listed = set.send(IndicatorRequest(.list))
-        XCTAssertEqual(listed.indicators, Indicator.defaults)
+        XCTAssertEqual(listed.indicators, Indicator.listedDefaults)
         XCTAssertTrue(listed.notice?.contains("newer Mac Monitor") == true)
         XCTAssertTrue(listed.readOnly, "Every reply says so, a list too")
         XCTAssertEqual(set.current.count, Self.shippedIndicators.count)
-        let first = try XCTUnwrap(Indicator.defaults.first)
-        let changes = [IndicatorRequest(.replace, indicators: Indicator.defaults),
+        let first = try XCTUnwrap(Indicator.listedDefaults.first)
+        let changes = [IndicatorRequest(.replace, indicators: Indicator.listedDefaults),
                        IndicatorRequest(.add, indicators: [ownIndicator("Mine", Self.exec)]),
                        IndicatorRequest(.remove, ids: [first.id]),
                        IndicatorRequest(.setEnabled, ids: [first.id], enabled: false)]
@@ -184,7 +184,7 @@ final class SavedIndicatorSetTests: XCTestCase {
         chmod(directory.path, 0o777)
         let set = try loaded()
         let listed = set.send(IndicatorRequest(.list))
-        XCTAssertEqual(listed.indicators, Indicator.defaults)
+        XCTAssertEqual(listed.indicators, Indicator.listedDefaults)
         XCTAssertNotNil(listed.notice)
         XCTAssertEqual(set.send(IndicatorRequest(.add, indicators: [ownIndicator("Mine", Self.exec)])).status,
                        .storageFailed)
@@ -194,22 +194,22 @@ final class SavedIndicatorSetTests: XCTestCase {
     /// A marker left by a load that never finished, as when compiling the saved file stopped the Security Extension,
     /// moves the file aside and restores the shipped indicators, saved. The marker goes.
     func testALoadThatNeverFinishedRecovers() throws {
-        let indicators = Indicator.defaults + [ownIndicator("Crashes", Self.exec)]
+        let indicators = Indicator.listedDefaults + [ownIndicator("Crashes", Self.exec)]
         let saved = try XCTUnwrap(IndicatorFile(SavedIndicators(indicators)).encoded())
         try writeIndicatorFile(saved, in: directory)
         try writeIndicatorFile(Data(), named: IndicatorFile.loadingLayout.fileName, in: directory)
         let set = try loaded()
         let reply = set.send(IndicatorRequest(.list))
-        XCTAssertEqual(reply.indicators, Indicator.defaults)
+        XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
         XCTAssertTrue(reply.notice?.contains("stopped while it loaded") == true, reply.notice ?? "No notice")
         XCTAssertEqual(indicatorFile(named: IndicatorFile.layout.unreadableFileName, in: directory), saved)
-        XCTAssertEqual(try savedIndicators(in: directory), Indicator.defaults)
+        XCTAssertEqual(try savedIndicators(in: directory), Indicator.listedDefaults)
         XCTAssertNil(indicatorFile(named: IndicatorFile.loadingLayout.fileName, in: directory))
     }
 
     /// A load that finishes leaves no marker, so the next start loads the saved file again.
     func testALoadThatFinishesLeavesNoMarker() throws {
-        let indicators = Indicator.defaults + [ownIndicator("Mine", Self.exec)]
+        let indicators = Indicator.listedDefaults + [ownIndicator("Mine", Self.exec)]
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(SavedIndicators(indicators)).encoded()), in: directory)
         _ = try loaded()
         XCTAssertEqual(names(in: directory), [IndicatorFile.layout.fileName])
@@ -224,7 +224,7 @@ final class SavedIndicatorSetTests: XCTestCase {
         try writeIndicatorFile(JSONSerialization.data(withJSONObject: object), in: directory)
         let set = try loaded()
         let listed = set.send(IndicatorRequest(.list))
-        XCTAssertEqual(listed.indicators, Indicator.defaults)
+        XCTAssertEqual(listed.indicators, Indicator.listedDefaults)
         XCTAssertTrue(listed.notice?.contains("1 saved indicator") == true, listed.notice ?? "No notice")
         XCTAssertEqual(set.send(IndicatorRequest(.add, indicators: [ownIndicator("Mine", Self.exec)])).status, .ok)
         let text = String(decoding: try XCTUnwrap(indicatorFile(in: directory)), as: UTF8.self)
@@ -246,7 +246,7 @@ final class SavedIndicatorSetTests: XCTestCase {
 
     /// Loading a saved file reuses the shipped indicators' compiled rules: only the ones it adds are compiled.
     func testLoadingReusesTheShippedRules() throws {
-        let indicators = Indicator.defaults + [ownIndicator("Mine", Self.exec)]
+        let indicators = Indicator.listedDefaults + [ownIndicator("Mine", Self.exec)]
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(SavedIndicators(indicators)).encoded()), in: directory)
         XCTAssertEqual(try loaded().current.compiledCount, 1)
     }

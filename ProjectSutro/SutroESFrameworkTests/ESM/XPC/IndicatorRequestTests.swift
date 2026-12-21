@@ -20,7 +20,7 @@ final class IndicatorRequestTests: XCTestCase {
         let requests = [IndicatorRequest(.list), IndicatorRequest(.add, indicators: [high, low]),
                         IndicatorRequest(.remove, ids: [high.id]),
                         IndicatorRequest(.setEnabled, ids: [low.id], enabled: false),
-                        IndicatorRequest(.replace, indicators: Indicator.defaults),
+                        IndicatorRequest(.replace, indicators: Indicator.listedDefaults),
                         IndicatorRequest(.update, indicators: [high], fields: [.predicate, .severity]),
                         IndicatorRequest(.checkPack, pack: Data([0, 1, 2, 255])),
                         IndicatorRequest(.installPack, pack: Data("a pack's file".utf8)),
@@ -129,7 +129,7 @@ final class IndicatorRequestTests: XCTestCase {
         let bare = Data(#"{"version": 1, "operation": "remove"}"#.utf8)
         XCTAssertEqual(try IndicatorRequest.decode(bare), IndicatorRequest(.remove))
 
-        let update = IndicatorRequest(.update, indicators: [Indicator.defaults[0]], fields: [.severity]).encoded()
+        let update = IndicatorRequest(.update, indicators: [Indicator.listedDefaults[0]], fields: [.severity]).encoded()
         XCTAssertThrowsError(try JSONDecoder().decode(RequestBeforeUpdate.self, from: update)) {
             XCTAssertEqual(($0 as? XPCRequestError)?.status(as: IndicatorReply.Status.self), .unsupported)
         }
