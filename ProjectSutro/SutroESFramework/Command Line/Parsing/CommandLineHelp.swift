@@ -33,7 +33,8 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
         case .stream:
             return ("Stream Endpoint Security events and network flows until Ctrl-C, or for a time or count.",
                     "sudo macmonitor stream [EVENT...] [--format text|jsonl|pretty] [--no-mutes] [--include-self] "
-                        + "[--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] [FILTER...]",
+                        + "[--yara-scan] [--no-url-paths] [--every EVENT] [--for DURATION] [--count N] "
+                        + "[--summary FILE] [--tree PID] [--tree-process NAME|PATH] [--fork-tree] [FILTER...]",
                     """
                 EVENT is a short name (exec), a full name (ES_EVENT_TYPE_NOTIFY_EXEC), or all. With no EVENT, \
                 macmonitor streams the events Mac Monitor records by default. Run 'macmonitor events' to list them. \
@@ -60,6 +61,11 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                   --for DURATION    Stop after DURATION: seconds, or with a unit, such as 500ms, 30s, 5m or 1h.
                                     At most a year.
                   --count N         Stop after writing N events.
+                  --summary FILE    As the stream ends, write one line of JSON to FILE that says how it ended,
+                                    whether every event captured before the stop was written
+                                    (drain_completed), and how many events were written and lost. It's written
+                                    even when the stream fails or a second Ctrl-C cuts it short. 'macmonitor
+                                    schema' describes it.
 
                 Filters:
                   --pid PID               The initiating process's ID.
@@ -89,6 +95,25 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 either: the closing line says how many there were. A file changed only through a writable mapping \
                 closes unmodified, and mmap events show such mappings. Mac Monitor's own Settings choice doesn't \
                 change a stream's.
+
+                Process tree:
+                  --tree PID                Only events of a running process and the processes it launched, before
+                                            and during the stream.
+                  --tree-process NAME|PATH  Only events of each new launch of a program, and the processes it
+                                            launches. A NAME matches the file name of the executable or script, a
+                                            PATH the whole path. Copies already running when the stream starts don't
+                                            count.
+                  --fork-tree               Follow fork parents only. By default a tree follows Launched by parent:
+                                            the fork parent, the parent launchd adopted a process from, an XPC
+                                            service's responsible process, and the app that asked Launch Services to
+                                            open an app. Apps opened with open(1) are followed.
+
+                --tree and --tree-process can be given more than once, and the stream follows every tree they name. \
+                The filters above still apply. Processes started by launchd jobs (launchctl, login items, \
+                LaunchAgents) are never in a tree. An app opened through Launch Services joins its launcher's tree \
+                when Launch Services reports the launch, a few milliseconds in, so its first events can be missed. A \
+                tree stream reports its losses only in its closing line, and \
+                those by Endpoint Security can include events outside the tree.
 
                 A stream stops at Ctrl-C, or at --for or --count, whichever comes first. Either way it writes every \
                 event captured before it stopped, up to N, and exits 0 unless it was interrupted.
@@ -157,7 +182,8 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                   list [--format text|json]               Show this Mac's indicators: a table, or with --format json
                                                           (--json for short) the indicator file export writes.
                   show ID|NAME...                         Show every detail of indicators: state, severity, tactic,
-                                                          technique, description and predicate.
+                                                          technique, description, predicate and the collections
+                                                          it uses.
                   add --name NAME --predicate PREDICATE [--severity SEVERITY]
                                                           Add an indicator of your own: medium unless SEVERITY says.
                   edit ID|NAME [--name NAME] [--predicate PREDICATE] [--severity SEVERITY]
@@ -167,14 +193,15 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                                                           editable keys it has, the rest ignored.
                   edit ID|NAME --restore                  Put one of Mac Monitor's own back as this build ships it.
                   import FILE|- [--replace] [--yes]       Add an indicator file's indicators, replacing those with
-                                                          the same ID, or with --replace make the set exactly them.
-                                                          Reads files Mac Monitor's Settings > Indicators exports.
-                                                          - reads standard input.
+                                                          the same ID, or with --replace make the set exactly them,
+                                                          and the collections it carries, replacing those with the
+                                                          same name. Reads files Mac Monitor's Settings > Indicators
+                                                          exports. - reads standard input.
                   remove ID|NAME...                       Remove indicators, Mac Monitor's own included.
                   enable ID|NAME...                       Turn indicators on.
                   disable ID|NAME...                      Turn indicators off.
                   export [ID|NAME...]                     Write the set, or the indicators named, as an indicator
-                                                          file to standard output.
+                                                          file to standard output, with the collections they use.
                   test PACK --plan PLAN                   Test an indicator pack's payload on recorded events, as
                                                           the indicators repository's tools/mmi test does. Needs
                                                           neither root nor the Security Extension.
@@ -189,8 +216,9 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                                                           Extension.
 
                 import, edit --file and pack install say what they would change, Mac Monitor's own indicators they \
-                would remove, turn off or replace among them, and ask first. --yes goes ahead without asking, and is \
-                needed when there's no terminal to ask at.
+                would remove, turn off or replace among them, and the collections an import adds or replaces, and ask \
+                first. --yes goes ahead without asking, and is needed when there's no terminal to ask at. An import \
+                replaces a collection this Mac has with other entries only once you say yes, or with --yes.
 
                 pack install keeps what this Mac changed: an indicator nobody edited takes the pack's, an edited or \
                 deleted one stays as it is, and one the pack no longer has goes unless it was edited. The Security \
@@ -215,6 +243,18 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 es_event_type, such as 'event.exec != nil AND process.executable.path ENDSWITH "/curl"'. \
                 SEVERITY is low, medium or high: how closely a match is worth looking at. It doesn't change \
                 what matches.
+
+                A predicate can compare a field with one of this Mac's collections, the named sets of values Mac \
+                Monitor's Settings > Indicators edits, as 'target_path IN $launch_folders'. add and edit check each \
+                collection a predicate names against this Mac's. --file takes the predicate alone, not the \
+                collections an exported file carries: import brings those. An indicator file with collections is \
+                version 3, which Mac Monitor 3.3 and earlier don't read.
+
+                An indicator's rule is a predicate on one event, a sequence of events that each match a step's \
+                predicate, or a threshold: a number of events that match one predicate within a window, which tags \
+                the event that reaches the count. --predicate replaces a threshold's predicate and keeps its count, \
+                window and keys, and is refused for a sequence. --file changes either whole, as its kind with its \
+                sequence or threshold key, and its predicate alone, without a kind, as --predicate does.
 
                 The set lives in the Security Extension, which matches it against every event it captures for Mac \
                 Monitor and for every stream, --no-mutes included, and lists the matches in each record's \

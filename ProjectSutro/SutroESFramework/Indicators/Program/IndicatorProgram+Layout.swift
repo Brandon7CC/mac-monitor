@@ -41,6 +41,9 @@ extension IndicatorProgram {
             return Node(kind: comparison.isAny ? .anyCompare : .compare, op: comparison.op,
                         options: comparison.options, field: comparison.field, first: first,
                         count: Int32(constants.count) - first)
+        case .subquery(let subquery):
+            return Node(kind: .subquery, op: subquery.op, field: subquery.count, first: place([subquery.conditions]),
+                        count: subquery.number)
         case .compareFields(let comparison):
             return Node(kind: .fieldCompare, op: comparison.op, options: comparison.options, field: comparison.left,
                         other: comparison.right)

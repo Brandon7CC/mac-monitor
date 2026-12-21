@@ -62,6 +62,10 @@ public struct IndicatorProgram: @unchecked Sendable {
             case eventType
             /// A field compared with another field of the same event, ``Node/other``, with no constants.
             case fieldCompare
+            /// `SUBQUERY(collection, $x, ...).@count` compared with a whole number: how many of a collection's
+            /// objects its one child, at `first`, holds for. ``field`` is the collection's `.@count`, and `count` is
+            /// the number.
+            case subquery
         }
 
         /// What it is.
@@ -87,6 +91,7 @@ public struct IndicatorProgram: @unchecked Sendable {
             switch kind {
             case .compare, .anyCompare: [field]
             case .fieldCompare: [field, other]
+            case .subquery: [field]
             case .and, .or, .not, .truth, .eventType: []
             }
         }
@@ -176,16 +181,28 @@ extension IndicatorProgram: CustomStringConvertible {
         describe(0)
     }
 
-    /// - Parameter index: A node's index.
+    /// The variable a `SUBQUERY`'s description names its object by.
+    static let subqueryVariable = "$x"
+
+    /// - Parameters:
+    ///   - index: A node's index.
+    ///   - collection: The collection of the `SUBQUERY` it's in, whose objects' keys it names by
+    ///     ``subqueryVariable``, or `nil`.
     /// - Returns: The node as a predicate.
-    private func describe(_ index: Int) -> String {
+    private func describe(_ index: Int, in collection: String? = nil) -> String {
         let node = nodes[index]
+        /// - Parameter field: A field a comparison reads.
+        /// - Returns: Its key path, from the `SUBQUERY`'s variable for a key of its collection's objects.
+        func path(_ field: IndicatorField) -> String {
+            guard let collection, field.path.hasPrefix(collection + ".") else { return field.path }
+            return Self.subqueryVariable + field.path.dropFirst(collection.count)
+        }
         switch node.kind {
         case .and, .or:
             let joint = node.kind == .and ? " AND " : " OR "
-            return "(" + node.range.map(describe).joined(separator: joint) + ")"
+            return "(" + node.range.map { describe($0, in: collection) }.joined(separator: joint) + ")"
         case .not:
-            return "NOT " + describe(Int(node.first))
+            return "NOT " + describe(Int(node.first), in: collection)
         case .truth:
             return node.count == 0 ? "FALSEPREDICATE" : "TRUEPREDICATE"
         case .eventType:
@@ -199,9 +216,13 @@ extension IndicatorProgram: CustomStringConvertible {
             return tests.count == 1 ? tests[0] : "(" + tests.joined(separator: " OR ") + ")"
         case .compare, .anyCompare:
             let lead = node.kind == .anyCompare ? "ANY " : ""
-            return lead + node.field.path + " " + describeOperator(of: node) + " " + describeConstants(of: node)
+            return lead + path(node.field) + " " + describeOperator(of: node) + " " + describeConstants(of: node)
         case .fieldCompare:
-            return node.field.path + " " + describeOperator(of: node) + " " + node.other.path
+            return path(node.field) + " " + describeOperator(of: node) + " " + path(node.other)
+        case .subquery:
+            let array = String(node.field.path.dropLast(RecordSchema.count.count + 1))
+            return "SUBQUERY(\(array), \(Self.subqueryVariable), \(describe(Int(node.first), in: array))).@count "
+                + Self.symbol(of: node.op) + " \(node.count)"
         }
     }
 

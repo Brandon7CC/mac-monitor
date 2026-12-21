@@ -93,7 +93,7 @@ final class CommandLineCompletionTests: XCTestCase {
         XCTAssertEqual(try bashCompletions("macmonitor", "str"), ["stream"])
         XCTAssertEqual(try bashCompletions("macmonitor", "st"), ["status", "stream"])
         XCTAssertEqual(try bashCompletions("macmonitor", "status", "--"), ["--json"])
-        XCTAssertEqual(try bashCompletions("macmonitor", "stream", "--f"), ["--for", "--format"])
+        XCTAssertEqual(try bashCompletions("macmonitor", "stream", "--f"), ["--for", "--fork-tree", "--format"])
         XCTAssertEqual(try bashCompletions("macmonitor", "stream", "--format", ""), ["jsonl", "pretty", "text"])
         XCTAssertEqual(try bashCompletions("macmonitor", "stream", "exe"), ["exec"])
         XCTAssertEqual(try bashCompletions("macmonitor", "stream", "--predicate", ""), [])

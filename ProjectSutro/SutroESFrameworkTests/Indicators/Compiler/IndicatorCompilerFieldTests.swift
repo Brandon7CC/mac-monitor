@@ -109,6 +109,20 @@ final class IndicatorCompilerFieldTests: XCTestCase {
         }
     }
 
+    /// A key whose name starts with that of one Mac Monitor writes as it stores an event, and then `_`, is the
+    /// event's own and compiles, as the gatekeeper override's file type does beside its file. Its file path is
+    /// stored too.
+    func testStoredFieldsNeighborsCompile() {
+        for path in ["event.gatekeeper_user_override.file_type", "event.gatekeeper_user_override.file_type_string"] {
+            XCTAssertNoThrow(try IndicatorField.record(path), path)
+        }
+        let override = #"es_event_type == "ES_EVENT_TYPE_NOTIFY_GATEKEEPER_USER_OVERRIDE" AND "#
+        XCTAssertNil(IndicatorCompiler.problem(with: override + "event.gatekeeper_user_override.file_type == 1"))
+        let stored = "Mac Monitor writes it as it stores the event, after the Security Extension evaluates it"
+        XCTAssertEqual(problem("target_path == event.gatekeeper_user_override.file_path"),
+                       .unservedKind("event.gatekeeper_user_override.file_path", stored))
+    }
+
     /// Mac Monitor's own check of an indicator refuses each field comparison the compiler refuses, in its words, as
     /// Settings and `macmonitor` show it, and still takes a field compared with a function's result, which only the
     /// compiler refuses.

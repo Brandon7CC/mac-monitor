@@ -27,7 +27,7 @@ public struct FileDescriptor: Codable, Hashable {
 // MARK: - Mac Monitor enrichment
 extension FileDescriptor: ESEnrichable {
     /// `PROX_FDTYPE_*`: what the descriptor refers to.
-    private static let typeNames = ConstantNames([
+    static let typeNames = ConstantNames([
         PROX_FDTYPE_PIPE: "PROX_FDTYPE_PIPE",
         PROX_FDTYPE_SOCKET: "PROX_FDTYPE_SOCKET",
         PROX_FDTYPE_PSEM: "PROX_FDTYPE_PSEM",

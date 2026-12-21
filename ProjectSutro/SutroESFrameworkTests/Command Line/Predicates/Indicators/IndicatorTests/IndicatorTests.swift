@@ -32,7 +32,7 @@ final class IndicatorTests: XCTestCase {
     func testWhatEachDefaultMatches() throws {
         let cases = defaultCases()
         for (name, matching, other) in cases {
-            let indicator = try XCTUnwrap(Indicator.defaults.first { $0.name == name }, name)
+            let indicator = try XCTUnwrap(Indicator.expandedDefaults.first { $0.name == name }, name)
             let predicate = try StreamFilter.Predicate(indicator.predicate!, for: .indicator)
             XCTAssertTrue(try predicate.evaluate(on: matching), name)
             XCTAssertFalse(try predicate.evaluate(on: other), name)

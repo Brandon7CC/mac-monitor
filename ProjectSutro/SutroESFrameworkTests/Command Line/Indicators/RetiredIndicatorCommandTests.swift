@@ -67,7 +67,7 @@ final class RetiredIndicatorCommandTests: XCTestCase {
         let byName = try XCTUnwrap(run(.edit(IndicatorEdit("osascript", .restore)), against: set).failure)
         XCTAssertEqual(byName.exit, .dataError)
         XCTAssertTrue(byName.message.hasPrefix("No indicator has the ID or name “osascript”."), byName.message)
-        XCTAssertEqual(try savedIndicators(in: set.store.directory), Indicator.defaults, "Nothing changed")
+        XCTAssertEqual(try savedIndicators(in: set.store.directory), Indicator.listedDefaults, "Nothing changed")
     }
 
     /// An edited osascript is listed, in its place and with its severity, as the user's own, so `--restore` has

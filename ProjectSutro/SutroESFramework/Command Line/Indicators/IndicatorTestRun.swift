@@ -15,11 +15,14 @@ import Foundation
 ///
 /// - Every indicator this build can run is compiled as the Security Extension compiles it, and one that doesn't
 ///   compile fails the run.
+/// - An entry that carries a form of its predicate with its collections named (`predicateWithCollections`) must have
+///   it used as this build expands it (``IndicatorPack/ignoredForms``), or the run fails.
 /// - Each case replays its events (``IndicatorReplay``) and checks the indicator does what the case expects. A case
 ///   also fails when any record leaves its indicator undetermined.
 /// - Each benign corpus capture replays against every indicator the cases test, and fails for one that hits it more
 ///   often than an override allows, or that it leaves undetermined.
-/// - A sequence runs as the Security Extension runs it, and a case's `records` name the lines that complete a chain.
+/// - A sequence or a threshold runs as the Security Extension runs it, and a case's `records` name the lines it
+///   tags: those that complete a chain, or whose match reaches the count.
 ///
 /// It exits 0 when everything passes, 65 when a case or capture fails or an indicator doesn't compile, and 66 when a
 /// file can't be read.
@@ -125,7 +128,8 @@ public struct IndicatorTestRun {
     ///
     /// - Returns: The report.
     func run() -> IndicatorTestReport {
-        var replay = IndicatorReplay(pack.indicators.filter(\.isSupported))
+        /// A pack's indicators name only its own collections.
+        var replay = IndicatorReplay(pack.indicators.filter(\.isSupported), collections: pack.collections)
         let problems = compileProblems(replay.compiled)
         var report = IndicatorTestReport(pack: pack, problems: problems)
         let failing = Set(problems.map(\.indicator.id))
@@ -143,8 +147,8 @@ public struct IndicatorTestRun {
         return report
     }
 
-    /// Each indicator this build can run that the Security Extension can't, and why: a rule on one event, or a
-    /// sequence, the set didn't compile.
+    /// Each indicator this build can run that the Security Extension can't, and why: a rule on one event, a
+    /// sequence or a threshold the set didn't compile.
     ///
     /// - Parameter compiled: The pack's indicators, compiled.
     /// - Returns: Each, in the pack's order.

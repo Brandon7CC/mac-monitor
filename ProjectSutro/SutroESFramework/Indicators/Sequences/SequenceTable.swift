@@ -29,6 +29,13 @@ import os
 /// - **Unordered:** a chain is kept under its `by` key, with the latest time each step matched and the event that
 ///   matched it. It completes when a window around an event holds at least ``SequenceProgram/atLeast`` of its steps,
 ///   each matched by a different event (``SequenceWindow``). An event a lane hands over late is judged at its time.
+/// - **Threshold:** one step, whose matches each `by` key counts in 16 buckets that together span its window,
+///   anchored at the key's first counted match (``SequenceChains/advanceThreshold(_:at:capacity:_:)``). The match
+///   after which its held buckets hold the count is the one tagged. Then the key starts over, or with `suppress`
+///   stays quiet for that many seconds after its latest match. A burst that opens a key is always caught, and one
+///   on a key that's already counting can be missed only when it spreads over the key's oldest sixteenth. A match
+///   handed over late counts at its time while its bucket is held. `by` values are hashed for each match, with no
+///   budget, so a long string key, such as a command line, costs each match.
 /// - A completed chain is gone, so the next match of its steps starts another. Only the completing event is tagged.
 /// - A chain is dropped as it's found once no event a lane may still hand over can join it: its window and the
 ///   lateness have passed since the latest event. Past the cap the table drops its oldest chain, by when it last
@@ -48,7 +55,7 @@ import os
 /// it held, rebuilt smaller once most are gone, and up to twice as many in line at 32 bytes each, in an array up to
 /// twice that: about 14 MiB for ``totalChains``, and 3.5 MiB more for their early steps, at most, plus 16 bytes for
 /// each value one keeps for a later join. They're dropped as later events find them dead. A `macmonitor stream`'s
-/// session has a quarter of that.
+/// session has a quarter of that. A keyless table, such as a threshold's without `by`, holds one chain beside them.
 ///
 /// **Threading:** any lane's. Its state is behind ``state``'s lock.
 final class SequenceTable: @unchecked Sendable {
@@ -114,28 +121,33 @@ final class SequenceTable: @unchecked Sendable {
         state.withLockUnchecked { $0.chains = SequenceChains() }
     }
 
-    /// Advance the chains an event's matched steps tie into.
+    /// Advance the chains an event's matched steps tie into, or count a threshold's match.
     ///
     /// - Parameters:
     ///   - keys: The event's keys.
     ///   - time: When the event happened, in seconds since 2001.
-    ///   - capacity: The most chains to hold: the advancing set's share.
-    /// - Returns: Did it complete a chain?
+    ///   - capacity: The most chains to hold: the advancing set's share. A keyless table holds one
+    ///     (``SequenceProgram/isKeyless``).
+    /// - Returns: Did it complete a chain, or reach a threshold's count?
     func advance(_ keys: EventKeys, at time: Double, capacity: Int) -> Bool {
         let program = program
         let (completed, evicted, dropped) = state.withLockUnchecked { state -> (Bool, Bool, Bool) in
             let before = (state.chains.waiting.evictions, state.chains.early.evictions)
-            let capacity = state.limit ?? capacity
+            let capacity = state.limit ?? (program.isKeyless ? 1 : capacity)
             state.chains.observe(time)
-            let completed = program.order == .ordered
-                ? state.chains.advanceOrdered(keys, at: time, capacity: capacity, program)
-                : state.chains.advanceUnordered(keys, at: time, capacity: capacity, program)
+            let completed = if program.threshold != nil {
+                state.chains.advanceThreshold(keys, at: time, capacity: capacity, program)
+            } else if program.order == .ordered {
+                state.chains.advanceOrdered(keys, at: time, capacity: capacity, program)
+            } else {
+                state.chains.advanceUnordered(keys, at: time, capacity: capacity, program)
+            }
             return (completed, before.0 == 0 && state.chains.waiting.evictions > 0,
                     before.1 == 0 && state.chains.early.evictions > 0)
         }
         if evicted {
             Self.logger.fault("""
-                A sequence's chains reached their cap, so the oldest are being dropped. Indicator: \
+                A sequence's or threshold's chains reached their cap, so the oldest are being dropped. Indicator: \
                 \(self.id.uuidString, privacy: .public)
                 """)
         }

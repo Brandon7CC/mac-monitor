@@ -48,4 +48,47 @@ final class PredicateHardeningTests: XCTestCase {
         }
         XCTAssertLessThan(Date().timeIntervalSince(start), 1)
     }
+
+    // MARK: Text the scanner or a walk can't survive
+    /// A NUL ends `NSPredicate`'s scanner early: in `"x\<NUL>"` the backslash then escapes the end of the text, and
+    /// the scanner ends the process, which no catch can stop. Text with a NUL is refused before anything parses it.
+    func testANulIsRefusedBeforeParsing() {
+        let text = "event.exec != nil AND process.executable.path == \"x\\\u{0}\""
+        /// Checked first: on the old code, parsing it would end the test process.
+        XCTAssertTrue(PredicateText.endsInsideQuote(text))
+        for audience in [PredicateAudience.search, .commandLine, .indicator] {
+            XCTAssertThrowsError(try StreamFilter.Predicate(text, for: audience), "\(audience.name)")
+        }
+        XCTAssertNotNil(IndicatorCompiler.problem(with: text))
+        XCTAssertNotNil(IndicatorCompiler.problem(with: "event.exec != nil AND process.pid == 1\u{0} OR TRUEPREDICATE"))
+    }
+
+    /// `1 + 1 + ...` with no parentheses nests a function per `+`, deeper than the compiler's count of parentheses
+    /// sees. It's refused before anything walks or prints it, on a queue's 512 KB stack as the Security Extension
+    /// compiles, where printing it overflowed the stack. A long flat `OR` still reads.
+    func testADeepChainIsRefusedWithoutWalkingIt() {
+        let deep = "event.exec != nil AND process.pid == 1" + String(repeating: " + 1", count: 400)
+        let compiled = expectation(description: "compiled on a queue")
+        DispatchQueue(label: "compile").async {
+            if case .success = IndicatorCompiler.compile(deep) { XCTFail("The chain compiled") }
+            compiled.fulfill()
+        }
+        wait(for: [compiled], timeout: 10)
+        XCTAssertThrowsError(try StreamFilter.Predicate(deep, for: .indicator))
+        let wide = "event.exec != nil AND (" + (0..<150).map { "process.pid == \($0)" }.joined(separator: " OR ") + ")"
+        XCTAssertNoThrow(try StreamFilter.Predicate(wide, for: .indicator))
+        XCTAssertEqual(NSPredicate(format: "a == 1 + 2").nestingDepth(upTo: 48), 3)
+    }
+
+    /// Length is counted in UTF-16 units, at least one a character: combining marks made a predicate of a few
+    /// characters many kilobytes long, which every pass over its text then read.
+    func testLengthCountsUnitsNotCharacters() {
+        let wide = "event.exec != nil AND process.executable.path == \"x" + String(repeating: "\u{0301}", count: 20_000)
+            + "\""
+        XCTAssertLessThan(wide.count, StreamFilter.Predicate.maxLength)
+        XCTAssertThrowsError(try StreamFilter.Predicate(wide, for: .indicator))
+        XCTAssertThrowsError(try IndicatorFile.validateIncoming([ownIndicator("Wide", wide)])) { error in
+            XCTAssertEqual(error as? IndicatorFileError, .predicateTooLong("Wide"))
+        }
+    }
 }

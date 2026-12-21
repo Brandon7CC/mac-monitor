@@ -23,6 +23,8 @@ final class ServiceHoldingChanges: NSObject, NSXPCListenerDelegate, StreamProtoc
     private let received = DispatchSemaphore(value: 0)
     /// How it answers a change, or `nil` to never answer one.
     private let answer: IndicatorReply.Status?
+    /// The engine its list says, and the shipped indicators it sends, which together say how old it is.
+    private let engine: ReleaseVersion?, baseline: [Indicator]?
 
     /// Start listening.
     ///
@@ -30,9 +32,13 @@ final class ServiceHoldingChanges: NSObject, NSXPCListenerDelegate, StreamProtoc
     ///   - indicators: The set it lists: Mac Monitor's own unless given.
     ///   - answer: How it answers a change, such as ``IndicatorReply/Status/unsupported`` as a Security Extension
     ///     that doesn't know it does, or `nil` to never answer one.
-    init(indicators: [Indicator] = Indicator.defaults, answering answer: IndicatorReply.Status? = nil) {
+    ///   - engine: The engine its list says: this build's unless given, `nil` for one older than 3.4.
+    ///   - baseline: The shipped indicators its list sends: none unless given, as 3.1 sends none.
+    init(indicators: [Indicator] = Indicator.defaults, answering answer: IndicatorReply.Status? = nil,
+         engine: ReleaseVersion? = Indicator.engineVersion, baseline: [Indicator]? = nil) {
         self.indicators = indicators
         self.answer = answer
+        (self.engine, self.baseline) = (engine, baseline)
         super.init()
         listener.delegate = self
         listener.activate()
@@ -100,6 +106,8 @@ final class ServiceHoldingChanges: NSObject, NSXPCListenerDelegate, StreamProtoc
             guard let answer else { return }
             return reply(IndicatorReply(status: answer, indicators: indicators, failure: "Unknown.").encoded())
         }
-        reply(IndicatorReply(status: .ok, indicators: indicators, access: .write).encoded())
+        var listed = IndicatorReply(status: .ok, indicators: indicators, access: .write, baseline: baseline)
+        listed.engine = engine
+        reply(listed.encoded())
     }
 }

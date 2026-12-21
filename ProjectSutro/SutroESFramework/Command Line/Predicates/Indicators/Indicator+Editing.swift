@@ -14,7 +14,7 @@ public extension Indicator {
     /// `macmonitor indicators edit` and the Security Extension. Whether it's on isn't one: enable and disable change
     /// that, so an edit never undoes another writer's. Nor are the view switches, which are each user's.
     enum EditableField: String, Codable, CaseIterable, Sendable {
-        /// `predicate` is its rule: a predicate on one event, or a sequence's steps.
+        /// `predicate` is its rule: a predicate on one event, a sequence's steps, or a threshold.
         case name, description, symbol, color, predicate, tactic, technique, severity
 
         /// Is it part of the rule? An edit to one stops a shipped indicator following Mac Monitor's updates, as
@@ -61,7 +61,10 @@ public extension Indicator {
             case .description: description = other.description
             case .symbol: symbol = other.symbol
             case .color: color = other.color
-            case .predicate: rule = other.rule
+            case .predicate:
+                /// A rule written another way is no longer the pack's.
+                if rule != other.rule { expandedRule = nil }
+                rule = other.rule
             case .tactic: tactic = other.tactic
             case .technique: technique = other.technique
             case .severity: severity = other.severity
@@ -76,6 +79,7 @@ public extension Indicator {
     /// - Returns: `true` when ``changedFields(to:)`` is empty.
     func sameIndicator(as other: Indicator) -> Bool {
         var mine = self
+        mine.alignRule(with: other)
         mine.id = other.id
         mine.isEnabled = other.isEnabled
         mine.copyViews(from: other)

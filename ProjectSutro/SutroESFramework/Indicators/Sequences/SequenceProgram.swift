@@ -14,6 +14,9 @@ import EndpointSecurity
 /// any rule on one event does: the fields that tie its steps, read from each step's event, and where a chain keeps the
 /// values later steps join to.
 ///
+/// A threshold (``IndicatorThreshold``) is a program too: one step, its predicate, keyed by its `by` values alone,
+/// with its count and what follows a tag in ``threshold``.
+///
 /// A join is `field == step.stepField`: a field of this step's event equal to a field of the event that matched an
 /// earlier step. Each distinct earlier step and field is one slot, which a chain fills with the value's hash
 /// (``SequenceHash``) when that step matches, so the step that joins to it can be looked up by its own values.
@@ -26,7 +29,8 @@ struct SequenceProgram: Sendable {
         let slot: Int
     }
 
-    /// Whether its steps happen in order.
+    /// Whether its steps happen in order. A threshold's one step is unordered, so its events are keyed by `by` alone
+    /// (``EventKeys``).
     let order: IndicatorSequence.Order
     /// The most seconds from its first step to its last.
     let within: Double
@@ -50,6 +54,10 @@ struct SequenceProgram: Sendable {
     /// lane hands over in Endpoint Security's order, its app execs held for Launch Services included
     /// (``EventHold``), so a step on the lane of every step before it never comes early.
     let arrivesEarly: [Bool]
+    /// A threshold's count and how many seconds a key stays quiet once it tags, or `nil` for a sequence.
+    /// ``SequenceTable`` counts a threshold's matches (``SequenceChains/advanceThreshold(_:at:capacity:_:)``) where it
+    /// advances a sequence's chains.
+    let threshold: (matches: Int, suppress: Double?)?
 
     /// - Parameters:
     ///   - sequence: A sequence with no ``IndicatorSequence/shapeProblem``.
@@ -93,7 +101,32 @@ struct SequenceProgram: Sendable {
             guard lanes.count == sequence.steps.count else { return true }
             return lanes[...step].reduce(into: Set<EventClass>()) { $0.formUnion($1) }.count > 1
         }
+        threshold = nil
     }
+
+    /// A threshold's program: one step, its predicate's rule, whose events are keyed by its `by` values alone. It
+    /// never joins, and its one step never comes early.
+    ///
+    /// - Parameter threshold: A threshold with no ``IndicatorThreshold/shapeProblem``.
+    /// - Throws: ``SensorProblem`` for a `by` key path an event's record doesn't have, which a threshold with no shape
+    ///   problem never has.
+    init(_ threshold: IndicatorThreshold) throws(SensorProblem) {
+        order = .unordered
+        within = Double(threshold.within)
+        atLeast = 1
+        stepCount = 1
+        by = try threshold.by.map { path throws(SensorProblem) in try IndicatorField.record(path) }
+        joins = [[]]
+        remembers = [[]]
+        slotCount = 0
+        keepsSlots = [false]
+        arrivesEarly = [false]
+        self.threshold = (threshold.matches, threshold.suppress.map(Double.init))
+    }
+
+    /// Is every event's key the same, so its table holds one chain at most? A threshold without `by` is keyless. An
+    /// ordered sequence's later steps are keyed by their joins too.
+    var isKeyless: Bool { by.isEmpty && order != .ordered }
 
     /// Every field its steps' events are read for: what the set's record walk must find.
     var fields: [IndicatorField] {
@@ -148,7 +181,7 @@ struct EventKeys {
     ///   - message: The event.
     ///   - values: The lane's values for this event.
     /// - Returns: The keys, or `nil` when the event is missing a `by` value or every step's join values, so it ties
-    ///   nothing.
+    ///   nothing. An unordered sequence's, and a threshold's, are its `by` hash and the steps it matched alone.
     init?(_ program: SequenceProgram, mask: UInt8, _ message: borrowing Message, values: inout MessageValueCache) {
         var hasher = SequenceHasher()
         for field in program.by where !hasher.combine(values.value(of: field, in: message)) { return nil }

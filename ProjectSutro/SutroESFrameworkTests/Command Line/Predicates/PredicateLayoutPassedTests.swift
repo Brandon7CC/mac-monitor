@@ -11,9 +11,9 @@ import XCTest
 
 // MARK: - The lines an event passed
 /// Pins which lines of a laid-out predicate Event Facts' Indicators popover marks as passed
-/// (``PredicateLayout/passedLines(by:eventType:isWholeRule:)``): every condition a matched rule's `AND`s make certain,
-/// and otherwise those whose condition holds on what a hit says the event had, never one that only rules something
-/// out.
+/// (``PredicateLayout/passedLines(by:eventType:isWholeRule:collections:)``): every condition a matched rule's `AND`s
+/// make certain, and otherwise those whose condition holds on what a hit says the event had, with its uses of
+/// collections expanded, never one that only rules something out.
 final class PredicateLayoutPassedTests: XCTestCase {
     private static let exec = "ES_EVENT_TYPE_NOTIFY_EXEC"
     private static let name = "event.exec.target.executable.name"
@@ -255,5 +255,25 @@ final class PredicateLayoutPassedTests: XCTestCase {
                               "\(indicator.name): \(text)")
             }
         }
+    }
+    /// A line that uses a collection is checked on the collection's values, as the rule ran: one in an `OR` group,
+    /// and every line of a sequence's step. Each line is shown as written, `$name` and all.
+    func testALineThatUsesACollectionIsCheckedOnItsValues() throws {
+        let shells = try IndicatorCollections([IndicatorCollection(name: "shells", entries: [
+            .init(.literal, "/bin/sh"), .init(.literal, "/bin/zsh"),
+        ])])
+        let matched = [IndicatorMatchedField(field: "target.path", value: .string("/bin/sh"))]
+        /// - Returns: The text of the lines the event passed.
+        func passed(_ predicate: String, whole: Bool, _ collections: IndicatorCollections = shells) -> [String] {
+            let layout = PredicateLayout(predicate)
+            return layout.passedLines(by: matched, eventType: Self.exec, isWholeRule: whole, collections: collections)
+                .map { layout.lines[$0].text }
+        }
+        let group = #"event.exec != nil AND (target.path IN $shells OR target.path ENDSWITH ".py")"#
+        XCTAssertEqual(passed(group, whole: true), ["event.exec != nil", "target.path IN $shells"])
+        let step = "event.exec != nil AND target.path IN $shells"
+        XCTAssertEqual(passed(step, whole: false), ["event.exec != nil", "AND target.path IN $shells"])
+        XCTAssertEqual(passed(step, whole: false, IndicatorCollections()), ["event.exec != nil"],
+                       "A collection the Mac doesn't have holds nothing")
     }
 }

@@ -34,7 +34,7 @@ final class SavedIndicatorSetUpdateTests: XCTestCase {
     }
 
     /// The fourth shipped indicator, which a test edits.
-    private var target: Indicator { Indicator.defaults[3] }
+    private var target: Indicator { Indicator.listedDefaults[3] }
 
     /// The saved file's entries, as JSON objects.
     ///
@@ -62,7 +62,7 @@ final class SavedIndicatorSetUpdateTests: XCTestCase {
         expected.rule = edited.rule
         expected.severity = edited.severity
         XCTAssertEqual(reply.indicators[3], expected)
-        XCTAssertEqual(reply.indicators.map(\.id), Indicator.defaults.map(\.id))
+        XCTAssertEqual(reply.indicators.map(\.id), Indicator.listedDefaults.map(\.id))
         XCTAssertEqual(try savedIndicators(in: directory)[3], expected)
     }
 
@@ -83,7 +83,7 @@ final class SavedIndicatorSetUpdateTests: XCTestCase {
     /// An indicator another writer turned off while an editor had it open stays off when the editor's copy, still
     /// on, is saved as an update.
     func testAConcurrentDisableSurvivesAnUpdate() throws {
-        let opened = try XCTUnwrap(Indicator.defaults.first { $0.isEnabled })
+        let opened = try XCTUnwrap(Indicator.listedDefaults.first { $0.isEnabled })
         XCTAssertEqual(set.send(IndicatorRequest(.setEnabled, ids: [opened.id], enabled: false)).status, .ok)
         var edited = opened
         edited.severity = opened.severity == .high ? .low : .high
@@ -107,7 +107,7 @@ final class SavedIndicatorSetUpdateTests: XCTestCase {
         XCTAssertFalse(reply.changed)
         let after = try FileManager.default.attributesOfItem(atPath: path)[.systemFileNumber] as? Int
         XCTAssertEqual(before, after, "A save replaces the file")
-        XCTAssertEqual(reply.indicators, Indicator.defaults)
+        XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
     }
 
     /// A severity or name update compiles nothing. A predicate update compiles only its new predicate. The compiled
@@ -192,7 +192,7 @@ final class SavedIndicatorSetUpdateTests: XCTestCase {
         let readOnly = try makeSavedIndicatorSet(in: newer)
         readOnly.load()
         XCTAssertEqual(readOnly.send(update).status, .readOnly)
-        XCTAssertEqual(try savedIndicators(in: directory), Indicator.defaults)
+        XCTAssertEqual(try savedIndicators(in: directory), Indicator.listedDefaults)
     }
 
     /// A shipped indicator whose severity alone an update changed is saved as a reference with that severity, so a
@@ -205,7 +205,7 @@ final class SavedIndicatorSetUpdateTests: XCTestCase {
         XCTAssertEqual(reference["severity"] as? String, severe.severity.rawValue)
         XCTAssertNil(reference["predicate"])
 
-        var later = Indicator.defaults
+        var later = Indicator.listedDefaults
         later[3].rule = .event(later[3].predicate! + " AND process.pid > 0")
         XCTAssertEqual(try savedIndicators(in: directory, defaults: later)[3].predicate, later[3].predicate)
         XCTAssertEqual(try savedIndicators(in: directory, defaults: later)[3].severity, severe.severity)

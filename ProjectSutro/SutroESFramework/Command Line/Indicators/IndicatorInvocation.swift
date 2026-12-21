@@ -258,8 +258,8 @@ extension CommandLineParser {
 
     /// `add --name NAME --predicate PREDICATE [--severity low|medium|high]`.
     ///
-    /// The predicate is compiled here as the Security Extension compiles it, so one it can't run is refused at once.
-    /// The Security Extension's own check is the one that counts.
+    /// The predicate is compiled here as the Security Extension compiles it, so one it can't run is refused at once
+    /// (``checkRuns(_:)``). The Security Extension's own check is the one that counts.
     ///
     /// - Parameter cursor: The arguments.
     /// - Returns: The indicator to add: medium unless a severity is given.
@@ -292,10 +292,29 @@ extension CommandLineParser {
                 "The name is longer than \(Indicator.Limits.name) characters.")
         }
         let severity = try given["--severity"].map(indicatorSeverity) ?? .medium
-        if let problem = IndicatorCompiler.problem(with: predicate) {
-            throw CommandLineUsageError.unusableIndicator("The Security Extension can't run the predicate. \(problem)")
-        }
+        try checkRuns(predicate)
         return .add(name: name, predicate: predicate, severity: severity)
+    }
+
+    /// Refuse a predicate the Security Extension can't run, compiled here as it compiles one. The Mac's collections
+    /// are the Security Extension's, so each collection the predicate names stands in here as one string: a use
+    /// written the wrong way is refused at once, and whether the Mac has the collection, and what it holds, is
+    /// checked once the set is listed (``IndicatorCommand/checkCollections(of:by:refusal:)``).
+    ///
+    /// - Parameter predicate: The predicate, as typed.
+    /// - Throws: ``CommandLineUsageError/unusableIndicator(_:)`` saying why it can't run.
+    static func checkRuns(_ predicate: String) throws {
+        let standIns = IndicatorCollections(keeping: IndicatorCollections.names(in: predicate).map {
+            IndicatorCollection(name: $0, entries: [.init(.literal, "x")])
+        })
+        let problem: String?
+        do throws(IndicatorCollections.UseProblem) {
+            problem = IndicatorCompiler.problem(with: try standIns.expanded(predicate))?.description
+        } catch {
+            problem = error.description
+        }
+        guard let problem else { return }
+        throw CommandLineUsageError.unusableIndicator("The Security Extension can't run the predicate. \(problem)")
     }
 
     /// A `--severity` value.

@@ -153,7 +153,7 @@ private struct IndicatorPopoverCard: View {
                 }
             }
             if let match, !match.fields.isEmpty {
-                IndicatorMatchedSection(fields: match.fields)
+                IndicatorMatchedSection(fields: match.fields, kind: indicator.rule.kind)
             }
             if isListed {
                 IndicatorPredicateSection(indicator: indicator, match: match)

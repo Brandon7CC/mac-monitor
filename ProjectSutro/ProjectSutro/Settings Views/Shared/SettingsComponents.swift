@@ -184,30 +184,54 @@ struct SettingsStatusCard: View {
 }
 
 
-/// The sidebar's search field, as System Settings draws it.
-struct SettingsSearchField: View {
+/// A search field, as System Settings draws its own: AppKit's, so it takes each macOS's look, Escape and its cancel
+/// button clear it, and VoiceOver reads it as a search field.
+struct SettingsSearchField: NSViewRepresentable {
     @Binding var text: String
     /// The field's placeholder.
     var prompt = "Search"
-    
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            /// The label hidden, the prompt the placeholder: in a form, a TextField's title is a label to its left,
-            /// which leaves the field itself a sliver at the right.
-            TextField(text: $text, prompt: Text(prompt)) { Text(prompt) }
-                .labelsHidden()
-                .textFieldStyle(.plain)
-            if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Clear the search")
-            }
+
+    /// - Parameter context: The representable's context.
+    /// - Returns: The search field, which says what's typed after each keystroke.
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.sendsSearchStringImmediately = true
+        field.target = context.coordinator
+        field.action = #selector(Coordinator.searched(_:))
+        return field
+    }
+
+    /// Show the text and the placeholder as they are now.
+    ///
+    /// - Parameters:
+    ///   - field: The search field.
+    ///   - context: The representable's context.
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        context.coordinator.text = $text
+        if field.stringValue != text { field.stringValue = text }
+        field.placeholderString = prompt
+    }
+
+    /// - Returns: What keeps the text in step with the field.
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text)
+    }
+
+    /// Keeps what the field sends: each keystroke, and nothing once Escape or its cancel button clears it.
+    final class Coordinator: NSObject {
+        var text: Binding<String>
+
+        /// - Parameter text: The text the field edits.
+        init(text: Binding<String>) {
+            self.text = text
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
+
+        /// Keep what the field sends.
+        ///
+        /// - Parameter field: The search field.
+        @objc func searched(_ field: NSSearchField) {
+            if text.wrappedValue != field.stringValue { text.wrappedValue = field.stringValue }
+        }
     }
 }
 

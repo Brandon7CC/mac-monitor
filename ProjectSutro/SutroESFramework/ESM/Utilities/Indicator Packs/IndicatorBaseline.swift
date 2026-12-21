@@ -39,6 +39,10 @@ public struct IndicatorBaseline: Equatable {
     public let newer: [IndicatorPack.Newer]
     /// The identities never used again: a saved reference to one is dropped (``SavedIndicators``).
     public let retired: Set<UUID>
+    /// The collections its pack carries (``IndicatorPack/collections``), which are built in to a Mac that has it:
+    /// the indicators that name them run with them, and a Mac's own collection of the same name is used instead
+    /// (``IndicatorCollections/including(builtIn:unreadable:)``). None for a build's own indicators.
+    public let collections: IndicatorCollections
 
     /// The pack this build links in (``LinkedIndicatorPack``).
     public static let linked = IndicatorBaseline(linked: LinkedIndicatorPack.pack)
@@ -47,8 +51,10 @@ public struct IndicatorBaseline: Equatable {
     ///   - indicators: The indicators a build links in.
     ///   - sequence: Which release they are: 0 unless they're a pack's.
     ///   - retired: The identities never used again: those Mac Monitor 3.1 stopped shipping, unless given.
+    ///   - collections: The collections they name: none unless given.
     public init(linked indicators: [Indicator], sequence: Int = 0,
-                retired: Set<UUID> = Indicator.retiredDefaults) {
+                retired: Set<UUID> = Indicator.retiredDefaults,
+                collections: IndicatorCollections = IndicatorCollections()) {
         source = .linked
         self.sequence = sequence
         self.indicators = indicators
@@ -56,6 +62,7 @@ public struct IndicatorBaseline: Equatable {
         commit = nil
         newer = []
         self.retired = retired
+        self.collections = collections
     }
 
     /// - Parameter pack: The pack a build links in.
@@ -74,6 +81,24 @@ public struct IndicatorBaseline: Equatable {
         commit = pack.pack.commit
         newer = pack.newer
         retired = Set(pack.pack.retired)
+        collections = pack.collections
+    }
+
+    /// Its indicators as a Mac whose own collections have some names can run them: one that names a collection a Mac's
+    /// has the name of is its expanded predicate (``Indicator/expandedRule``), since the Mac's own is used in the
+    /// pack's place.
+    ///
+    /// - Parameter names: The names of the Mac's own collections, those it can't read included.
+    /// - Returns: The indicators, in order.
+    public func indicators(avoiding names: Set<String>) -> [Indicator] {
+        indicators.map { indicator in
+            guard let expanded = indicator.expandedRule, !names.isDisjoint(with: indicator.rule.collectionNames) else {
+                return indicator
+            }
+            var settled = indicator
+            settled.rule = expanded
+            return settled
+        }
     }
 
     /// The baseline a verified pack makes, when it may take this one's place: its payload is a pack this build reads

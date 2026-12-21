@@ -38,6 +38,8 @@ struct PredicateTextView: NSViewRepresentable {
     let editor: PredicateEditorController
     /// What the predicate is for, which decides the key paths it underlines: the window's search unless given.
     var audience = PredicateAudience.search
+    /// The collections whose `$name` it colors and completes after `IN`: none unless given, as a search names none.
+    var collections = IndicatorCollections()
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -67,6 +69,7 @@ struct PredicateTextView: NSViewRepresentable {
         textView.isGrammarCheckingEnabled = false
         textView.setAccessibilityLabel("Predicate")
         textView.audience = audience
+        textView.collections = collections
         textView.setText(text)
         scrollView.verticalRulerView = LineNumberRuler(textView: textView)
         scrollView.hasVerticalRuler = true
@@ -83,7 +86,9 @@ struct PredicateTextView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.parent = self
-        guard let textView = scrollView.documentView as? CompletingTextView, textView.string != text else { return }
+        guard let textView = scrollView.documentView as? CompletingTextView else { return }
+        textView.collections = collections
+        guard textView.string != text else { return }
         textView.setText(text)
         scrollView.verticalRulerView?.needsDisplay = true
     }
@@ -98,7 +103,7 @@ struct PredicateTextView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
-            PredicateSyntax.highlight(textView.textStorage!, for: parent.audience)
+            PredicateSyntax.highlight(textView.textStorage!, for: parent.audience, collections: parent.collections)
             parent.text = textView.string
             textView.enclosingScrollView?.verticalRulerView?.needsDisplay = true
         }

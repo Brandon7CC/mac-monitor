@@ -63,7 +63,7 @@ struct MuteInspector: View {
             Button(role: .destructive) { unmute(mute, []) } label: {
                 Label("Unmute Path", systemImage: "speaker.wave.2.fill").frame(maxWidth: .infinity)
             }
-            .foregroundStyle(.red)
+            .destructiveLabel()
             .disabled(!canEdit)
             .padding(10)
         }
@@ -85,7 +85,7 @@ struct MuteInspector: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .foregroundStyle(.red)
+            .destructiveLabel()
             .disabled(!canEdit)
             .accessibilityLabel("Unmute \(event.title)")
         }

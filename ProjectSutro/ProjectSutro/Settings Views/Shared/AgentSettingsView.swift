@@ -204,6 +204,9 @@ struct AgentSettingsView: View {
         .onReceive(IndicatorStore.shared.$revealRequest) { request in
             if request != nil { show(.indicators) }
         }
+        .onReceive(IndicatorStore.shared.$chooserRequest) { request in
+            if request != nil { show(.indicators) }
+        }
         .onReceive(XProtectRuleReveal.shared.$identifier) { identifier in
             if identifier != nil { show(.xprotectRules) }
         }
@@ -234,9 +237,11 @@ struct AgentSettingsView: View {
     /// The names of the new panes opened before.
     private var openedPanes: [String] { opened.split(separator: ",").map(String.init) }
 
-    /// The pane Event Facts asked Settings to open at, to show an indicator or an XProtect rule, if it asked.
+    /// The pane Settings was asked to open at, if it was: Indicators to show an indicator or the New Indicator sheet,
+    /// or XProtect Rules to show a rule.
     private static var requestedPane: SettingsPane? {
-        if IndicatorStore.shared.revealRequest != nil { return .indicators }
+        let store = IndicatorStore.shared
+        if store.revealRequest != nil || store.chooserRequest != nil { return .indicators }
         return XProtectRuleReveal.shared.identifier == nil ? nil : .xprotectRules
     }
 

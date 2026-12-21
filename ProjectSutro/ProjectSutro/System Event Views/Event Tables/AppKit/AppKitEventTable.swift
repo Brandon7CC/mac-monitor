@@ -329,7 +329,7 @@ struct AppKitEventTable: NSViewRepresentable {
                 /// Right-clicking below the last row shows no menu.
                 guard tableView.clickedRow >= 0, let message = event(at: tableView.clickedRow) else { return }
                 EventRowMenu(message: message, prefs: parent.prefs, filters: parent.filters, manager: parent.manager,
-                             openWindow: parent.openWindow)
+                             openWindow: parent.openWindow, selection: parent.selection.wrappedValue)
                     .items().forEach(menu.addItem)
                 return
             }

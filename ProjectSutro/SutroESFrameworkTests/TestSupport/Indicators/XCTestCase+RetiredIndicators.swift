@@ -45,7 +45,7 @@ extension XCTestCase {
     /// - Returns: Them, in order.
     /// - Throws: A failure when Ran a script or osascript can't be found.
     func defaultsWithOsascript() throws -> [Indicator] {
-        var earlier = Indicator.defaults
+        var earlier = Indicator.listedDefaults
         let script = try XCTUnwrap(earlier.firstIndex { $0.name == "Ran a script" }, "No Ran a script")
         earlier.insert(try droppedOsascript(), at: script + 1)
         return earlier

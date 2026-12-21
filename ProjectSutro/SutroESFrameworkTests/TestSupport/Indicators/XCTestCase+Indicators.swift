@@ -69,4 +69,38 @@ extension XCTestCase {
             XCTAssertEqual(hit.isDefault, shipped.contains(hit.id), hit.name, file: file, line: line)
         }
     }
+
+    /// Check the Security Extension's hits on each event (``CompiledIndicators``) against Mac Monitor's matcher's
+    /// (``IndicatorMatcher``) on the event as stored.
+    ///
+    /// - Parameters:
+    ///   - messages: The events.
+    ///   - source: Where they're from, for failures.
+    ///   - indicators: The indicators.
+    ///   - file: The caller's file.
+    ///   - line: The caller's line.
+    /// - Returns: How many events each indicator matched.
+    /// - Throws: The error storing an event.
+    @discardableResult
+    func assertVerdictParity(_ messages: [Message], in source: String = "",
+                             indicators: [Indicator] = Indicator.defaults,
+                             file: StaticString = #filePath, line: UInt = #line) throws -> [UUID: Int] {
+        let compiled = CompiledIndicators(indicators)
+        var values = MessageValueCache()
+        var matched: [UUID: Int] = [:]
+        try withEventStore(messages) { _, stored in
+            let matcher = IndicatorMatcher(indicators)
+            for (message, event) in zip(messages, stored) {
+                let expected = matcher.matches(event).map(\.id)
+                let evaluation = compiled.evaluate(message, values: &values)
+                let label = "\(source) \(message.es_event_type) \(message.target_path ?? "")"
+                XCTAssertEqual(evaluation.hits.map(\.id), expected, label, file: file, line: line)
+                XCTAssertEqual(evaluation.undetermined, [], label, file: file, line: line)
+                XCTAssertEqual(values.lastEventRefused, 0, label, file: file, line: line)
+                evaluation.hits.forEach { matched[$0.id, default: 0] += 1 }
+            }
+        }
+        XCTAssertEqual(values.scanExhaustedEvents, 0, source, file: file, line: line)
+        return matched
+    }
 }

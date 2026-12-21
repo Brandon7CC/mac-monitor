@@ -40,6 +40,13 @@ enum ThreadStateFlavor {
         23: "x86_THREAD_FULL_STATE64", 24: "x86_INSTRUCTION_STATE", 25: "x86_LAST_BRANCH_STATE",
     ]
     
+    /// Every flavor's name, arm64's then x86_64's, each once.
+    static var allNames: [String] {
+        var seen = Set<String>()
+        return [arm64, x86_64].flatMap { $0.sorted { $0.key < $1.key }.map(\.value) }
+            .filter { seen.insert($0).inserted }
+    }
+
     /// This Mac's flavors. An event's flavor is named on the Mac that reads it: eslogger doesn't record the
     /// architecture.
     static var native: [Int32: String] {

@@ -42,20 +42,30 @@ public struct IndicatorEdit: Equatable {
         ("--tactic", .tactic), ("--technique", .technique), ("--symbol", .symbol),
     ]
 
-    /// An indicator with the typed values in place of its own.
+    /// An indicator with the typed values in place of its own. A predicate replaces a rule on one event's, or a
+    /// threshold's, whose count, window and keys stay.
     ///
     /// - Parameters:
     ///   - values: The values, as ``Change/values(_:)`` holds them.
     ///   - target: The indicator.
     /// - Returns: It, edited.
-    static func applying(_ values: [Indicator.EditableField: String], to target: Indicator) -> Indicator {
+    /// - Throws: ``CommandLineFailure`` (65) for a predicate given for a sequence, each of whose steps has its own.
+    static func applying(_ values: [Indicator.EditableField: String], to target: Indicator) throws -> Indicator {
         var edited = target
         for (field, value) in values {
             switch field {
             case .name: edited.name = value
             case .description: edited.description = value
             case .symbol: edited.symbol = value
-            case .predicate: edited.rule = .event(value)
+            case .predicate:
+                guard let rule = edited.rule.replacingPredicate(with: value) else {
+                    throw CommandLineFailure(.dataError, """
+                        \(TerminalSafeText.quoted(target.name)) is a sequence, and each of its steps has its own \
+                        predicate. Change them with --file: 'macmonitor indicators export \(target.id.uuidString) > \
+                        one.json' writes one to start from.
+                        """)
+                }
+                edited.rule = rule
             case .tactic: edited.tactic = Indicator.Tactic(rawValue: value)
             case .technique: edited.technique = value.isEmpty ? nil : value
             case .severity: edited.severity = IndicatorSeverity(rawValue: value) ?? edited.severity
@@ -159,10 +169,7 @@ extension CommandLineParser {
             }
             return name
         case .predicate:
-            if let problem = IndicatorCompiler.problem(with: value) {
-                throw CommandLineUsageError.unusableIndicator(
-                    "The Security Extension can't run the predicate. \(problem)")
-            }
+            try checkRuns(value)
             return value
         case .severity:
             return try indicatorSeverity(value).rawValue

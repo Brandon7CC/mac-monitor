@@ -107,9 +107,7 @@ public struct PipelineScope: Equatable, Sendable {
     /// - Parameter pid: The process.
     /// - Returns: The process and its parent's process ID, or `nil` if it can't be read (it exited).
     private static func read(_ pid: pid_t) -> (ancestor: PipelineAncestor, parent: pid_t)? {
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        guard let info = RunningProcesses.bsdInfo(of: pid) else { return nil }
         let ancestor = PipelineAncestor(pid: pid, groupID: pid_t(info.pbi_pgid), path: ProcessPath.of(pid) ?? "")
         return (ancestor, pid_t(info.pbi_ppid))
     }

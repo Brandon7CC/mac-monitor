@@ -18,11 +18,12 @@ import Foundation
 /// (``TraceLineage``), read before the first record is evaluated. A snapshot isn't an event and has no verdicts.
 ///
 /// Every indicator given is run, those that are off too, so a pack's indicator that ships off is tested like the
-/// rest. Sequences run as the Security Extension runs them, with each record's own time, and each file starts with no
-/// open chains, so one recording's steps never complete another's. Records are handed over in the file's order, as
-/// lanes hand events over: an ordered step that comes in the file before the step it follows, as `macmonitor stream`
-/// writes an app's held exec after the app's first file events, still completes the chain when its time follows, and
-/// the record whose arrival completes it is the one tagged.
+/// rest. Sequences and thresholds run as the Security Extension runs them, with each record's own time, and each file
+/// starts with no open chains or counts, so one recording's steps never complete another's, nor its matches count
+/// toward another's. Records are handed over in the file's order, as lanes hand events over: an ordered step that
+/// comes in the file before the step it follows, as `macmonitor stream` writes an app's held exec after the app's
+/// first file events, still completes the chain when its time follows, and the record whose arrival completes it is
+/// the one tagged.
 struct IndicatorReplay {
     /// One record's verdicts.
     struct Verdicts {
@@ -47,13 +48,16 @@ struct IndicatorReplay {
     /// The values each event's rules read, kept between events as the Security Extension keeps them.
     private var values = MessageValueCache()
 
-    /// - Parameter indicators: The indicators to run, each turned on.
-    init(_ indicators: [Indicator]) {
+    /// - Parameters:
+    ///   - indicators: The indicators to run, each turned on.
+    ///   - collections: The collections their predicates can name. A pack's name none: they're expanded when it's
+    ///     built.
+    init(_ indicators: [Indicator], collections: IndicatorCollections) {
         compiled = CompiledIndicators(indicators.map { indicator in
             var on = indicator
             on.isEnabled = true
             return on
-        }, defaults: [:])
+        }, defaults: [:], collections: collections)
     }
 
     /// Replay a file's records, in its order.

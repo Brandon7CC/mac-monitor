@@ -36,14 +36,14 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
     /// change is saved, and a set loaded from the file has it.
     func testAddMergesAndSaves() throws {
         let mine = ownIndicator("Mine", Self.exec, severity: .low)
-        var edited = try XCTUnwrap(Indicator.defaults.first)
+        var edited = try XCTUnwrap(Indicator.listedDefaults.first)
         edited.severity = .high
         edited.rule = .event(edited.predicate! + " AND process.is_platform_binary == NO")
         let reply = set.send(IndicatorRequest(.add, indicators: [mine, edited]))
         XCTAssertEqual(reply.status, .ok)
         XCTAssertTrue(reply.changed)
         XCTAssertEqual(reply.access, .write)
-        let expected = [edited] + Indicator.defaults.dropFirst() + [mine]
+        let expected = [edited] + Indicator.listedDefaults.dropFirst() + [mine]
         XCTAssertEqual(reply.indicators, expected)
         XCTAssertEqual(try savedIndicators(in: directory), expected)
         let reloaded = try makeSavedIndicatorSet(in: directory)
@@ -53,9 +53,9 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
     /// Remove takes indicators out by identity, setEnabled turns them on or off, and replace makes the set exactly
     /// what it brings. Restore Defaults, a replace with the shipped indicators, brings back what was removed.
     func testRemoveSetEnabledAndReplace() throws {
-        let (first, second) = (Indicator.defaults[0], Indicator.defaults[1])
+        let (first, second) = (Indicator.listedDefaults[0], Indicator.listedDefaults[1])
         XCTAssertEqual(set.send(IndicatorRequest(.remove, ids: [first.id])).indicators,
-                       Array(Indicator.defaults.dropFirst()))
+                       Array(Indicator.listedDefaults.dropFirst()))
         let off = set.send(IndicatorRequest(.setEnabled, ids: [second.id], enabled: false))
         XCTAssertEqual(off.indicators.first { $0.id == second.id }?.isEnabled, false)
         XCTAssertEqual(try savedIndicators(in: directory).first { $0.id == second.id }?.isEnabled, false)
@@ -63,21 +63,21 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
         let mine = ownIndicator("Mine", Self.exec)
         XCTAssertEqual(set.send(IndicatorRequest(.replace, indicators: [mine])).indicators, [mine])
         XCTAssertEqual(set.current.count, 1)
-        let restored = set.send(IndicatorRequest(.replace, indicators: Indicator.defaults))
-        XCTAssertEqual(restored.indicators, Indicator.defaults)
-        XCTAssertEqual(try savedIndicators(in: directory), Indicator.defaults)
+        let restored = set.send(IndicatorRequest(.replace, indicators: Indicator.listedDefaults))
+        XCTAssertEqual(restored.indicators, Indicator.listedDefaults)
+        XCTAssertEqual(try savedIndicators(in: directory), Indicator.listedDefaults)
     }
 
     /// A reset, which Restore Defaults sends, makes the set the indicators this Security Extension ships and not any
     /// the request brings: a Mac Monitor of another build can't put its own list in their place. It's saved as the
     /// shipped set, with nothing recorded as removed or edited.
     func testAResetIsTheExtensionsOwnDefaults() throws {
-        let shipped = Array(Indicator.defaults.prefix(3)) + [ownIndicator("Only this build's", Self.exec)]
+        let shipped = Array(Indicator.listedDefaults.prefix(3)) + [ownIndicator("Only this build's", Self.exec)]
         let directory = try makeIndicatorDirectory()
         let set = try makeSavedIndicatorSet(in: directory, defaults: shipped)
         set.load()
         XCTAssertEqual(set.send(IndicatorRequest(.remove, ids: [shipped[0].id, shipped[3].id])).indicators.count, 2)
-        let reset = set.send(IndicatorRequest(.reset, indicators: Array(Indicator.defaults.suffix(2))))
+        let reset = set.send(IndicatorRequest(.reset, indicators: Array(Indicator.listedDefaults.suffix(2))))
         XCTAssertEqual(reset.status, .ok)
         XCTAssertEqual(reset.indicators, shipped)
         let reloaded = try makeSavedIndicatorSet(in: directory, defaults: shipped)
@@ -92,21 +92,21 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
         let compiled = set.current
         let unknown = ownIndicator("Unknown", #"es_event_type == "ES_EVENT_TYPE_NOTIFY_NOPE""#)
         var twin = ownIndicator("Twin", Self.exec)
-        twin.id = Indicator.defaults[0].id
+        twin.id = Indicator.listedDefaults[0].id
         let tooMany = (0...IndicatorLimits.maxRulesPerType).map {
             ownIndicator("\($0)", Self.exec + #" AND process.executable.name == "\#($0)""#)
         }
         let requests = [IndicatorRequest(.remove, ids: [UUID()]), IndicatorRequest(.remove),
-                        IndicatorRequest(.setEnabled, ids: [Indicator.defaults[0].id]),
+                        IndicatorRequest(.setEnabled, ids: [Indicator.listedDefaults[0].id]),
                         IndicatorRequest(.add, indicators: [unknown]),
-                        IndicatorRequest(.replace, indicators: [twin, Indicator.defaults[0]]),
+                        IndicatorRequest(.replace, indicators: [twin, Indicator.listedDefaults[0]]),
                         IndicatorRequest(.replace, indicators: tooMany)]
         for request in requests {
             let reply = set.send(request)
             XCTAssertEqual(reply.status, .invalid, request.operation.rawValue)
             XCTAssertFalse(reply.changed)
             XCTAssertNotNil(reply.failure)
-            XCTAssertEqual(reply.indicators, Indicator.defaults)
+            XCTAssertEqual(reply.indicators, Indicator.listedDefaults)
         }
         XCTAssertEqual(indicatorFile(in: directory), before)
         XCTAssertTrue(set.current === compiled)
@@ -116,7 +116,7 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
     func testANoOpChangeSavesNothing() throws {
         let path = directory.appendingPathComponent(IndicatorFile.layout.fileName).path
         let before = try FileManager.default.attributesOfItem(atPath: path)[.systemFileNumber] as? Int
-        let reply = set.send(IndicatorRequest(.add, indicators: [Indicator.defaults[0]]))
+        let reply = set.send(IndicatorRequest(.add, indicators: [Indicator.listedDefaults[0]]))
         XCTAssertEqual(reply.status, .ok)
         XCTAssertFalse(reply.changed)
         let after = try FileManager.default.attributesOfItem(atPath: path)[.systemFileNumber] as? Int
@@ -154,7 +154,7 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
     func testAnIndicatorThatCantRunAndIsAlreadyThereStays() throws {
         let untyped = ownIndicator("Untyped", #"process.executable.name == "curl""#)
         directory = try makeIndicatorDirectory()
-        let saved = SavedIndicators(Indicator.defaults + [untyped])
+        let saved = SavedIndicators(Indicator.listedDefaults + [untyped])
         try writeIndicatorFile(XCTUnwrap(IndicatorFile(saved).encoded()), in: directory)
         let set = try makeSavedIndicatorSet(in: directory)
         set.load()
@@ -199,7 +199,7 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
     func testAChangeCompilesOnlyWhatItAdds() {
         set.send(IndicatorRequest(.add, indicators: [ownIndicator("Mine", Self.exec)]))
         XCTAssertEqual(set.current.compiledCount, 1)
-        set.send(IndicatorRequest(.setEnabled, ids: [Indicator.defaults[0].id], enabled: false))
+        set.send(IndicatorRequest(.setEnabled, ids: [Indicator.listedDefaults[0].id], enabled: false))
         XCTAssertEqual(set.current.compiledCount, 0)
     }
 
@@ -237,14 +237,14 @@ final class SavedIndicatorSetChangeTests: XCTestCase {
         for access in [MuteAccess.read, .list] {
             XCTAssertEqual(set.send(IndicatorRequest(.list), access: access).status, .ok)
         }
-        XCTAssertEqual(try savedIndicators(in: directory), Indicator.defaults)
+        XCTAssertEqual(try savedIndicators(in: directory), Indicator.listedDefaults)
     }
 
     /// Bytes that aren't a request are invalid, and a newer request unsupported, each with the set as it stands.
     func testUnreadableRequests() {
         let invalid = set.send(Data("nope".utf8))
         XCTAssertEqual(invalid.status, .invalid)
-        XCTAssertEqual(invalid.indicators, Indicator.defaults)
+        XCTAssertEqual(invalid.indicators, Indicator.listedDefaults)
         XCTAssertEqual(set.send(Data(#"{"version": 9, "operation": "list"}"#.utf8)).status, .unsupported)
     }
 }

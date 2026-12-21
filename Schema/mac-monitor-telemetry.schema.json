@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:mac-monitor:telemetry:1.3.0",
-  "title": "Mac Monitor telemetry 1.3.0",
-  "description": "The records Mac Monitor writes: its JSONL and pretty exports, and the macmonitor command line's output. Each record is eslogger's JSON for an Endpoint Security event plus Mac Monitor's enrichments; every key is marked x-mac-monitor-origin: eslogger or mac-monitor, and everything under a Mac Monitor key is Mac Monitor's. One kind of line is not an event's record: a process snapshot, which has a process_snapshot key and follows #/$defs/process_snapshot_record. A network flow's record, whose event key is new_flow or flow_closed, is Mac Monitor's own: it follows #/$defs/network_record, and its process is a flow_process. Each GitHub release attaches the schema as Mac-Monitor.telemetry.schema.json, and the latest is at https://github.com/Brandon7CC/mac-monitor/releases/latest/download/Mac-Monitor.telemetry.schema.json.",
+  "$id": "urn:mac-monitor:telemetry:1.4.0",
+  "title": "Mac Monitor telemetry 1.4.0",
+  "description": "The records Mac Monitor writes: its JSONL and pretty exports, and the macmonitor command line's output. Each record is eslogger's JSON for an Endpoint Security event plus Mac Monitor's enrichments; every key is marked x-mac-monitor-origin: eslogger or mac-monitor, and everything under a Mac Monitor key is Mac Monitor's. Two kinds of line are not an event's record: a process snapshot, which has a process_snapshot key and follows #/$defs/process_snapshot_record, and the summary macmonitor stream --summary writes, which has a stream_summary key and follows #/$defs/stream_summary_record. A network flow's record, whose event key is new_flow or flow_closed, is Mac Monitor's own: it follows #/$defs/network_record, and its process is a flow_process. Each GitHub release attaches the schema as Mac-Monitor.telemetry.schema.json, and the latest is at https://github.com/Brandon7CC/mac-monitor/releases/latest/download/Mac-Monitor.telemetry.schema.json.",
   "type": "object",
   "properties": {
     "action": {
@@ -16,7 +16,8 @@
     "action_type_string": {
       "description": "The name of `action_type`: ES_ACTION_TYPE_NOTIFY.",
       "x-mac-monitor-origin": "mac-monitor",
-      "type": "string"
+      "type": "string",
+      "enum": ["ES_ACTION_TYPE_AUTH", "ES_ACTION_TYPE_NOTIFY", "UNKNOWN_ACTION"]
     },
     "boot_session_uuid": {
       "description": "Which start of the Mac the event is from: the kernel's boot session UUID (`sysctl kern.bootsessionuuid`), new at every start. A pid and a pid version, and so a process key in `ancestor_keys`, mean one process only within a boot session, so join records on `sensor_id`, `boot_session_uuid` and the key. null in a trace that didn't record it, such as eslogger's.",
@@ -221,7 +222,7 @@
       "description": "The version of Mac Monitor's telemetry schema the record follows.",
       "x-mac-monitor-origin": "mac-monitor",
       "type": "string",
-      "const": "1.3.0"
+      "const": "1.4.0"
     },
     "thread": {
       "x-mac-monitor-origin": "eslogger",
@@ -294,7 +295,8 @@
                     "auth_human": {
                       "description": "The name of `auth`: ES_AUTH_RESULT_ALLOW or ES_AUTH_RESULT_DENY.",
                       "x-mac-monitor-origin": "mac-monitor",
-                      "type": "string"
+                      "type": "string",
+                      "enum": ["ES_AUTH_RESULT_ALLOW", "ES_AUTH_RESULT_DENY", "UNKNOWN_RESULT"]
                     }
                   },
                   "required": ["auth", "auth_human"],
@@ -321,7 +323,8 @@
             "result_type_human": {
               "description": "The name of `result_type`. Absent when `result_type` is neither ES_RESULT_TYPE_AUTH nor ES_RESULT_TYPE_FLAGS.",
               "x-mac-monitor-origin": "mac-monitor",
-              "type": "string"
+              "type": "string",
+              "enum": ["ES_RESULT_TYPE_AUTH", "ES_RESULT_TYPE_FLAGS"]
             }
           },
           "required": ["result_type"],
@@ -395,7 +398,8 @@
                 "type_string": {
                   "description": "The name of `type`, from the SDK's constants.",
                   "x-mac-monitor-origin": "mac-monitor",
-                  "type": "string"
+                  "type": "string",
+                  "enum": ["ES_AUTO_UNLOCK_MACHINE_UNLOCK", "ES_AUTO_UNLOCK_AUTH_PROMPT", "UNKNOWN"]
                 },
                 "username": {
                   "x-mac-monitor-origin": "eslogger",
@@ -549,7 +553,8 @@
                 "touchid_mode_string": {
                   "description": "The name of `touchid_mode`, from the SDK's constants.",
                   "x-mac-monitor-origin": "mac-monitor",
-                  "type": "string"
+                  "type": "string",
+                  "enum": ["ES_TOUCHID_MODE_VERIFICATION", "ES_TOUCHID_MODE_IDENTIFICATION", "UNKNOWN"]
                 },
                 "uid": {
                   "description": "The user authenticated, for a verification that succeeded. Unsigned.",
@@ -587,7 +592,14 @@
         "type_string": {
           "description": "The name of `type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_AUTHENTICATION_TYPE_OD",
+            "ES_AUTHENTICATION_TYPE_TOUCHID",
+            "ES_AUTHENTICATION_TYPE_TOKEN",
+            "ES_AUTHENTICATION_TYPE_AUTO_UNLOCK",
+            "UNKNOWN"
+          ]
         }
       },
       "required": ["data", "success", "type", "type_string"],
@@ -676,7 +688,17 @@
               "rule_class_string": {
                 "description": "The name of `rule_class`, from the SDK's constants.",
                 "x-mac-monitor-origin": "mac-monitor",
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "ES_AUTHORIZATION_RULE_CLASS_USER",
+                  "ES_AUTHORIZATION_RULE_CLASS_RULE",
+                  "ES_AUTHORIZATION_RULE_CLASS_MECHANISM",
+                  "ES_AUTHORIZATION_RULE_CLASS_ALLOW",
+                  "ES_AUTHORIZATION_RULE_CLASS_DENY",
+                  "ES_AUTHORIZATION_RULE_CLASS_UNKNOWN",
+                  "ES_AUTHORIZATION_RULE_CLASS_INVALID",
+                  "UNKNOWN"
+                ]
               }
             },
             "required": ["granted", "id", "right_name", "rule_class", "rule_class_string"],
@@ -712,7 +734,15 @@
           "x-mac-monitor-origin": "mac-monitor",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "kAuthorizationFlagInteractionAllowed",
+              "kAuthorizationFlagExtendRights",
+              "kAuthorizationFlagPartialRights",
+              "kAuthorizationFlagDestroyRights",
+              "kAuthorizationFlagPreAuthorize",
+              "kAuthorizationFlagNoData"
+            ]
           }
         },
         "instigator": {
@@ -913,7 +943,23 @@
         "mach_o_type": {
           "description": "The mach-o/loader.h name of a Mach-O's filetype, read with `file_type`: MH_EXECUTE, MH_DYLIB, MH_BUNDLE, MH_OBJECT, MH_CORE, MH_DYLINKER, MH_KEXT_BUNDLE, MH_FILESET, MH_DSYM and the others, or its value in hex (0x1f) for one without a name. A universal binary's is that of the slice `file_type` names it by. null when `target` isn't Mach-O, or as `file_type` is. Since telemetry 1.1.0.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "examples": [
+            "MH_OBJECT",
+            "MH_EXECUTE",
+            "MH_FVMLIB",
+            "MH_CORE",
+            "MH_PRELOAD",
+            "MH_DYLIB",
+            "MH_DYLINKER",
+            "MH_BUNDLE",
+            "MH_DYLIB_STUB",
+            "MH_DSYM",
+            "MH_KEXT_BUNDLE",
+            "MH_FILESET",
+            "MH_GPU_EXECUTE",
+            "MH_GPU_DYLIB"
+          ]
         },
         "modified": {
           "x-mac-monitor-origin": "eslogger",
@@ -987,7 +1033,8 @@
         "destination_type_string": {
           "description": "The name of `destination_type`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": ["ES_DESTINATION_TYPE_EXISTING_FILE", "ES_DESTINATION_TYPE_NEW_PATH", "NOT_MAPPED"]
         },
         "is_quarantined": {
           "description": "Whether the file was quarantined when the event was recorded: 1 if it had a com.apple.quarantine attribute, 0 if not, 2 if it wasn't found.",
@@ -1418,7 +1465,21 @@
               "type": {
                 "description": "The name of `fdtype`: PROX_FDTYPE_PIPE.",
                 "x-mac-monitor-origin": "mac-monitor",
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "PROX_FDTYPE_ATALK",
+                  "PROX_FDTYPE_VNODE",
+                  "PROX_FDTYPE_SOCKET",
+                  "PROX_FDTYPE_PSHM",
+                  "PROX_FDTYPE_PSEM",
+                  "PROX_FDTYPE_KQUEUE",
+                  "PROX_FDTYPE_PIPE",
+                  "PROX_FDTYPE_FSEVENTS",
+                  "PROX_FDTYPE_NETPOLICY",
+                  "PROX_FDTYPE_CHANNEL",
+                  "PROX_FDTYPE_NEXUS",
+                  "UNKNOWN"
+                ]
               }
             },
             "required": ["fd", "fdtype", "type"],
@@ -1604,7 +1665,48 @@
         "socket_family_string": {
           "description": "The name of `socket_family`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "examples": [
+            "AF_UNSPEC",
+            "AF_UNIX",
+            "AF_INET",
+            "AF_IMPLINK",
+            "AF_PUP",
+            "AF_CHAOS",
+            "AF_NS",
+            "AF_ISO",
+            "AF_ECMA",
+            "AF_DATAKIT",
+            "AF_CCITT",
+            "AF_SNA",
+            "AF_DECnet",
+            "AF_DLI",
+            "AF_LAT",
+            "AF_HYLINK",
+            "AF_APPLETALK",
+            "AF_ROUTE",
+            "AF_LINK",
+            "pseudo_AF_XTP",
+            "AF_COIP",
+            "AF_CNT",
+            "pseudo_AF_RTIP",
+            "AF_IPX",
+            "AF_SIP",
+            "pseudo_AF_PIP",
+            "AF_NDRV",
+            "AF_ISDN",
+            "pseudo_AF_KEY",
+            "AF_INET6",
+            "AF_NATM",
+            "AF_SYSTEM",
+            "AF_NETBIOS",
+            "AF_PPP",
+            "pseudo_AF_HDRCMPLT",
+            "AF_RESERVED_36",
+            "AF_IEEE80211",
+            "AF_UTUN",
+            "AF_VSOCK"
+          ]
         },
         "socket_protocol": {
           "description": "The socket's protocol: 6 (IPPROTO_TCP) or 17 (IPPROTO_UDP).",
@@ -1614,7 +1716,113 @@
         "socket_protocol_string": {
           "description": "The name of `socket_protocol`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "examples": [
+            "DEFAULT",
+            "IPPROTO_ICMP",
+            "IPPROTO_IGMP",
+            "IPPROTO_GGP",
+            "IPPROTO_IPV4",
+            "IPPROTO_TCP",
+            "IPPROTO_ST",
+            "IPPROTO_EGP",
+            "IPPROTO_PIGP",
+            "IPPROTO_RCCMON",
+            "IPPROTO_NVPII",
+            "IPPROTO_PUP",
+            "IPPROTO_ARGUS",
+            "IPPROTO_EMCON",
+            "IPPROTO_XNET",
+            "IPPROTO_CHAOS",
+            "IPPROTO_UDP",
+            "IPPROTO_MUX",
+            "IPPROTO_MEAS",
+            "IPPROTO_HMP",
+            "IPPROTO_PRM",
+            "IPPROTO_IDP",
+            "IPPROTO_TRUNK1",
+            "IPPROTO_TRUNK2",
+            "IPPROTO_LEAF1",
+            "IPPROTO_LEAF2",
+            "IPPROTO_RDP",
+            "IPPROTO_IRTP",
+            "IPPROTO_TP",
+            "IPPROTO_BLT",
+            "IPPROTO_NSP",
+            "IPPROTO_INP",
+            "IPPROTO_SEP",
+            "IPPROTO_3PC",
+            "IPPROTO_IDPR",
+            "IPPROTO_XTP",
+            "IPPROTO_DDP",
+            "IPPROTO_CMTP",
+            "IPPROTO_TPXX",
+            "IPPROTO_IL",
+            "IPPROTO_IPV6",
+            "IPPROTO_SDRP",
+            "IPPROTO_ROUTING",
+            "IPPROTO_FRAGMENT",
+            "IPPROTO_IDRP",
+            "IPPROTO_RSVP",
+            "IPPROTO_GRE",
+            "IPPROTO_MHRP",
+            "IPPROTO_BHA",
+            "IPPROTO_ESP",
+            "IPPROTO_AH",
+            "IPPROTO_INLSP",
+            "IPPROTO_SWIPE",
+            "IPPROTO_NHRP",
+            "IPPROTO_ICMPV6",
+            "IPPROTO_NONE",
+            "IPPROTO_DSTOPTS",
+            "IPPROTO_AHIP",
+            "IPPROTO_CFTP",
+            "IPPROTO_HELLO",
+            "IPPROTO_SATEXPAK",
+            "IPPROTO_KRYPTOLAN",
+            "IPPROTO_RVD",
+            "IPPROTO_IPPC",
+            "IPPROTO_ADFS",
+            "IPPROTO_SATMON",
+            "IPPROTO_VISA",
+            "IPPROTO_IPCV",
+            "IPPROTO_CPNX",
+            "IPPROTO_CPHB",
+            "IPPROTO_WSN",
+            "IPPROTO_PVP",
+            "IPPROTO_BRSATMON",
+            "IPPROTO_ND",
+            "IPPROTO_WBMON",
+            "IPPROTO_WBEXPAK",
+            "IPPROTO_EON",
+            "IPPROTO_VMTP",
+            "IPPROTO_SVMTP",
+            "IPPROTO_VINES",
+            "IPPROTO_TTP",
+            "IPPROTO_IGP",
+            "IPPROTO_DGP",
+            "IPPROTO_TCF",
+            "IPPROTO_IGRP",
+            "IPPROTO_OSPFIGP",
+            "IPPROTO_SRPC",
+            "IPPROTO_LARP",
+            "IPPROTO_MTP",
+            "IPPROTO_AX25",
+            "IPPROTO_IPEIP",
+            "IPPROTO_MICP",
+            "IPPROTO_SCCSP",
+            "IPPROTO_ETHERIP",
+            "IPPROTO_ENCAP",
+            "IPPROTO_APES",
+            "IPPROTO_GMTP",
+            "IPPROTO_PIM",
+            "IPPROTO_IPCOMP",
+            "IPPROTO_PGM",
+            "IPPROTO_SCTP",
+            "IPPROTO_DIVERT",
+            "IPPROTO_RAW",
+            "IPPROTO_DONE"
+          ]
         },
         "socket_type": {
           "description": "The socket's type: 1 (SOCK_STREAM) for TCP, 2 (SOCK_DGRAM) for UDP and QUIC.",
@@ -1624,7 +1832,8 @@
         "socket_type_string": {
           "description": "The name of `socket_type`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": ["SOCK_STREAM", "SOCK_DGRAM", "SOCK_RAW", "SOCK_RDM", "SOCK_SEQPACKET", "UNKNOWN"]
         },
         "source_app": {
           "description": "The app a delegated socket acts for, such as the app that asked mDNSResponder for a lookup. Absent when the socket isn't delegated.",
@@ -1830,7 +2039,12 @@
         "file_type_string": {
           "description": "The name of `file_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_PATH",
+            "ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_FILE",
+            "Unknown"
+          ]
         },
         "sha256": {
           "description": "The file's SHA-256 in uppercase hex, given for a file under 100 MB. Mac Monitor writes NULL when there's none, where eslogger writes null.",
@@ -1869,7 +2083,13 @@
         "type_string": {
           "description": "The name of `type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_GET_TASK_TYPE_TASK_FOR_PID",
+            "ES_GET_TASK_TYPE_EXPOSE_TASK",
+            "ES_GET_TASK_TYPE_IDENTITY_TOKEN",
+            "UNKNOWN"
+          ]
         }
       },
       "required": ["target", "type", "type_string"],
@@ -1918,7 +2138,7 @@
           "pattern": "^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$"
         },
         "matched": {
-          "description": "What made it match: the comparisons of its rule the event passed, at most 16. For a sequence, those of its steps this event matched, as it completed it. Only comparisons that say what the event has are listed, not a != a value outside ANY, or anything under NOT. ANY lists the first string of the array that matched, with != too since telemetry 1.3.0. null when none of its comparisons is one of those, and when evaluated_by is export. Since telemetry 1.2.0.",
+          "description": "What made it match: the comparisons of its rule the event passed, at most 16. For a sequence, those of its steps this event matched, as it completed it. For a threshold, those of its predicate this event passed, as its match reached the count, since telemetry 1.4.0. Only comparisons that say what the event has are listed, not a != a value outside ANY, or anything under NOT. ANY lists the first string of the array that matched, with != too since telemetry 1.3.0. null when none of its comparisons is one of those, and when evaluated_by is export. Since telemetry 1.2.0.",
           "x-mac-monitor-origin": "mac-monitor",
           "anyOf": [
             {
@@ -2285,7 +2505,15 @@
         "item_type_string": {
           "description": "The name of `item_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_BTM_ITEM_TYPE_USER_ITEM",
+            "ES_BTM_ITEM_TYPE_APP",
+            "ES_BTM_ITEM_TYPE_LOGIN_ITEM",
+            "ES_BTM_ITEM_TYPE_AGENT",
+            "ES_BTM_ITEM_TYPE_DAEMON",
+            "UNKNOWN"
+          ]
         },
         "item_url": {
           "x-mac-monitor-origin": "eslogger",
@@ -2636,7 +2864,26 @@
           "x-mac-monitor-origin": "mac-monitor",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "MAP_SHARED",
+              "MAP_PRIVATE",
+              "MAP_FIXED",
+              "MAP_RENAME",
+              "MAP_NORESERVE",
+              "MAP_RESERVED0080",
+              "MAP_NOEXTEND",
+              "MAP_HASSEMAPHORE",
+              "MAP_NOCACHE",
+              "MAP_JIT",
+              "MAP_ANON",
+              "MAP_RESILIENT_CODESIGN",
+              "MAP_RESILIENT_MEDIA",
+              "MAP_32BIT",
+              "MAP_TRANSLATED_ALLOW_EXECUTE",
+              "MAP_UNIX03",
+              "MAP_TPRO"
+            ]
           }
         },
         "flags": {
@@ -2646,7 +2893,23 @@
         "mach_o_type": {
           "description": "The mach-o/loader.h name of a Mach-O's filetype, read with `file_type`: MH_EXECUTE, MH_DYLIB, MH_BUNDLE, MH_OBJECT, MH_CORE, MH_DYLINKER, MH_KEXT_BUNDLE, MH_FILESET, MH_DSYM and the others, or its value in hex (0x1f) for one without a name. A universal binary's is that of the slice `file_type` names it by. null when `source` isn't Mach-O, or as `file_type` is. Since telemetry 1.1.0.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "examples": [
+            "MH_OBJECT",
+            "MH_EXECUTE",
+            "MH_FVMLIB",
+            "MH_CORE",
+            "MH_PRELOAD",
+            "MH_DYLIB",
+            "MH_DYLINKER",
+            "MH_BUNDLE",
+            "MH_DYLIB_STUB",
+            "MH_DSYM",
+            "MH_KEXT_BUNDLE",
+            "MH_FILESET",
+            "MH_GPU_EXECUTE",
+            "MH_GPU_DYLIB"
+          ]
         },
         "max_protection": {
           "x-mac-monitor-origin": "eslogger",
@@ -2657,7 +2920,8 @@
           "x-mac-monitor-origin": "mac-monitor",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": ["PROT_NONE", "PROT_READ", "PROT_WRITE", "PROT_EXEC"]
           }
         },
         "protection": {
@@ -2669,7 +2933,8 @@
           "x-mac-monitor-origin": "mac-monitor",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": ["PROT_NONE", "PROT_READ", "PROT_WRITE", "PROT_EXEC"]
           }
         },
         "source": {
@@ -2703,7 +2968,16 @@
         "disposition_string": {
           "description": "The name of `disposition`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_MOUNT_DISPOSITION_EXTERNAL",
+            "ES_MOUNT_DISPOSITION_INTERNAL",
+            "ES_MOUNT_DISPOSITION_NETWORK",
+            "ES_MOUNT_DISPOSITION_VIRTUAL",
+            "ES_MOUNT_DISPOSITION_NULLFS",
+            "ES_MOUNT_DISPOSITION_UNKNOWN",
+            "UNKNOWN"
+          ]
         },
         "statfs": {
           "description": "The file system's struct statfs.",
@@ -2816,7 +3090,8 @@
           "x-mac-monitor-origin": "mac-monitor",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": ["VM_PROT_NONE", "VM_PROT_READ", "VM_PROT_WRITE", "VM_PROT_EXECUTE"]
           }
         },
         "hex_address": {
@@ -2921,7 +3196,7 @@
           "description": "The version of Mac Monitor's telemetry schema the record follows.",
           "x-mac-monitor-origin": "mac-monitor",
           "type": "string",
-          "const": "1.3.0"
+          "const": "1.4.0"
         },
         "time": {
           "description": "When the flow was seen to connect, for new_flow, or to close, as eslogger writes a time: the kernel's time for the report it came from.",
@@ -2995,7 +3270,48 @@
         "socket_family_string": {
           "description": "The name of `socket_family`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "examples": [
+            "AF_UNSPEC",
+            "AF_UNIX",
+            "AF_INET",
+            "AF_IMPLINK",
+            "AF_PUP",
+            "AF_CHAOS",
+            "AF_NS",
+            "AF_ISO",
+            "AF_ECMA",
+            "AF_DATAKIT",
+            "AF_CCITT",
+            "AF_SNA",
+            "AF_DECnet",
+            "AF_DLI",
+            "AF_LAT",
+            "AF_HYLINK",
+            "AF_APPLETALK",
+            "AF_ROUTE",
+            "AF_LINK",
+            "pseudo_AF_XTP",
+            "AF_COIP",
+            "AF_CNT",
+            "pseudo_AF_RTIP",
+            "AF_IPX",
+            "AF_SIP",
+            "pseudo_AF_PIP",
+            "AF_NDRV",
+            "AF_ISDN",
+            "pseudo_AF_KEY",
+            "AF_INET6",
+            "AF_NATM",
+            "AF_SYSTEM",
+            "AF_NETBIOS",
+            "AF_PPP",
+            "pseudo_AF_HDRCMPLT",
+            "AF_RESERVED_36",
+            "AF_IEEE80211",
+            "AF_UTUN",
+            "AF_VSOCK"
+          ]
         },
         "socket_protocol": {
           "description": "The socket's protocol: 6 (IPPROTO_TCP) or 17 (IPPROTO_UDP).",
@@ -3005,7 +3321,113 @@
         "socket_protocol_string": {
           "description": "The name of `socket_protocol`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "examples": [
+            "DEFAULT",
+            "IPPROTO_ICMP",
+            "IPPROTO_IGMP",
+            "IPPROTO_GGP",
+            "IPPROTO_IPV4",
+            "IPPROTO_TCP",
+            "IPPROTO_ST",
+            "IPPROTO_EGP",
+            "IPPROTO_PIGP",
+            "IPPROTO_RCCMON",
+            "IPPROTO_NVPII",
+            "IPPROTO_PUP",
+            "IPPROTO_ARGUS",
+            "IPPROTO_EMCON",
+            "IPPROTO_XNET",
+            "IPPROTO_CHAOS",
+            "IPPROTO_UDP",
+            "IPPROTO_MUX",
+            "IPPROTO_MEAS",
+            "IPPROTO_HMP",
+            "IPPROTO_PRM",
+            "IPPROTO_IDP",
+            "IPPROTO_TRUNK1",
+            "IPPROTO_TRUNK2",
+            "IPPROTO_LEAF1",
+            "IPPROTO_LEAF2",
+            "IPPROTO_RDP",
+            "IPPROTO_IRTP",
+            "IPPROTO_TP",
+            "IPPROTO_BLT",
+            "IPPROTO_NSP",
+            "IPPROTO_INP",
+            "IPPROTO_SEP",
+            "IPPROTO_3PC",
+            "IPPROTO_IDPR",
+            "IPPROTO_XTP",
+            "IPPROTO_DDP",
+            "IPPROTO_CMTP",
+            "IPPROTO_TPXX",
+            "IPPROTO_IL",
+            "IPPROTO_IPV6",
+            "IPPROTO_SDRP",
+            "IPPROTO_ROUTING",
+            "IPPROTO_FRAGMENT",
+            "IPPROTO_IDRP",
+            "IPPROTO_RSVP",
+            "IPPROTO_GRE",
+            "IPPROTO_MHRP",
+            "IPPROTO_BHA",
+            "IPPROTO_ESP",
+            "IPPROTO_AH",
+            "IPPROTO_INLSP",
+            "IPPROTO_SWIPE",
+            "IPPROTO_NHRP",
+            "IPPROTO_ICMPV6",
+            "IPPROTO_NONE",
+            "IPPROTO_DSTOPTS",
+            "IPPROTO_AHIP",
+            "IPPROTO_CFTP",
+            "IPPROTO_HELLO",
+            "IPPROTO_SATEXPAK",
+            "IPPROTO_KRYPTOLAN",
+            "IPPROTO_RVD",
+            "IPPROTO_IPPC",
+            "IPPROTO_ADFS",
+            "IPPROTO_SATMON",
+            "IPPROTO_VISA",
+            "IPPROTO_IPCV",
+            "IPPROTO_CPNX",
+            "IPPROTO_CPHB",
+            "IPPROTO_WSN",
+            "IPPROTO_PVP",
+            "IPPROTO_BRSATMON",
+            "IPPROTO_ND",
+            "IPPROTO_WBMON",
+            "IPPROTO_WBEXPAK",
+            "IPPROTO_EON",
+            "IPPROTO_VMTP",
+            "IPPROTO_SVMTP",
+            "IPPROTO_VINES",
+            "IPPROTO_TTP",
+            "IPPROTO_IGP",
+            "IPPROTO_DGP",
+            "IPPROTO_TCF",
+            "IPPROTO_IGRP",
+            "IPPROTO_OSPFIGP",
+            "IPPROTO_SRPC",
+            "IPPROTO_LARP",
+            "IPPROTO_MTP",
+            "IPPROTO_AX25",
+            "IPPROTO_IPEIP",
+            "IPPROTO_MICP",
+            "IPPROTO_SCCSP",
+            "IPPROTO_ETHERIP",
+            "IPPROTO_ENCAP",
+            "IPPROTO_APES",
+            "IPPROTO_GMTP",
+            "IPPROTO_PIM",
+            "IPPROTO_IPCOMP",
+            "IPPROTO_PGM",
+            "IPPROTO_SCTP",
+            "IPPROTO_DIVERT",
+            "IPPROTO_RAW",
+            "IPPROTO_DONE"
+          ]
         },
         "socket_type": {
           "description": "The socket's type: 1 (SOCK_STREAM) for TCP, 2 (SOCK_DGRAM) for UDP and QUIC.",
@@ -3015,7 +3437,8 @@
         "socket_type_string": {
           "description": "The name of `socket_type`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": ["SOCK_STREAM", "SOCK_DGRAM", "SOCK_RAW", "SOCK_RDM", "SOCK_SEQPACKET", "UNKNOWN"]
         },
         "source_app": {
           "description": "The app a delegated socket acts for, such as the app that asked mDNSResponder for a lookup. Absent when the socket isn't delegated.",
@@ -3133,7 +3556,15 @@
         "record_type_string": {
           "description": "The name of `record_type`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "enum": ["USER", "GROUP", "UNKNOWN"]
+            }
+          ]
         }
       },
       "required": [
@@ -3405,7 +3836,20 @@
         "member_string": {
           "description": "The name of the member's type.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "ES_OD_MEMBER_TYPE_USER_NAME",
+                "ES_OD_MEMBER_TYPE_USER_UUID",
+                "ES_OD_MEMBER_TYPE_GROUP_UUID",
+                "UNKNOWN"
+              ]
+            }
+          ]
         },
         "node_name": {
           "x-mac-monitor-origin": "eslogger",
@@ -3509,7 +3953,20 @@
         "member_string": {
           "description": "The name of the member's type.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "ES_OD_MEMBER_TYPE_USER_NAME",
+                "ES_OD_MEMBER_TYPE_USER_UUID",
+                "ES_OD_MEMBER_TYPE_GROUP_UUID",
+                "UNKNOWN"
+              ]
+            }
+          ]
         },
         "node_name": {
           "x-mac-monitor-origin": "eslogger",
@@ -3567,7 +4024,15 @@
         "account_type_string": {
           "description": "The name of `account_type`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "enum": ["ES_OD_ACCOUNT_TYPE_USER", "ES_OD_ACCOUNT_TYPE_COMPUTER", "UNKNOWN_ACCOUNT_TYPE"]
+            }
+          ]
         },
         "db_path": {
           "x-mac-monitor-origin": "eslogger",
@@ -3681,7 +4146,20 @@
         "result_type_string": {
           "description": "The name of `result_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_OPENSSH_LOGIN_EXCEED_MAXTRIES",
+            "ES_OPENSSH_LOGIN_ROOT_DENIED",
+            "ES_OPENSSH_AUTH_SUCCESS",
+            "ES_OPENSSH_AUTH_FAIL_NONE",
+            "ES_OPENSSH_AUTH_FAIL_PASSWD",
+            "ES_OPENSSH_AUTH_FAIL_KBDINT",
+            "ES_OPENSSH_AUTH_FAIL_PUBKEY",
+            "ES_OPENSSH_AUTH_FAIL_HOSTBASED",
+            "ES_OPENSSH_AUTH_FAIL_GSSAPI",
+            "ES_OPENSSH_INVALID_USER",
+            "UNKNOWN"
+          ]
         },
         "source_address": {
           "x-mac-monitor-origin": "eslogger",
@@ -3695,7 +4173,14 @@
         "source_address_type_string": {
           "description": "The name of `source_address_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_ADDRESS_TYPE_NONE",
+            "ES_ADDRESS_TYPE_IPV4",
+            "ES_ADDRESS_TYPE_IPV6",
+            "ES_ADDRESS_TYPE_NAMED_SOCKET",
+            "UNKNOWN"
+          ]
         },
         "success": {
           "x-mac-monitor-origin": "eslogger",
@@ -3740,7 +4225,14 @@
         "source_address_type_string": {
           "description": "The name of `source_address_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_ADDRESS_TYPE_NONE",
+            "ES_ADDRESS_TYPE_IPV4",
+            "ES_ADDRESS_TYPE_IPV6",
+            "ES_ADDRESS_TYPE_NAMED_SOCKET",
+            "Unknown"
+          ]
         },
         "uid": {
           "description": "Unsigned.",
@@ -3782,7 +4274,20 @@
         "type_string": {
           "description": "The name of `type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_PROC_CHECK_TYPE_LISTPIDS",
+            "ES_PROC_CHECK_TYPE_PIDINFO",
+            "ES_PROC_CHECK_TYPE_PIDFDINFO",
+            "ES_PROC_CHECK_TYPE_KERNMSGBUF",
+            "ES_PROC_CHECK_TYPE_SETCONTROL",
+            "ES_PROC_CHECK_TYPE_PIDFILEPORTINFO",
+            "ES_PROC_CHECK_TYPE_TERMINATE",
+            "ES_PROC_CHECK_TYPE_DIRTYCONTROL",
+            "ES_PROC_CHECK_TYPE_PIDRUSAGE",
+            "ES_PROC_CHECK_TYPE_UDATA_INFO",
+            "UNKNOWN"
+          ]
         }
       },
       "required": ["flavor", "target", "type", "type_string"],
@@ -3811,7 +4316,13 @@
         "type_string": {
           "description": "The name of `type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_PROC_SUSPEND_RESUME_TYPE_SUSPEND",
+            "ES_PROC_SUSPEND_RESUME_TYPE_RESUME",
+            "ES_PROC_SUSPEND_RESUME_TYPE_SHUTDOWN_SOCKETS",
+            "UNKNOWN"
+          ]
         }
       },
       "required": ["target", "type", "type_string"],
@@ -3840,7 +4351,37 @@
           "x-mac-monitor-origin": "mac-monitor",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "CS_VALID",
+              "CS_ADHOC",
+              "CS_GET_TASK_ALLOW",
+              "CS_INSTALLER",
+              "CS_FORCED_LV",
+              "CS_INVALID_ALLOWED",
+              "CS_HARD",
+              "CS_KILL",
+              "CS_CHECK_EXPIRATION",
+              "CS_RESTRICT",
+              "CS_ENFORCEMENT",
+              "CS_REQUIRE_LV",
+              "CS_ENTITLEMENTS_VALIDATED",
+              "CS_NVRAM_UNRESTRICTED",
+              "CS_RUNTIME",
+              "CS_LINKER_SIGNED",
+              "CS_EXEC_SET_HARD",
+              "CS_EXEC_SET_KILL",
+              "CS_EXEC_SET_ENFORCEMENT",
+              "CS_EXEC_INHERIT_SIP",
+              "CS_KILLED",
+              "CS_NO_UNTRUSTED_HELPERS",
+              "CS_PLATFORM_BINARY",
+              "CS_PLATFORM_PATH",
+              "CS_DEBUGGED",
+              "CS_SIGNED",
+              "CS_DEV_CODE",
+              "CS_DATAVAULT_CONTROLLER"
+            ]
           }
         },
         "codesigning_flags": {
@@ -3861,7 +4402,21 @@
         "cs_validation_category_string": {
           "description": "The name of `cs_validation_category`. Absent when `cs_validation_category` is.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_CS_VALIDATION_CATEGORY_INVALID",
+            "ES_CS_VALIDATION_CATEGORY_PLATFORM",
+            "ES_CS_VALIDATION_CATEGORY_TESTFLIGHT",
+            "ES_CS_VALIDATION_CATEGORY_DEVELOPMENT",
+            "ES_CS_VALIDATION_CATEGORY_APP_STORE",
+            "ES_CS_VALIDATION_CATEGORY_ENTERPRISE",
+            "ES_CS_VALIDATION_CATEGORY_DEVELOPER_ID",
+            "ES_CS_VALIDATION_CATEGORY_LOCAL_SIGNING",
+            "ES_CS_VALIDATION_CATEGORY_ROSETTA",
+            "ES_CS_VALIDATION_CATEGORY_OOPJIT",
+            "ES_CS_VALIDATION_CATEGORY_NONE",
+            "UNKNOWN"
+          ]
         },
         "euid": {
           "description": "The effective user ID, from `audit_token`.",
@@ -4030,7 +4585,8 @@
         "codesigning_type": {
           "description": "How the process is signed, as a process's `codesigning_type` says it. Absent when its signature was never read.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": ["PLATFORM", "DEVELOPER_ID", "APP_STORE", "ADHOC", "UNSIGNED", "UNKNOWN"]
         },
         "command_line": {
           "description": "The process's command line, up to 1024 characters. Absent when it could not be read, or the snapshot was made from a fork.",
@@ -4147,7 +4703,8 @@
             "install_source_string": {
               "description": "The name of `install_source`, from the SDK's constants.",
               "x-mac-monitor-origin": "mac-monitor",
-              "type": "string"
+              "type": "string",
+              "enum": ["ES_PROFILE_SOURCE_MANAGED", "ES_PROFILE_SOURCE_INSTALL", "UNKNOWN"]
             },
             "organization": {
               "x-mac-monitor-origin": "eslogger",
@@ -4211,7 +4768,67 @@
         "thread_state_string": {
           "description": "The name of the thread state's flavor, for the architecture of the Mac that recorded it.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "examples": [
+            "ARM_THREAD_STATE",
+            "ARM_VFP_STATE",
+            "ARM_EXCEPTION_STATE",
+            "ARM_DEBUG_STATE",
+            "THREAD_STATE_NONE",
+            "ARM_THREAD_STATE64",
+            "ARM_EXCEPTION_STATE64",
+            "ARM_THREAD_STATE32",
+            "ARM_EXCEPTION_STATE64_V2",
+            "ARM_DEBUG_STATE32",
+            "ARM_DEBUG_STATE64",
+            "ARM_NEON_STATE",
+            "ARM_NEON_STATE64",
+            "ARM_CPMU_STATE64",
+            "ARM_PAGEIN_STATE",
+            "ARM_SME_STATE",
+            "ARM_SVE_Z_STATE1",
+            "ARM_SVE_Z_STATE2",
+            "ARM_SVE_P_STATE",
+            "ARM_SME_ZA_STATE1",
+            "ARM_SME_ZA_STATE2",
+            "ARM_SME_ZA_STATE3",
+            "ARM_SME_ZA_STATE4",
+            "ARM_SME_ZA_STATE5",
+            "ARM_SME_ZA_STATE6",
+            "ARM_SME_ZA_STATE7",
+            "ARM_SME_ZA_STATE8",
+            "ARM_SME_ZA_STATE9",
+            "ARM_SME_ZA_STATE10",
+            "ARM_SME_ZA_STATE11",
+            "ARM_SME_ZA_STATE12",
+            "ARM_SME_ZA_STATE13",
+            "ARM_SME_ZA_STATE14",
+            "ARM_SME_ZA_STATE15",
+            "ARM_SME_ZA_STATE16",
+            "ARM_SME2_STATE",
+            "x86_THREAD_STATE32",
+            "x86_FLOAT_STATE32",
+            "x86_EXCEPTION_STATE32",
+            "x86_THREAD_STATE64",
+            "x86_FLOAT_STATE64",
+            "x86_EXCEPTION_STATE64",
+            "x86_THREAD_STATE",
+            "x86_FLOAT_STATE",
+            "x86_EXCEPTION_STATE",
+            "x86_DEBUG_STATE32",
+            "x86_DEBUG_STATE64",
+            "x86_DEBUG_STATE",
+            "x86_AVX_STATE32",
+            "x86_AVX_STATE64",
+            "x86_AVX_STATE",
+            "x86_AVX512_STATE32",
+            "x86_AVX512_STATE64",
+            "x86_AVX512_STATE",
+            "x86_PAGEIN_STATE",
+            "x86_THREAD_FULL_STATE64",
+            "x86_INSTRUCTION_STATE",
+            "x86_LAST_BRANCH_STATE"
+          ]
         }
       },
       "required": ["target", "thread_state", "thread_state_string"],
@@ -4265,7 +4882,8 @@
         "destination_type_string": {
           "description": "The name of `destination_type`.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": ["ES_DESTINATION_TYPE_EXISTING_FILE", "ES_DESTINATION_TYPE_NEW_PATH", "NOT_MAPPED"]
         },
         "file_type": {
           "description": "What `source` is by its content, never its name: the Launch Services type identifier of its first 4 KB, sniffed by the Mac that recorded the event when it recorded it, where it was renamed to, or from the bytes the modified close that wrote that version of it read, as a file written under one name and renamed into place is. A Mach-O is com.apple.mach-o-executable, -dylib, -bundle, -object or -core by its filetype, else com.apple.mach-o-binary (a universal binary by the slice the recording Mac runs, else its first; one whose slice is a static library is public.archive). A script is named by its #! interpreter, through /usr/bin/env too: public.zsh-script, public.python-script, com.apple.applescript.text for osascript (com.netscape.javascript-source with -l JavaScript), else public.script. Compiled AppleScript and JXA (FasdUAS, JsOsaDAS) are com.apple.applescript.script, and Java class files com.sun.java-class. Archives (an Apple Archive raw or compressed, as aa archive writes it), disk images (a UDIF trailer), ELF and PE binaries, property lists and PDFs have their own; other UTF-8 text without a NUL is public.plain-text, and anything else public.data. Or `empty` for a file of 0 bytes by the event's stat, `dyld_shared_cache` for a dyld shared cache (its first bytes are dyld_v1), and `replaced` when the path no longer names `source`: its device or inode differ, or a symbolic link is on the path now. null when the file isn't read: not a regular file, dataless, on a volume that isn't local, gone, a path Endpoint Security cut short, or not readable by the process's effective user and group. Also null when the event wasn't recorded by Mac Monitor 3.1.0 or later (an eslogger trace, or one exported before 3.1.0): the file is read only at capture, never when a trace is opened. Since telemetry 1.1.0.",
@@ -4280,7 +4898,23 @@
         "mach_o_type": {
           "description": "The mach-o/loader.h name of a Mach-O's filetype, read with `file_type`: MH_EXECUTE, MH_DYLIB, MH_BUNDLE, MH_OBJECT, MH_CORE, MH_DYLINKER, MH_KEXT_BUNDLE, MH_FILESET, MH_DSYM and the others, or its value in hex (0x1f) for one without a name. A universal binary's is that of the slice `file_type` names it by. null when `source` isn't Mach-O, or as `file_type` is. Since telemetry 1.1.0.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "examples": [
+            "MH_OBJECT",
+            "MH_EXECUTE",
+            "MH_FVMLIB",
+            "MH_CORE",
+            "MH_PRELOAD",
+            "MH_DYLIB",
+            "MH_DYLINKER",
+            "MH_BUNDLE",
+            "MH_DYLIB_STUB",
+            "MH_DSYM",
+            "MH_KEXT_BUNDLE",
+            "MH_FILESET",
+            "MH_GPU_EXECUTE",
+            "MH_GPU_DYLIB"
+          ]
         },
         "source": {
           "x-mac-monitor-origin": "eslogger",
@@ -4378,7 +5012,42 @@
         "signal_name": {
           "description": "The name of `sig`: SIGKILL.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "IS-ALIVE",
+            "SIGHUP",
+            "SIGINT",
+            "SIGQUIT",
+            "SIGILL",
+            "SIGTRAP",
+            "SIGABRT",
+            "SIGEMT",
+            "SIGFPE",
+            "SIGKILL",
+            "SIGBUS",
+            "SIGSEGV",
+            "SIGSYS",
+            "SIGPIPE",
+            "SIGALRM",
+            "SIGTERM",
+            "SIGURG",
+            "SIGSTOP",
+            "SIGTSTP",
+            "SIGCONT",
+            "SIGCHLD",
+            "SIGTTIN",
+            "SIGTTOU",
+            "SIGIO",
+            "SIGXCPU",
+            "SIGXFSZ",
+            "SIGVTALRM",
+            "SIGPROF",
+            "SIGWINCH",
+            "SIGINFO",
+            "SIGUSR1",
+            "SIGUSR2",
+            "UNKNOWN"
+          ]
         },
         "target": {
           "x-mac-monitor-origin": "eslogger",
@@ -4505,6 +5174,182 @@
       ],
       "additionalProperties": false
     },
+    "stream_summary": {
+      "description": "How a `macmonitor stream` ended, whether its drain completed, and what it wrote and lost.",
+      "type": "object",
+      "properties": {
+        "drain_completed": {
+          "description": "Whether every event captured before the stop was written: true once the Security Extension answered the stop. False when the watchdog or a second signal ended macmonitor first, the reader went away, or the stream failed.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "boolean"
+        },
+        "ended_at": {
+          "description": "When the stream ended, in UTC to the millisecond.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "ended_by": {
+          "description": "What ended the stream: its --count, its --for, a signal such as Ctrl-C's, the reader closing standard output, or a failure.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string",
+          "enum": ["count", "duration", "signal", "output_closed", "failed"]
+        },
+        "events": {
+          "description": "What macmonitor did with the events it received.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "filtered": {
+              "description": "Events the stream's filters left out. Never counted as lost.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "unchecked": {
+              "description": "Events a --predicate couldn't be evaluated on, which aren't written.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "unreadable": {
+              "description": "Events macmonitor couldn't read.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "written": {
+              "description": "Events written to standard output.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "required": ["filtered", "unchecked", "unreadable", "written"],
+          "additionalProperties": false
+        },
+        "exit_status": {
+          "description": "The status macmonitor exits with: 128 plus the signal for a signal, else 0, or the failure's status from sysexits.h.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "integer"
+        },
+        "failure": {
+          "description": "Why the stream failed. Absent when it didn't fail.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "field_filtered": {
+          "description": "Events the stream's field filters left out, by ES_EVENT_TYPE_* name. Never lost. Absent when the Security Extension never answered the stop, or is older than 3.1.0.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "ES_EVENT_TYPE_NOTIFY_CLOSE": {
+              "description": "Events of this type the field filter left out. Absent when the stream asked for no such filter.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "lost": {
+          "description": "The events the stream lost.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "by_endpoint_security": {
+              "description": "Messages Endpoint Security dropped. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "pauses": {
+              "description": "How many times capture paused for macmonitor to catch up. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "total": {
+              "description": "Every event lost: the larger of the gaps in global_seq_num macmonitor saw and the Security Extension's counts. Only the gaps when the drain didn't complete.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "while_behind": {
+              "description": "Events dropped with the stream's buffer full. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "while_paused": {
+              "description": "Messages skipped while capture paused for macmonitor to catch up. Absent when the Security Extension never answered the stop.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "required": ["total"],
+          "additionalProperties": false
+        },
+        "macmonitor_version": {
+          "description": "macmonitor's version, such as 3.4.0 (412).",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "network": {
+          "description": "Network flows the stream couldn't record. Absent when the stream recorded no flows, or the Security Extension never answered the stop.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "object",
+          "properties": {
+            "flows_over_budget": {
+              "description": "Flows past the network lane's rate budget.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            },
+            "sockets_lost": {
+              "description": "Sockets the kernel couldn't tell the stream's network lane of.",
+              "x-mac-monitor-origin": "mac-monitor",
+              "type": "integer"
+            }
+          },
+          "required": ["flows_over_budget", "sockets_lost"],
+          "additionalProperties": false
+        },
+        "security_extension_version": {
+          "description": "The Security Extension's version. Absent when the Security Extension never answered the stream's request.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        },
+        "signal": {
+          "description": "The signal that ended the stream, such as 2 for SIGINT. Absent when no signal ended it.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "integer"
+        },
+        "started_at": {
+          "description": "When the stream started, in UTC to the millisecond. Absent when the stream never started.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "drain_completed",
+        "ended_at",
+        "ended_by",
+        "events",
+        "exit_status",
+        "lost",
+        "macmonitor_version"
+      ],
+      "additionalProperties": false
+    },
+    "stream_summary_record": {
+      "description": "The line `macmonitor stream --summary FILE` writes to FILE as the stream ends. It is not an event's record, and a line with a `stream_summary` key follows this definition, not the schema's root. Since telemetry 1.4.0.",
+      "type": "object",
+      "properties": {
+        "stream_summary": {
+          "description": "How the stream ended.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "$ref": "#/$defs/stream_summary"
+        },
+        "telemetry_version": {
+          "description": "The version of Mac Monitor's telemetry schema the line follows.",
+          "x-mac-monitor-origin": "mac-monitor",
+          "type": "string",
+          "const": "1.4.0"
+        }
+      },
+      "required": ["stream_summary", "telemetry_version"],
+      "additionalProperties": false
+    },
     "tcc_modify_event": {
       "description": "A TCC permission changed: es_event_tcc_modify_t.",
       "type": "object",
@@ -4521,7 +5366,14 @@
         "identity_type_string": {
           "description": "The name of `identity_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_TCC_IDENTITY_TYPE_BUNDLE_ID",
+            "ES_TCC_IDENTITY_TYPE_EXECUTABLE_PATH",
+            "ES_TCC_IDENTITY_TYPE_POLICY_ID",
+            "ES_TCC_IDENTITY_TYPE_FILE_PROVIDER_DOMAIN_ID",
+            "Unknown"
+          ]
         },
         "instigator": {
           "x-mac-monitor-origin": "eslogger",
@@ -4546,7 +5398,24 @@
         "reason_string": {
           "description": "The name of `reason`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_TCC_AUTHORIZATION_REASON_NONE",
+            "ES_TCC_AUTHORIZATION_REASON_ERROR",
+            "ES_TCC_AUTHORIZATION_REASON_USER_CONSENT",
+            "ES_TCC_AUTHORIZATION_REASON_USER_SET",
+            "ES_TCC_AUTHORIZATION_REASON_SYSTEM_SET",
+            "ES_TCC_AUTHORIZATION_REASON_SERVICE_POLICY",
+            "ES_TCC_AUTHORIZATION_REASON_MDM_POLICY",
+            "ES_TCC_AUTHORIZATION_REASON_SERVICE_OVERRIDE_POLICY",
+            "ES_TCC_AUTHORIZATION_REASON_MISSING_USAGE_STRING",
+            "ES_TCC_AUTHORIZATION_REASON_PROMPT_TIMEOUT",
+            "ES_TCC_AUTHORIZATION_REASON_PREFLIGHT_UNKNOWN",
+            "ES_TCC_AUTHORIZATION_REASON_ENTITLED",
+            "ES_TCC_AUTHORIZATION_REASON_APP_TYPE_POLICY",
+            "ES_TCC_AUTHORIZATION_REASON_PROMPT_CANCEL",
+            "Unknown"
+          ]
         },
         "responsible": {
           "x-mac-monitor-origin": "eslogger",
@@ -4578,7 +5447,17 @@
         "right_string": {
           "description": "The name of `right`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_TCC_AUTHORIZATION_RIGHT_DENIED",
+            "ES_TCC_AUTHORIZATION_RIGHT_UNKNOWN",
+            "ES_TCC_AUTHORIZATION_RIGHT_ALLOWED",
+            "ES_TCC_AUTHORIZATION_RIGHT_LIMITED",
+            "ES_TCC_AUTHORIZATION_RIGHT_ADD_MODIFY_ADDED",
+            "ES_TCC_AUTHORIZATION_RIGHT_SESSION_PID",
+            "ES_TCC_AUTHORIZATION_RIGHT_LEARN_MORE",
+            "Unknown"
+          ]
         },
         "service": {
           "x-mac-monitor-origin": "eslogger",
@@ -4592,7 +5471,14 @@
         "update_type_string": {
           "description": "The name of `update_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "ES_TCC_EVENT_TYPE_UNKNOWN",
+            "ES_TCC_EVENT_TYPE_CREATE",
+            "ES_TCC_EVENT_TYPE_MODIFY",
+            "ES_TCC_EVENT_TYPE_DELETE",
+            "Unknown"
+          ]
         }
       },
       "required": [
@@ -4691,7 +5577,48 @@
         "domain_string": {
           "description": "The name of `domain`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "examples": [
+            "AF_UNSPEC",
+            "AF_UNIX",
+            "AF_INET",
+            "AF_IMPLINK",
+            "AF_PUP",
+            "AF_CHAOS",
+            "AF_NS",
+            "AF_ISO",
+            "AF_ECMA",
+            "AF_DATAKIT",
+            "AF_CCITT",
+            "AF_SNA",
+            "AF_DECnet",
+            "AF_DLI",
+            "AF_LAT",
+            "AF_HYLINK",
+            "AF_APPLETALK",
+            "AF_ROUTE",
+            "AF_LINK",
+            "pseudo_AF_XTP",
+            "AF_COIP",
+            "AF_CNT",
+            "pseudo_AF_RTIP",
+            "AF_IPX",
+            "AF_SIP",
+            "pseudo_AF_PIP",
+            "AF_NDRV",
+            "AF_ISDN",
+            "pseudo_AF_KEY",
+            "AF_INET6",
+            "AF_NATM",
+            "AF_SYSTEM",
+            "AF_NETBIOS",
+            "AF_PPP",
+            "pseudo_AF_HDRCMPLT",
+            "AF_RESERVED_36",
+            "AF_IEEE80211",
+            "AF_UTUN",
+            "AF_VSOCK"
+          ]
         },
         "file": {
           "x-mac-monitor-origin": "eslogger",
@@ -4705,7 +5632,113 @@
         "protocol_string": {
           "description": "The name of `protocol`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "examples": [
+            "DEFAULT",
+            "IPPROTO_ICMP",
+            "IPPROTO_IGMP",
+            "IPPROTO_GGP",
+            "IPPROTO_IPV4",
+            "IPPROTO_TCP",
+            "IPPROTO_ST",
+            "IPPROTO_EGP",
+            "IPPROTO_PIGP",
+            "IPPROTO_RCCMON",
+            "IPPROTO_NVPII",
+            "IPPROTO_PUP",
+            "IPPROTO_ARGUS",
+            "IPPROTO_EMCON",
+            "IPPROTO_XNET",
+            "IPPROTO_CHAOS",
+            "IPPROTO_UDP",
+            "IPPROTO_MUX",
+            "IPPROTO_MEAS",
+            "IPPROTO_HMP",
+            "IPPROTO_PRM",
+            "IPPROTO_IDP",
+            "IPPROTO_TRUNK1",
+            "IPPROTO_TRUNK2",
+            "IPPROTO_LEAF1",
+            "IPPROTO_LEAF2",
+            "IPPROTO_RDP",
+            "IPPROTO_IRTP",
+            "IPPROTO_TP",
+            "IPPROTO_BLT",
+            "IPPROTO_NSP",
+            "IPPROTO_INP",
+            "IPPROTO_SEP",
+            "IPPROTO_3PC",
+            "IPPROTO_IDPR",
+            "IPPROTO_XTP",
+            "IPPROTO_DDP",
+            "IPPROTO_CMTP",
+            "IPPROTO_TPXX",
+            "IPPROTO_IL",
+            "IPPROTO_IPV6",
+            "IPPROTO_SDRP",
+            "IPPROTO_ROUTING",
+            "IPPROTO_FRAGMENT",
+            "IPPROTO_IDRP",
+            "IPPROTO_RSVP",
+            "IPPROTO_GRE",
+            "IPPROTO_MHRP",
+            "IPPROTO_BHA",
+            "IPPROTO_ESP",
+            "IPPROTO_AH",
+            "IPPROTO_INLSP",
+            "IPPROTO_SWIPE",
+            "IPPROTO_NHRP",
+            "IPPROTO_ICMPV6",
+            "IPPROTO_NONE",
+            "IPPROTO_DSTOPTS",
+            "IPPROTO_AHIP",
+            "IPPROTO_CFTP",
+            "IPPROTO_HELLO",
+            "IPPROTO_SATEXPAK",
+            "IPPROTO_KRYPTOLAN",
+            "IPPROTO_RVD",
+            "IPPROTO_IPPC",
+            "IPPROTO_ADFS",
+            "IPPROTO_SATMON",
+            "IPPROTO_VISA",
+            "IPPROTO_IPCV",
+            "IPPROTO_CPNX",
+            "IPPROTO_CPHB",
+            "IPPROTO_WSN",
+            "IPPROTO_PVP",
+            "IPPROTO_BRSATMON",
+            "IPPROTO_ND",
+            "IPPROTO_WBMON",
+            "IPPROTO_WBEXPAK",
+            "IPPROTO_EON",
+            "IPPROTO_VMTP",
+            "IPPROTO_SVMTP",
+            "IPPROTO_VINES",
+            "IPPROTO_TTP",
+            "IPPROTO_IGP",
+            "IPPROTO_DGP",
+            "IPPROTO_TCF",
+            "IPPROTO_IGRP",
+            "IPPROTO_OSPFIGP",
+            "IPPROTO_SRPC",
+            "IPPROTO_LARP",
+            "IPPROTO_MTP",
+            "IPPROTO_AX25",
+            "IPPROTO_IPEIP",
+            "IPPROTO_MICP",
+            "IPPROTO_SCCSP",
+            "IPPROTO_ETHERIP",
+            "IPPROTO_ENCAP",
+            "IPPROTO_APES",
+            "IPPROTO_GMTP",
+            "IPPROTO_PIM",
+            "IPPROTO_IPCOMP",
+            "IPPROTO_PGM",
+            "IPPROTO_SCTP",
+            "IPPROTO_DIVERT",
+            "IPPROTO_RAW",
+            "IPPROTO_DONE"
+          ]
         },
         "type": {
           "description": "The socket's type.",
@@ -4715,7 +5748,8 @@
         "type_string": {
           "description": "The name of `type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": ["SOCK_STREAM", "SOCK_DGRAM", "SOCK_RAW", "SOCK_RDM", "SOCK_SEQPACKET", "UNKNOWN"]
         }
       },
       "required": ["domain", "domain_string", "file", "protocol", "protocol_string", "type", "type_string"],
@@ -4852,7 +5886,8 @@
         "service_domain_type_string": {
           "description": "The name of `service_domain_type`, from the SDK's constants.",
           "x-mac-monitor-origin": "mac-monitor",
-          "type": "string"
+          "type": "string",
+          "enum": ["SYSTEM", "USER", "USER LOGIN", "SESSION", "PID", "MANAGER", "PORT", "GUI", "UNKNOWN"]
         },
         "service_name": {
           "x-mac-monitor-origin": "eslogger",

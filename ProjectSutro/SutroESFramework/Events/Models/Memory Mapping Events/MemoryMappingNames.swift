@@ -55,6 +55,11 @@ public struct MemoryMappingNames {
         (0x0008_0000, "MAP_TPRO"),
     ])
 
+    /// Every name ``names(_:)`` gives: the zero name, then each bit's, in bit order.
+    var all: [String] {
+        (zero.map { [$0] } ?? []) + bits.map(\.name)
+    }
+
     /// A table of a bitmask's names.
     ///
     /// - Parameters:
