@@ -30,6 +30,11 @@ struct XProtectRulesSettingsView: View {
     @State private var rows: [XProtectRule] = []
     /// The rule Event Facts asked to show.
     @ObservedObject private var reveal = XProtectRuleReveal.shared
+    /// The inspector's width, which dragging the line beside it changes. It's kept between launches.
+    @AppStorage("settingsXProtectRulesInspectorWidth") private var inspectorWidth = 320.0
+    /// While the line is dragged, the inspector's width and the width the drag began at. The saved width takes it
+    /// when the drag ends.
+    @State private var drag: (width: Double, start: Double)?
 
     /// Which rules the table shows.
     enum Filter: String, CaseIterable, Identifiable {
@@ -51,6 +56,8 @@ struct XProtectRulesSettingsView: View {
     }
 
     var body: some View {
+        // Read here, not in the geometry reader's closure, where macOS 13 misses the changes after the first.
+        let inspector = drag?.width ?? inspectorWidth
         SettingsPage(pane: .xprotectRules, detail: detail) {
             ForEach(status?.problems ?? [], id: \.self) { problem in
                 Label(problem, systemImage: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
@@ -62,13 +69,14 @@ struct XProtectRulesSettingsView: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
                 SettingsSearchField(text: $query, prompt: "Search rules")
             }
-            HStack(spacing: 0) {
-                table
-                Divider()
-                XProtectRuleInspector(rule: catalog?.rules.first { $0.id == selection })
-                    .frame(minWidth: 240, idealWidth: 320, maxWidth: 320)
-                    .background(Color(nsColor: .windowBackgroundColor))
-                    .layoutPriority(1)
+            GeometryReader { area in
+                HStack(spacing: 0) {
+                    table
+                    divider(in: area.size.width)
+                    XProtectRuleInspector(rule: catalog?.rules.first { $0.id == selection })
+                        .frame(width: Self.inspectorWidth(inspector, in: area.size.width))
+                        .background(Color(nsColor: .windowBackgroundColor))
+                }
             }
             .background(Color(nsColor: .controlBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -97,6 +105,35 @@ struct XProtectRulesSettingsView: View {
         query = identifier
         rows = matches
         selection = catalog?.rules.first { $0.identifier == identifier }?.id
+    }
+
+    /// The line between the table and the inspector. Dragging it shares the width between them, to give a rule's
+    /// source more room. It takes the pointer a few points to either side.
+    ///
+    /// - Parameter width: The width the table and the inspector share.
+    /// - Returns: The line.
+    private func divider(in width: Double) -> some View {
+        Divider()
+            .overlay {
+                DividerHandle { distance in
+                    guard let distance else {
+                        inspectorWidth = drag?.width ?? inspectorWidth
+                        return drag = nil
+                    }
+                    let start = drag?.start ?? Self.inspectorWidth(inspectorWidth, in: width)
+                    drag = (Self.inspectorWidth(start - distance, in: width), start)
+                }
+                .frame(width: 9)
+            }
+            .zIndex(1)
+    }
+
+    /// - Parameters:
+    ///   - wanted: The width asked for.
+    ///   - total: The width the table and the inspector share.
+    /// - Returns: The inspector's width: at least 240 points, and leaving the table 220 where there's room.
+    private static func inspectorWidth(_ wanted: Double, in total: Double) -> Double {
+        min(max(wanted, 240), max(240, total - 220))
     }
 
     /// The rules, sorted by the column picked, with each one's name, a mark on a report-only rule, its identifier
@@ -175,4 +212,41 @@ extension XProtectRuleFile {
     var title: String { self == .xprotect ? "Files" : "Scripts" }
     /// What it scans, after its name in the inspector.
     var gloss: String { self == .xprotect ? "every file scanned" : "what osascript runs" }
+}
+
+
+// MARK: - Divider handle
+/// The part of a vertical line that takes a drag, with the resize arrows for a pointer.
+private struct DividerHandle: NSViewRepresentable {
+    /// Called as the line is dragged, with how far the pointer is from where the drag began, in points, and with
+    /// `nil` when the drag ends.
+    let dragged: (Double?) -> Void
+
+    func makeNSView(context: Context) -> Handle {
+        Handle()
+    }
+
+    func updateNSView(_ view: Handle, context: Context) {
+        view.dragged = dragged
+    }
+
+    /// The view under the pointer. A drag is followed from the window's own events until the button comes up, as a
+    /// split view's divider is, so it carries on while the views beside the line are laid out again.
+    final class Handle: NSView {
+        var dragged: (Double?) -> Void = { _ in }
+
+        override func resetCursorRects() {
+            addCursorRect(bounds, cursor: .resizeLeftRight)
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            let start = event.locationInWindow.x
+            window?.trackEvents(matching: [.leftMouseDragged, .leftMouseUp], timeout: NSEvent.foreverDuration,
+                                mode: .eventTracking) { event, stop in
+                let isDrag = event?.type == .leftMouseDragged
+                self.dragged(isDrag ? event.map { $0.locationInWindow.x - start } : nil)
+                stop.pointee = ObjCBool(!isDrag)
+            }
+        }
+    }
 }
