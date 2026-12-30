@@ -64,8 +64,8 @@ struct FactValue: View {
     }
 
     var body: some View {
-        if let file = FinderLink.file(at: value) {
-            box.modifier(FinderLink(file: file))
+        if let value, FinderLink.mayName(value) {
+            box.modifier(FinderLink(path: value))
         } else {
             box
         }
