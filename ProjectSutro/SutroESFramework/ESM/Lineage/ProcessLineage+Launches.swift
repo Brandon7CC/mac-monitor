@@ -27,6 +27,39 @@ extension ProcessLineage {
 }
 
 
+// MARK: - Launch notices
+extension ProcessLineage {
+    /// Keep a launch notice for ``lingers`` seconds, and at most ``launchLimit`` of them.
+    ///
+    /// - Parameters:
+    ///   - asn: The launched app's `LSASN`.
+    ///   - launcher: The launcher's pid.
+    ///   - now: The time, in seconds on any clock that doesn't go back.
+    func noteLaunch(asn: UInt64, launcher: Int32, at now: TimeInterval) {
+        lock.withLock {
+            dropLaunches(at: now)
+            if launches.count >= Self.launchLimit { launches.removeFirst() }
+            launches.append((asn, launcher, now))
+        }
+    }
+
+    /// The launcher a launch's notice named. It never waits for a notice to arrive.
+    ///
+    /// - Parameter asn: The launched app's `LSASN`.
+    /// - Returns: The launcher's pid, or `nil` when no notice is kept for the launch.
+    func launcher(ofLaunch asn: UInt64) -> Int32? {
+        lock.withLock { launches.last { $0.asn == asn }?.launcher }
+    }
+
+    /// Drop the notices kept ``lingers`` seconds or longer. Call under the lock.
+    ///
+    /// - Parameter now: The time.
+    func dropLaunches(at now: TimeInterval) {
+        while let oldest = launches.first, oldest.at + Self.lingers <= now { launches.removeFirst() }
+    }
+}
+
+
 // MARK: - A launcher known by its pid
 extension ProcessLineage {
     /// The program a launcher known by its pid alone was running: the newest remembered for the pid. It never waits

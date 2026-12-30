@@ -30,6 +30,8 @@ public struct LaunchServicesRecord: Hashable {
     /// The pid `LSParentASN` names, when it's a pid-type ASN and there's no token for the launcher. macOS 13 names
     /// `open` this way, which has no record of its own.
     public var parentPID: pid_t? = nil
+    /// The app's `LSASN`, which this launch's notice carries too (``LaunchNotice/asn``).
+    public var asn: UInt64? = nil
 }
 
 
@@ -70,8 +72,9 @@ extension LaunchedByParent {
     ///
     /// - A record that names a launcher gives that launcher, unless it's the target itself, named by the path its own
     ///   record holds: the launcher may have quit by now.
-    /// - A record that names a launcher by its pid alone gives that launcher in place of a ``Source/launchdJob``
-    ///   answer, with the token and path of the program remembered for the pid, or the pid alone.
+    /// - A record that names a launcher by its pid alone, or else this launch's notice, gives that launcher in place
+    ///   of a ``Source/launchdJob`` answer, with the token and path of the program remembered for the pid, or the
+    ///   pid alone.
     /// - A record that names a launcher LaunchServices has forgotten gives nothing: the answer stays, rather than
     ///   claiming no launcher was recorded.
     /// - A launch that recorded no launcher (`open` from a shell) gives ``Source/launchServices`` with no process, in
@@ -80,13 +83,14 @@ extension LaunchedByParent {
     /// - Parameters:
     ///   - record: LaunchServices' record of the target's pid.
     ///   - target: The exec target's audit token.
+    ///   - noticed: The launcher's pid as this launch's notice names it (``LaunchNotice``), when one has arrived.
     ///   - program: The token and path remembered for a launcher's pid, or `nil` when none is sure. It's never read
     ///     from the live process, which may have exec'd or exited.
     ///   - path: Names the launcher's executable from its pid and token when its record holds no path. A launcher that
     ///     has quit is named by nothing, or by whatever process reused its pid.
     /// - Returns: The improved answer, resolved by ``ResolvedBy/securityExtension``, or `nil` when the record doesn't
     ///   improve this one.
-    func upgraded(with record: LaunchServicesRecord, for target: AuditToken,
+    func upgraded(with record: LaunchServicesRecord, for target: AuditToken, noticed: pid_t? = nil,
                   program: (pid_t) -> (token: AuditToken, path: String)? = { _ in nil },
                   path: (Int32, AuditToken?) -> String?) -> LaunchedByParent? {
         guard needsLaunchServices, record.token.isSameProcess(as: target) else { return nil }
@@ -97,7 +101,7 @@ extension LaunchedByParent {
                                     resolved_by: .securityExtension)
         }
         guard record.launchedByLaunchServices, source == .launchdJob else { return nil }
-        if let pid = record.parentPID, pid > Self.launchdPID, pid != target.pid {
+        if let pid = record.parentPID ?? noticed, pid > Self.launchdPID, pid != target.pid {
             let launcher = program(pid)
             return LaunchedByParent(source: .launchServices, audit_token: launcher?.token, pid: pid,
                                     path: launcher?.path, launchd_job: launchd_job, resolved_by: .securityExtension)

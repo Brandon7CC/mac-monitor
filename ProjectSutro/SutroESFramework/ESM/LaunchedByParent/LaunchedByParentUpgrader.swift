@@ -11,14 +11,15 @@ import Foundation
 // MARK: - Launched-by parent upgrader
 /// Asks Launch Services who launched an app.
 ///
-/// Apps check in 2-5 ms after their exec, so we read the record at each of ``delays``.
+/// Apps check in 2-5 ms after their exec, so we read the record at each of ``delays``. A launch notice that has
+/// arrived by the time the record is read is used too. None is ever waited for.
 final class LaunchedByParentUpgrader {
     static let defaultDelays: [TimeInterval] = [0, 0.05, 0.25]
 
     let reader: LaunchServicesReading
     /// Seconds after the lookup starts
     let delays: [TimeInterval]
-    /// Remembers the programs of launchers Launch Services names by pid
+    /// Keeps the launch notices, and the programs of launchers known by pid
     private let lineage: ProcessLineage?
     /// Used when the record has no path
     private let path: (Int32, AuditToken?) -> String?
@@ -27,7 +28,8 @@ final class LaunchedByParentUpgrader {
     /// - Parameters:
     ///   - reader: Reads Launch Services' records.
     ///   - delays: When to read, in seconds. At least one.
-    ///   - lineage: The session's lineage table. `nil` names a launcher known by its pid with that alone.
+    ///   - lineage: The session's lineage table. `nil` uses no notice, and names a launcher known by its pid with that
+    ///     alone.
     ///   - path: Finds a launcher's executable by pid.
     init(reader: LaunchServicesReading, delays: [TimeInterval] = LaunchedByParentUpgrader.defaultDelays,
          lineage: ProcessLineage? = nil, path: @escaping (Int32, AuditToken?) -> String? = ProcessPath.live) {
@@ -67,8 +69,9 @@ final class LaunchedByParentUpgrader {
                 return read(answer, of: target, at: time, attempt: attempt + 1, startedAt: start,
                             completion: completion)
             }
-            // The record doesn't change once it exists.
-            completion(answer.upgraded(with: record, for: target,
+            // The record doesn't change once it exists. The notice is looked up after the read, to give it the longest.
+            let noticed = record.asn.flatMap { lineage?.launcher(ofLaunch: $0) }
+            completion(answer.upgraded(with: record, for: target, noticed: noticed,
                                        program: { lineage?.launcherProgram(of: $0, before: time) }, path: path))
         }
     }

@@ -77,6 +77,8 @@ public final class ProcessLineage: @unchecked Sendable {
     public static let depth = 8
     /// How long a process stays after it exits, or a program after its process execs another.
     public static let lingers: TimeInterval = 10
+    /// The most launch notices kept.
+    static let launchLimit = 256
     /// How far up a chain is walked for its first program below launchd.
     static let walkLimit = 128
     /// Reads a running process from the system, by its pid: its program and its parent's pid, or `nil` when it's
@@ -109,6 +111,8 @@ public final class ProcessLineage: @unchecked Sendable {
     var toldUpTo: UInt64 = 0
     /// How many lookups are waiting to be told of a process.
     var waiting = 0
+    /// Launch Services' launch notices, oldest first (``noteLaunch(asn:launcher:at:)``).
+    var launches: [(asn: UInt64, launcher: Int32, at: TimeInterval)] = []
     /// Every program known, by its key.
     var nodes: [ProcessKey: Node] = [:]
     /// The newest program known of each pid: the one a later program of the pid has the ancestors of.
@@ -228,6 +232,7 @@ public final class ProcessLineage: @unchecked Sendable {
         lock.withLock {
             nodes = [:]
             newest = [:]
+            launches = []
             toldUpTo = 0
             (discovered, unanswered, waited, longestWait) = (0, 0, 0, 0)
             gone = []
@@ -374,6 +379,7 @@ public final class ProcessLineage: @unchecked Sendable {
     ///
     /// - Parameter now: The time.
     private func forget(at now: TimeInterval) {
+        dropLaunches(at: now)
         while forgotten < gone.count, gone[forgotten].at + Self.lingers <= now {
             let key = gone[forgotten].key
             if let node = nodes.removeValue(forKey: key), newest[key.pid] === node { newest[key.pid] = nil }
