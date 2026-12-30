@@ -88,24 +88,8 @@ final class BoundedMatches {
             guard let collection = expression.collection as? NSExpression else { return expression }
             return NSExpression(forSubquery: collection, usingIteratorVariable: expression.variable,
                                 predicate: try rewrite(expression.predicate, for: audience))
-        case .function:
-            return NSExpression(forFunction: try rewrite(expression.operand, for: audience),
-                                selectorName: expression.function,
-                                arguments: try (expression.arguments ?? []).map { try rewrite($0, for: audience) })
-        case .aggregate:
-            let members = (expression.collection as? [NSExpression]) ?? []
-            return NSExpression(forAggregate: try members.map { try rewrite($0, for: audience) })
-        case .unionSet:
-            return NSExpression(forUnionSet: try rewrite(expression.left, for: audience),
-                                with: try rewrite(expression.right, for: audience))
-        case .intersectSet:
-            return NSExpression(forIntersectSet: try rewrite(expression.left, for: audience),
-                                with: try rewrite(expression.right, for: audience))
-        case .minusSet:
-            return NSExpression(forMinusSet: try rewrite(expression.left, for: audience),
-                                with: try rewrite(expression.right, for: audience))
         default:
-            return expression
+            return try expression.replacingSubexpressions { try rewrite($0, for: audience) }
         }
     }
 

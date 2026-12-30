@@ -139,7 +139,7 @@ invalid.
 
 ## Other validators
 
-Any draft 2020-12 validator reads the schema.
+Any JSON Schema 2020-12 validator reads the schema.
 
 - `$id` is `urn:mac-monitor:telemetry:<version>`: a versioned name that doesn't resolve. Download the file from the
   release instead.

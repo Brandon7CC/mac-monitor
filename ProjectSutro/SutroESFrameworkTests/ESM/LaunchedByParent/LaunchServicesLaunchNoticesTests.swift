@@ -11,8 +11,9 @@ import EndpointSecurity
 
 
 // MARK: - Launch Services' launch notices
-/// Pins how the lineage monitor hears Launch Services' launch notices: only while a watched tree follows Launched by
-/// parent, and what a notice adds to the trees: an app a lingering `open` launched.
+/// Pins how the lineage monitor hears Launch Services' launch notices: while a capture session holds it or a watched
+/// tree follows Launched by parent, and what a notice adds to the table and to the trees: an app a lingering `open`
+/// launched.
 final class LaunchServicesLaunchNoticesTests: XCTestCase {
     /// A process started after the stream began.
     private let late: UInt64 = 2_000_000_000
@@ -83,23 +84,67 @@ final class LaunchServicesLaunchNoticesTests: XCTestCase {
         hear(message(ES_EVENT_TYPE_NOTIFY_EXIT, by: open))
     }
 
-    /// The notices run while at least one watched tree follows Launched by parent, and never for fork trees.
+    /// The notices run while a capture session holds the monitor, with no tree at all.
+    func testTheNoticesRunWhileACaptureSessionHoldsTheMonitor() {
+        monitor.waitForLaunchNotices()
+        XCTAssertEqual([notices.starts, notices.stops], [1, 0])
+        XCTAssertNil(monitor.acquire())
+        monitor.release()
+        monitor.waitForLaunchNotices()
+        XCTAssertEqual([notices.starts, notices.stops], [1, 0], "One session still captures")
+        monitor.release()
+        monitor.waitForLaunchNotices()
+        XCTAssertEqual([notices.starts, notices.stops], [1, 1])
+        XCTAssertNil(monitor.acquire())
+    }
+
+    /// A capture session whose lineage client Endpoint Security refused hears no notices: nothing reads the table.
+    func testNoNoticesRunWithoutALineageClient() {
+        let unheard = FakeLaunchNotices()
+        let refused = LineageMonitor(lineage: ProcessLineage(),
+                                     factory: FakeEndpointSecurityClientFactory(refusals: [0: .tooManyClients]),
+                                     running: { [] }, notices: unheard)
+        XCTAssertEqual(refused.acquire(), .tooManyClients)
+        refused.waitForLaunchNotices()
+        XCTAssertEqual([unheard.starts, unheard.stops], [0, 0])
+        XCTAssertNil(refused.acquire(), "The next session's client is made")
+        refused.waitForLaunchNotices()
+        XCTAssertEqual([unheard.starts, unheard.stops], [1, 0])
+        refused.release()
+        refused.release()
+        refused.waitForLaunchNotices()
+        XCTAssertEqual([unheard.starts, unheard.stops], [1, 1])
+    }
+
+    /// A notice reaches the lineage table, by the app's `LSASN`.
+    func testANoticeReachesTheTable() {
+        monitor.waitForLaunchNotices()
+        notices.deliver(LaunchNotice(app: 500, launcher: 150, asn: 7))
+        XCTAssertEqual(monitor.lineage.launcher(ofLaunch: 7), 150)
+    }
+
+    /// Without a capture session, the notices run while at least one watched tree follows Launched by parent, and
+    /// never for fork trees.
     func testTheNoticesRunWhileATreeFollowsLaunchedByParent() {
+        monitor.release()
+        defer { XCTAssertNil(monitor.acquire()) }
+        monitor.waitForLaunchNotices()
+        let (started, stopped) = (notices.starts, notices.stops)
         let fork = table.tree(roots: [root], parentage: .fork)
         let first = table.tree(roots: [root]), second = table.tree(roots: [root])
         watch(fork)
-        XCTAssertEqual(notices.starts, 0, "A fork tree needs no notices")
+        XCTAssertEqual(notices.starts, started, "A fork tree needs no notices")
         watch(first)
         watch(second)
-        XCTAssertEqual(notices.starts, 1)
+        XCTAssertEqual(notices.starts, started + 1)
         unwatch(first)
-        XCTAssertEqual(notices.stops, 0)
+        XCTAssertEqual(notices.stops, stopped)
         unwatch(second)
-        XCTAssertEqual(notices.stops, 1)
+        XCTAssertEqual(notices.stops, stopped + 1)
         XCTAssertFalse(notices.isListening)
         unwatch(fork)
         watch(fork)
-        XCTAssertEqual([notices.starts, notices.stops], [1, 1])
+        XCTAssertEqual([notices.starts, notices.stops], [started + 1, stopped + 1])
     }
 
     /// An app a lingering `open` launched joins from the notice, before the lineage client hears the app's exec.

@@ -118,8 +118,9 @@ extension LaunchedByParent {
     ///
     /// In order:
     /// 1. ``Source/unixParent`` when the Unix parent isn't launchd: `parent_audit_token`, or `ppid` without one.
-    /// 2. ``Source/unixParent`` by `original_ppid` alone when launchd adopted the process before its exec (that parent
-    ///    has exited, so neither its token nor its path is known).
+    /// 2. ``Source/unixParent`` by `original_ppid` alone when launchd adopted the process before its exec. That parent
+    ///    has exited, so the message has neither its token nor its path. The Security Extension takes them from its
+    ///    lineage table (``Message/nameAdoptiveParent(from:)``).
     /// 3. ``Source/responsibleProcess`` when the responsible process isn't the process itself or launchd.
     /// 4. ``Source/launchdJob`` for a direct launchd child that `xpcproxy` exec'd with a job label.
     /// 5. Otherwise the Unix parent: launchd, with nothing better (a launchd fork, `xpcproxy`).
@@ -127,8 +128,8 @@ extension LaunchedByParent {
     /// A direct launchd child's job label rides along with steps 3 and 4. It's only read for a direct launchd child
     /// that `xpcproxy` exec'd (``Lineage/jobLabel``): any other process inherited the variable, or chose it. A job's
     /// program that execs again keeps launchd as its parent, but its new image names no job. ``Source/launchServices``
-    /// is never answered here: an app hasn't checked in with LaunchServices when it's exec'd, so Mac Monitor asks
-    /// later (``needsLaunchServices``).
+    /// is never answered here: the message doesn't say who asked LaunchServices, and LaunchServices may not have its
+    /// record of the app yet, so Mac Monitor asks it later (``needsLaunchServices``).
     ///
     /// - Parameters:
     ///   - lineage: The created process's lineage.
@@ -164,6 +165,26 @@ extension LaunchedByParent {
     /// an app instance's job (an `application.` label): LaunchServices' launcher comes before the responsible process.
     public var needsLaunchServices: Bool {
         source != .unixParent && launchd_job?.label.hasPrefix("application.") == true
+    }
+}
+
+
+// MARK: - A parent launchd adopted the process from
+extension LaunchedByParent {
+    /// Is it a parent launchd adopted the process from, known by its pid alone?
+    var isAdoptedFromPIDOnly: Bool {
+        source == .unixParent && audit_token == nil && (pid ?? 0) > Self.launchdPID
+    }
+
+    /// This answer with the token and path of the process that forked this one, for a parent launchd adopted the
+    /// process from.
+    ///
+    /// - Parameter forker: The process that forked it, as the lineage table linked them.
+    /// - Returns: The named answer, or `nil` when this one has more than a pid or the forker has another pid.
+    func naming(_ forker: (token: AuditToken?, path: String?, pid: Int32)) -> LaunchedByParent? {
+        guard isAdoptedFromPIDOnly, forker.pid == pid else { return nil }
+        return LaunchedByParent(source: source, audit_token: forker.token, pid: forker.pid, path: forker.path,
+                                launchd_job: launchd_job, resolved_by: resolved_by)
     }
 }
 

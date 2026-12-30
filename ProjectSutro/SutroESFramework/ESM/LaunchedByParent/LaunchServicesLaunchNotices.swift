@@ -17,6 +17,8 @@ struct LaunchNotice: Equatable, Sendable {
     let app: pid_t
     /// The launcher's pid.
     let launcher: pid_t
+    /// The app's own `LSASN`, which its record has too. `nil` when the notice has none.
+    var asn: UInt64? = nil
 }
 
 /// Delivers Launch Services' app launch notices.
@@ -93,16 +95,17 @@ final class LaunchServicesLaunchNotices: LaunchNoticeSource, @unchecked Sendable
         notificationID = nil
     }
 
-    /// Read a PostLaunch notice's dictionary. It reads two keys and makes no call to Launch Services.
+    /// Read a PostLaunch notice's dictionary. It reads three keys and makes no call to Launch Services.
     ///
     /// - Parameter data: The dictionary.
     /// - Returns: The notice, or `nil` without the app's pid or a launcher's pid-type ASN.
-    private static func notice(_ data: CFTypeRef?) -> LaunchNotice? {
+    static func notice(_ data: CFTypeRef?) -> LaunchNotice? {
         guard let info = data as? NSDictionary,
               let app = (info[LaunchServicesReader.Key.pid] as? NSNumber)?.int32Value,
               let parent = info[LaunchServicesReader.Key.parentASN],
               let launcher = LaunchServicesReader.pid(ofASN: parent as AnyObject) else { return nil }
-        return LaunchNotice(app: app, launcher: launcher)
+        let asn = info[LaunchServicesReader.Key.asn].flatMap { LaunchServicesReader.number(ofASN: $0 as AnyObject) }
+        return LaunchNotice(app: app, launcher: launcher, asn: asn)
     }
 
     /// Launch Services' private calls, each looked up once.

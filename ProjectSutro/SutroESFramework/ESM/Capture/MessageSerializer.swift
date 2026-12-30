@@ -164,6 +164,7 @@ struct MessageSerializer: EventSerializing {
         paths.remember(processesOf: event)
         if let lineage = lane.lineage {
             lineage.note(event, at: ProcessInfo.processInfo.systemUptime)
+            event.nameAdoptiveParent(from: lineage)
             let ancestors = event.stampAncestorKeys(from: lineage)
             lane.snapshots?.describe(event, naming: ancestors, from: lineage)
         }

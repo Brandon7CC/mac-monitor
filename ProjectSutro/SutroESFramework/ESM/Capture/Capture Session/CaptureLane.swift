@@ -114,7 +114,7 @@ final class CaptureLane {
             && (isProcessLane || EventClassTable.eventClass(of: ES_EVENT_TYPE_NOTIFY_CLOSE) == eventClass)
         self.scanner = scans ? scanner : nil
         isExecLane = launchServices != nil && isProcessLane
-        let upgrader = isExecLane ? launchServices.map { LaunchedByParentUpgrader(reader: $0) } : nil
+        let upgrader = isExecLane ? launchServices.map { LaunchedByParentUpgrader(reader: $0, lineage: lineage) } : nil
         hold = upgrader == nil && !scans ? nil
             : EventHold(eventClass: eventClass, upgrader: upgrader,
                         maxScanHeld: isProcessLane ? EventHold.execScanHolds : EventHold.defaultMaxHeld,

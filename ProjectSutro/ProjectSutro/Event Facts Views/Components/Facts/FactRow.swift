@@ -47,7 +47,8 @@ struct Fact: View {
 
 // MARK: - Fact value
 /// A fact's value alone, for a line that draws its own name: monospaced, in a box as wide as the value. A long value,
-/// such as a command line, can take a box as wide as the facts instead.
+/// such as a command line, can take a box as wide as the facts instead. A value that is the full path of a file or
+/// folder on this Mac shows it in the Finder on Command-click (``FinderLink``).
 struct FactValue: View {
     /// The value, or `nil` for "Unknown".
     let value: String?
@@ -63,6 +64,15 @@ struct FactValue: View {
     }
 
     var body: some View {
+        if let value, FinderLink.mayName(value) {
+            box.modifier(FinderLink(path: value))
+        } else {
+            box
+        }
+    }
+
+    /// The value in its box.
+    private var box: some View {
         GroupBox {
             Text(value ?? "Unknown")
                 .monospaced()

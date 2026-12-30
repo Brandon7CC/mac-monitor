@@ -195,16 +195,15 @@ private struct SignerBadge: View {
 
 
 extension CodeSigningType {
-    /// Its badge in the lineage sidebar: gray for Apple, blue for Developer ID and App Store, orange for adhoc and
-    /// unsigned. Unknown has none.
+    /// Its badge in the lineage sidebar: blue for Developer ID and App Store, orange for adhoc and unsigned. Apple's
+    /// own processes have none, as most of a tree is theirs, and neither does unknown.
     var badge: (title: String, tint: Color)? {
         switch self {
-        case .platform: return ("Apple", .secondary)
         case .developerId: return ("Developer ID", .blue)
         case .appStore: return ("App Store", .blue)
         case .adhoc: return ("Adhoc", .orange)
         case .unsigned: return ("Unsigned", .orange)
-        case .unknown: return nil
+        case .platform, .unknown: return nil
         }
     }
 }

@@ -30,7 +30,7 @@ struct TelemetrySchemaSettingsView: View {
                     }
                     .disabled(model.schemaText.isEmpty)
                 } label: {
-                    SettingsIconLabel("Telemetry \(TelemetrySchema.version)", detail: "JSON Schema draft 2020-12",
+                    SettingsIconLabel("Telemetry \(TelemetrySchema.version)", detail: "JSON Schema 2020-12",
                                       symbol: "doc.text.magnifyingglass", tint: .indigo)
                 }
                 LabeledContent {

@@ -25,13 +25,17 @@ final class LaunchServicesReader: LaunchServicesReading {
     /// - Returns: The record, or `nil` when there's none (yet, or any more), it has no `LSAuditToken`, or the calls
     ///   are missing.
     func record(forPID pid: pid_t) -> LaunchServicesRecord? {
-        guard let record = Self.information(SPI.asn(pid), keys: [Key.auditToken, Key.launched, Key.parentASN]),
+        let keys = [Key.asn, Key.auditToken, Key.launched, Key.parentASN]
+        guard let record = Self.information(SPI.asn(pid), keys: keys),
               let token = Self.token(record[Key.auditToken]) else { return nil }
         let parentASN = record[Key.parentASN]
         let parent = parentASN.flatMap { Self.information($0 as AnyObject, keys: [Key.auditToken, Key.executable]) }
+        let parentToken = Self.token(parent?[Key.auditToken])
+        let parentPID = parentToken == nil ? parentASN.flatMap { Self.pid(ofASN: $0 as AnyObject) } : nil
         return LaunchServicesRecord(token: token, launchedByLaunchServices: record[Key.launched] as? Bool ?? false,
-                                    hasParentASN: parentASN != nil, parentToken: Self.token(parent?[Key.auditToken]),
-                                    parentPath: parent?[Key.executable] as? String)
+                                    hasParentASN: parentASN != nil, parentToken: parentToken,
+                                    parentPath: parent?[Key.executable] as? String, parentPID: parentPID,
+                                    asn: record[Key.asn].flatMap { Self.number(ofASN: $0 as AnyObject) })
     }
     
     /// The pid a pid-type `LSASNRef` names. Launch Services writes one as `0x1-0x17365`: high part 1, and the pid,
@@ -40,11 +44,21 @@ final class LaunchServicesReader: LaunchServicesReading {
     /// - Parameter asn: The `LSASNRef`.
     /// - Returns: The pid, or `nil` for another type of ASN, or without the call.
     static func pid(ofASN asn: AnyObject) -> pid_t? {
+        guard let number = number(ofASN: asn), number >> 32 == SPI.pidASN else { return nil }
+        let pid = pid_t(truncatingIfNeeded: number)
+        return pid > 0 ? pid : nil
+    }
+    
+    /// An `LSASNRef` as one number, its high part above its low part. Two references to one app give the same one.
+    ///
+    /// - Parameter asn: The `LSASNRef`.
+    /// - Returns: The number, or `nil` for an empty one, or without the call.
+    static func number(ofASN asn: AnyObject) -> UInt64? {
         guard let extract = SPI.extractParts else { return nil }
         var high: UInt32 = 0, low: UInt32 = 0
         extract(asn, &high, &low)
-        let pid = pid_t(bitPattern: low)
-        return high == SPI.pidASN && pid > 0 ? pid : nil
+        let number = UInt64(high) << 32 | UInt64(low)
+        return number == 0 ? nil : number
     }
     
     /// Read some keys of a record from Launch Services' default session.
@@ -68,7 +82,9 @@ final class LaunchServicesReader: LaunchServicesReading {
     
     /// The record's keys: LaunchServices' exported constants, or the values they have on macOS 27.
     enum Key {
-        /// The process that checked in.
+        /// The app's `LSASNRef`.
+        static let asn = SPI.string("_kLSASNKey") ?? "LSASN"
+        /// The app's audit token.
         static let auditToken = SPI.string("_kLSAuditTokenKey") ?? "LSAuditToken"
         /// Did LaunchServices launch it?
         static let launched = SPI.string("_kLSLaunchedByLaunchServicesKey") ?? "LSLaunchedByLaunchServices"

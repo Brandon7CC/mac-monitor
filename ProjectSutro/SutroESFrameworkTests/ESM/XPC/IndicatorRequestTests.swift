@@ -99,7 +99,7 @@ final class IndicatorRequestTests: XCTestCase {
     func testTheEngineSaysWhichKindsRun() throws {
         let reply = IndicatorReply(status: .ok, indicators: [], baseline: [])
         XCTAssertEqual(try XCTUnwrap(IndicatorReply.decode(reply.encoded())).engine, Indicator.engineVersion)
-        XCTAssertTrue(String(decoding: reply.encoded(), as: UTF8.self).contains(#""engine":"3.4.0""#))
+        XCTAssertTrue(String(decoding: reply.encoded(), as: UTF8.self).contains(#""engine":"3.4.1""#))
         XCTAssertEqual(Indicator.Rule.Kind.allCases.filter(reply.runs), Indicator.Rule.Kind.allCases)
         XCTAssertTrue(reply.runsCollections)
         let older = [(#""baseline": []"#, [Indicator.Rule.Kind.event, .sequence], ReleaseVersion(3, 2, 0)),

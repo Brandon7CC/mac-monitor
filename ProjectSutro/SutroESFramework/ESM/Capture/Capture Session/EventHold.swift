@@ -165,7 +165,8 @@ final class EventHold {
         }
         if held.places.contains(.launchServices), let lookup {
             let lineage = lineage
-            lookup.upgrader.lookUp(lookup.answer, of: lookup.target) { [weak self] better in
+            lookup.upgrader.lookUp(lookup.answer, of: lookup.target,
+                                   at: UInt64(clamping: message.mach_time)) { [weak self] better in
                 self?.settle(held, .launchServices, with: better.map { better in { message in
                     message.setLaunchedByParent(better)
                     lineage?.setLauncher(ProcessLineage.launcher(better), of: ProcessKey(lookup.target))

@@ -45,14 +45,15 @@ final class CommandLineStreamTreeTests: XCTestCase {
     ///   - startTimeout: How long to wait for the answer.
     /// - Returns: The stream, the Security Extension's side, and the relay if there is one.
     private func startTree(through release: LegacyStreamHarness.Release? = nil, pids: [pid_t] = [100],
-                           startTimeout: DispatchTimeInterval = .seconds(10))
+                           startTimeout: DispatchTimeInterval = .seconds(10),
+                           onDiagnostic: ((String) -> Void)? = nil)
         -> (run: StreamCommandRun, harness: StreamHarness, relay: LegacyStreamHarness?) {
         let harness = StreamHarness(savedMutes: savedMutes, serializer: MessageSerializer(), lineage: monitor,
                                     treeReads: table.treeReads)
         let relay = release.map { LegacyStreamHarness(relayingTo: harness, as: $0, holdsStarts: true) }
         let run = StreamCommandRun(harness: harness, endpoint: relay?.endpoint,
                                    formatter: .jsonl([ExportEncoder(model: eventModel)]), scope: nobody,
-                                   startTimeout: startTimeout)
+                                   startTimeout: startTimeout, onDiagnostic: onDiagnostic)
         var invocation = StreamInvocation()
         invocation.events = [ES_EVENT_TYPE_NOTIFY_EXIT]
         invocation.appliesSavedMutes = false
@@ -184,6 +185,46 @@ final class CommandLineStreamTreeTests: XCTestCase {
             XCTAssertTrue(run.output.data.isEmpty, end.name)
             XCTAssertFalse(run.diagnostics.all.contains { $0.contains("couldn't be read") }, end.name)
         }
+    }
+
+    /// A stop before the answer is answered: the Security Extension answers one only once every batch it sent is
+    /// answered, so the held batches are answered when the stop is asked for. They're never written.
+    ///
+    /// - Throws: An `XCTest` failure if no stream started.
+    func testAStopBeforeTheAnswerIsAnswered() throws {
+        let (run, harness, relay) = startTree(through: .current)
+        let current = try XCTUnwrap(relay)
+        try deliverBeforeTheAnswer([.shell, .child], in: harness, relay: current, to: run)
+        stop(run)
+        guard case .stopped? = run.reported.first else { return XCTFail("\(run.reported)") }
+        XCTAssertEqual(current.answeredBatches.all.count, current.receivedBatches.all.count)
+        XCTAssertTrue(run.output.data.isEmpty)
+    }
+
+    /// The answer to the start that is handled after the stream has ended is ignored: no banner follows the closing
+    /// line. The command's queue is held while both answers arrive, the stop's first.
+    ///
+    /// - Throws: An `XCTest` failure if no stream started.
+    func testAnAnswerHandledAfterTheStreamEndedIsIgnored() throws {
+        let gate = DispatchSemaphore(value: 0), held = Recorded<Void>()
+        let (run, _, relay) = startTree(through: .current) { _ in
+            guard held.all.isEmpty else { return }
+            held.append(())
+            gate.wait()
+        }
+        let current = try XCTUnwrap(relay)
+        XCTAssertTrue(waitUntil { current.heldStarts.all.count == 1 }, "The stream never started.")
+        run.command.stop()
+        run.command.savedMutesChanged(Data())
+        XCTAssertTrue(waitUntil { !held.all.isEmpty }, "The queue was never held.")
+        XCTAssertFalse(waitUntil(timeout: 0.3) { !run.reported.isEmpty }, "Ended while its queue was held.")
+        current.heldStarts.all.forEach { $0() }
+        XCTAssertFalse(waitUntil(timeout: 0.3) { !run.reported.isEmpty }, "Ended while its queue was held.")
+        gate.signal()
+        XCTAssertTrue(waitUntil { !run.reported.isEmpty })
+        guard case .stopped? = run.reported.first else { return XCTFail("\(run.reported)") }
+        XCTAssertFalse(waitUntil(timeout: 0.3) { run.diagnostics.all.contains { $0.contains("Ctrl-C") } },
+                       "\(run.diagnostics.all)")
     }
 
     /// A stream of every process writes and answers a batch that comes before the answer at once.

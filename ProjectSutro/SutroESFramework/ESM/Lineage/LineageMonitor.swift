@@ -23,12 +23,13 @@ import os
 /// caller's queue, so no process is missed between the two. A capture session waits for them before its lanes
 /// take events (``waitUntilSeeded(timeout:)``).
 ///
-/// Capture sessions share one (``shared``): it runs while any of them captures (``acquire()``, ``release()``), so
-/// nothing runs while nobody does, and the client counts against Endpoint Security's limit only then.
+/// Capture sessions share one (``shared``): its client runs while any of them captures (``acquire()``,
+/// ``release()``), and counts against Endpoint Security's limit only then. Nothing runs while no session captures and
+/// no tree is watched.
 ///
 /// It also tells each stream's process tree (``watch(_:)``) of every fork, exec and exit, after the table. While a
-/// watched tree follows Launched by parent, it hears Launch Services' launch notices too, and tells the trees which
-/// process launched each app.
+/// capture session holds it, or a watched tree follows Launched by parent, it hears Launch Services' launch notices
+/// too, and tells the table and the trees which process launched each app.
 ///
 /// **Threading:** thread-safe. The client's handler runs on the client's own queue.
 public final class LineageMonitor: @unchecked Sendable {
@@ -81,8 +82,8 @@ public final class LineageMonitor: @unchecked Sendable {
     ///   - clock: The time, in seconds on a clock that doesn't go back.
     ///   - running: Reads the processes running now.
     ///   - arguments: Reads an exec's arguments.
-    ///   - notices: Launch Services' launch notices, heard while a watched tree follows Launched by parent. `nil`
-    ///     hears none.
+    ///   - notices: Launch Services' launch notices, heard while a capture session holds the monitor or a watched
+    ///     tree follows Launched by parent. `nil` hears none.
     init(lineage: ProcessLineage, factory: any EndpointSecurityClientFactory,
          clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
          running: @escaping () -> [ProcessLineage.Running] = { RunningProcesses.read() },
@@ -118,7 +119,9 @@ public final class LineageMonitor: @unchecked Sendable {
     public func acquire(seeded: (() -> Void)? = nil) -> NewClientResult? {
         lock.withLock {
             users += 1
-            return start(seeded: seeded)
+            let refusal = start(seeded: seeded)
+            listenForLaunches()
+            return refusal
         }
     }
 
@@ -136,6 +139,7 @@ public final class LineageMonitor: @unchecked Sendable {
         lock.withLock {
             users = max(users - 1, 0)
             if users == 0 { stop() }
+            listenForLaunches()
         }
     }
 
@@ -160,25 +164,26 @@ public final class LineageMonitor: @unchecked Sendable {
         }
     }
 
-    /// Hear Launch Services' launch notices while a watched tree follows Launched by parent, and only then. Each
-    /// notice tells every watched tree, on the clock the client's messages use. Only the trees' own locks are taken
-    /// there.
+    /// Hear Launch Services' launch notices while a capture session holds the monitor with its client made, or a
+    /// watched tree follows Launched by parent, and only then. Each notice tells the table, then every watched tree, on the clock the
+    /// client's messages use. Only the table's and the trees' own locks are taken there.
     ///
     /// Call under the lock. It decides there, and calls Launch Services later on its own queue, so a slow
     /// `launchservicesd` never holds up a capture session's acquire or release.
     private func listenForLaunches() {
         guard let notices else { return }
-        let wanted = trees.withLock { $0.contains(where: \.followsLaunchedByParent) }
+        let wanted = users > 0 && client != nil || trees.withLock { $0.contains(where: \.followsLaunchedByParent) }
         guard wanted != listening else { return }
         listening = wanted
         guard wanted else {
             noticeCalls.async { notices.stop() }
             return
         }
-        let trees = trees, clock = clock
+        let lineage = lineage, trees = trees, clock = clock
         noticeCalls.async {
             _ = notices.start { notice in
                 let now = clock()
+                if let asn = notice.asn { lineage.noteLaunch(asn: asn, launcher: notice.launcher, at: now) }
                 trees.withLock { $0 }.forEach { $0.note(appLaunch: notice.app, launcher: notice.launcher, at: now) }
             }
         }

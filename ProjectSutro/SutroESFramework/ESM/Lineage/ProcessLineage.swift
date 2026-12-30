@@ -26,7 +26,7 @@ import Foundation
 ///
 /// Beside who forked it, a program can have the process that really caused it to run (``LaunchedByParent``): an XPC
 /// service's host app, the app that opened another. The launched-by chain (``Chain/launchedBy``) follows those, and
-/// the forking process wherever there's none.
+/// the forking process wherever there's none. A launcher's program is kept for as long as what it launched.
 ///
 /// Processes that were running before the table was started are added from the process list (``seed(_:)``). A
 /// process nothing was heard of is still listed as an ancestor, by its key alone.
@@ -45,13 +45,17 @@ public final class ProcessLineage: @unchecked Sendable {
         case launchedBy = "launched_by"
     }
 
-    /// One program of one process, and the program that forked the process. Only read and changed under the lock.
+    /// One program of one process, the program that forked the process, and the one that launched it when that's
+    /// another. Only read and changed under the lock.
     final class Node {
         var program: ProcessProgram
         var parent: Node?
         /// The process that really caused it to run, when that isn't the one that forked it. Its pid version is 0
         /// when only its pid is known.
         var launcher: ProcessKey?
+        /// The launcher's program, kept for as long as this one: a launcher such as `open` exits and is forgotten
+        /// long before what it launched.
+        var launcherNode: Node?
         /// Did a lookup wait to be told of it and give up? Then no lookup waits for it again.
         var gaveUp = false
         /// Is its program its parent's, taken at the fork? `false` for one an exec, a snapshot or the system gave.
@@ -74,6 +78,8 @@ public final class ProcessLineage: @unchecked Sendable {
     public static let depth = 8
     /// How long a process stays after it exits, or a program after its process execs another.
     public static let lingers: TimeInterval = 10
+    /// The most launch notices kept.
+    static let launchLimit = 256
     /// How far up a chain is walked for its first program below launchd.
     static let walkLimit = 128
     /// Reads a running process from the system, by its pid: its program and its parent's pid, or `nil` when it's
@@ -106,6 +112,8 @@ public final class ProcessLineage: @unchecked Sendable {
     var toldUpTo: UInt64 = 0
     /// How many lookups are waiting to be told of a process.
     var waiting = 0
+    /// Launch Services' launch notices, oldest first (``noteLaunch(asn:launcher:at:)``).
+    var launches: [(asn: UInt64, launcher: Int32, at: TimeInterval)] = []
     /// Every program known, by its key.
     var nodes: [ProcessKey: Node] = [:]
     /// The newest program known of each pid: the one a later program of the pid has the ancestors of.
@@ -201,22 +209,11 @@ public final class ProcessLineage: @unchecked Sendable {
         lock.withLock {
             let before = nodes[previous]
             let launcher = launchedBy ?? nodes[program.key]?.launcher, token = token ?? nodes[program.key]?.token
-            keep(filling(program, parent: before?.parent ?? parent.flatMap { $0.isRoot ? nil : node($0) }),
-                 launchedBy: launcher, token: token)
+            let node = filling(program, parent: before?.parent ?? parent.flatMap { $0.isRoot ? nil : node($0) })
+            node.isInherited = false
+            keep(node, launchedBy: launcher, token: token)
             if before != nil, previous != program.key { linger(previous, at: now) }
             forget(at: now)
-        }
-    }
-
-    /// Say who really caused a program to run, once it's known: Launch Services answers after an app's exec.
-    ///
-    /// - Parameters:
-    ///   - launcher: The process that caused it to run, or `nil` for the one that forked it.
-    ///   - key: The program.
-    public func setLauncher(_ launcher: ProcessKey?, of key: ProcessKey) {
-        lock.withLock {
-            guard let node = nodes[key] else { return }
-            node.launcher = launcher == node.parent?.program.key ? nil : launcher
         }
     }
 
@@ -237,6 +234,7 @@ public final class ProcessLineage: @unchecked Sendable {
         lock.withLock {
             nodes = [:]
             newest = [:]
+            launches = []
             toldUpTo = 0
             (discovered, unanswered, waited, longestWait) = (0, 0, 0, 0)
             gone = []
@@ -327,27 +325,17 @@ public final class ProcessLineage: @unchecked Sendable {
         return node
     }
 
-    /// The next program up a chain. Call under the lock.
-    ///
-    /// - Parameters:
-    ///   - node: A program.
-    ///   - chain: The chain.
-    /// - Returns: The program that forked it, or along the launched-by chain the one that caused it to run when
-    ///   that's another the table knows. `nil` at launchd.
-    private func step(from node: Node, along chain: Chain) -> Node? {
-        guard chain == .launchedBy, let launcher = node.launcher else { return node.parent }
-        return launcher.isRoot ? nil : find(launcher) ?? node.parent
-    }
-
-    /// The node for a program an event created. One known by its key alone is filled in where it stands, since its
-    /// children already point at it: a child's event can come before its parent's, as a held app exec's does.
+    /// The node for a program an event created. One the table already has under the key is filled in where it
+    /// stands, since its children already point at it: a child's event can come before its parent's, as a held app
+    /// exec's does, and between the two tellings of its parent's exec. A second node would miss the launcher Launch
+    /// Services names later (``setLauncher(_:of:)``), which only the node under the key is given.
     ///
     /// - Parameters:
     ///   - program: The program.
     ///   - parent: The program that forked its process.
     /// - Returns: The node, to keep.
     private func filling(_ program: ProcessProgram, parent: Node?) -> Node {
-        guard let known = nodes[program.key], !known.program.isKnown, known !== parent else {
+        guard let known = nodes[program.key], known !== parent else {
             return Node(program, parent: parent)
         }
         known.program = program
@@ -364,9 +352,9 @@ public final class ProcessLineage: @unchecked Sendable {
     ///     forked it.
     ///   - token: The process's audit token, when it's known. `nil` keeps the one the node has.
     func keep(_ node: Node, launchedBy launcher: ProcessKey? = nil, token: audit_token_t? = nil) {
-        node.launcher = launcher == node.parent?.program.key ? nil : launcher
-        if let token { node.token = token }
         let key = node.program.key
+        setLauncher(launcher, on: node, replacing: nodes[key])
+        if let token { node.token = token }
         nodes[key] = node
         if (newest[key.pid]?.program.key.pidversion ?? -1) <= key.pidversion { newest[key.pid] = node }
         lock.broadcast()
@@ -395,6 +383,7 @@ public final class ProcessLineage: @unchecked Sendable {
     ///
     /// - Parameter now: The time.
     private func forget(at now: TimeInterval) {
+        dropLaunches(at: now)
         while forgotten < gone.count, gone[forgotten].at + Self.lingers <= now {
             let key = gone[forgotten].key
             if let node = nodes.removeValue(forKey: key), newest[key.pid] === node { newest[key.pid] = nil }

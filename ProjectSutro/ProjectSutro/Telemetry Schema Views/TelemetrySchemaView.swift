@@ -62,7 +62,7 @@ struct TelemetrySchemaView: View {
                 Spacer(minLength: 0)
                 actions
             }
-            Text("JSON Schema draft 2020-12 · \(TelemetrySchema.identifier)")
+            Text("JSON Schema 2020-12 · \(TelemetrySchema.identifier)")
                 .foregroundColor(.secondary)
                 .textSelection(.enabled)
             Text(Self.origins)

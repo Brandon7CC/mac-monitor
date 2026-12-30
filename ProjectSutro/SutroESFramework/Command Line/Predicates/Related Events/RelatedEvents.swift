@@ -83,15 +83,8 @@ final class RelatedEvents {
             subqueries.append(subquery)
             return NSExpression(block: { [unowned self] object, _, _ in self.related(subquery, to: object) },
                                 arguments: [])
-        case .function:
-            return NSExpression(forFunction: try rewrite(expression.operand, for: audience),
-                                selectorName: expression.function,
-                                arguments: try (expression.arguments ?? []).map { try rewrite($0, for: audience) })
-        case .aggregate:
-            let members = (expression.collection as? [NSExpression]) ?? []
-            return NSExpression(forAggregate: try members.map { try rewrite($0, for: audience) })
         default:
-            return expression
+            return try expression.replacingSubexpressions { try rewrite($0, for: audience) }
         }
     }
 

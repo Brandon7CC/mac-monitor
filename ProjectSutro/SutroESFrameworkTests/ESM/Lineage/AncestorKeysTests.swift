@@ -128,7 +128,7 @@ final class AncestorKeysTests: XCTestCase {
     }
 
     /// A lane tells the table who really caused a process to run, from the launched-by parent its exec or fork
-    /// carries: a process by its token, one known only by its pid, and none when it's the Unix parent.
+    /// carries: a process by its token, and none when it's the Unix parent or Launch Services names a pid alone.
     func testALaneTellsTheTableWhoLaunchedAProcess() throws {
         let table = ProcessLineage()
         table.seed([(ProcessProgram(key: ProcessKey(pid: 100, pidversion: 1), path: "/Applications/Host.app"), 1),
@@ -146,8 +146,10 @@ final class AncestorKeysTests: XCTestCase {
 
         exec.setLaunchedByParent(LaunchedByParent(source: .launchServices, audit_token: nil, pid: 110, path: nil,
                                                   resolved_by: .securityExtension))
+        XCTAssertNil(ProcessLineage.launcher(exec.createdLaunchedByParent))
         table.note(exec, at: 0)
-        XCTAssertEqual(launched(ProcessKey(pid: 200, pidversion: 2)), ["/Applications/Other.app"])
+        XCTAssertEqual(launched(ProcessKey(pid: 200, pidversion: 2)), ["/Applications/Host.app"],
+                       "A second telling that names no process keeps the first's")
 
         XCTAssertNil(ProcessLineage.launcher(nil))
         XCTAssertNil(ProcessLineage.launcher(LaunchedByParent(source: .unixParent,
