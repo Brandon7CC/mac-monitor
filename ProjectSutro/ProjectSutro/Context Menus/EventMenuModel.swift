@@ -315,7 +315,8 @@ enum EventMenuEntry {
 
 
 // MARK: - SwiftUI menu
-/// An event's context menu as SwiftUI menu items, for the Event Facts window's tables and inspector.
+/// An event's context menu as SwiftUI menu items, for the Event Facts window's tables and inspector. It leaves out New
+/// Indicator from Event, which the main window's tables and the File menu offer.
 struct EventMenuView: View {
     @Environment(\.openWindow) private var openWindow
 
@@ -327,8 +328,7 @@ struct EventMenuView: View {
 
     /// The menu's lines: nothing for an event without a type.
     private var entries: [EventMenuEntry] {
-        guard let facts = EventMenuFacts(message: message, isRecorded: !manager.coreDataContainer.isShowingTrace,
-                                         canAddIndicator: IndicatorStore.shared.canChangeIndicators)
+        guard let facts = EventMenuFacts(message: message, isRecorded: !manager.coreDataContainer.isShowingTrace)
         else { return [] }
         return EventMenuEntry.entries(facts, prefs: prefs)
     }
