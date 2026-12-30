@@ -280,7 +280,7 @@ private struct RecordWalkUnkeyed: UnkeyedEncodingContainer {
             return try value.encode(to: RecordWalkEncoder(walk: walk, node: collection))
         }
         guard node >= 0 else { return }
-        var strings = StringCollector()
+        let strings = StringCollector()
         try value.encode(to: strings.encoder)
         if let string = strings.value { walk.arrays[node, default: []].append(string) }
     }
