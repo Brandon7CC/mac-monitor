@@ -29,9 +29,12 @@ final class LaunchServicesReader: LaunchServicesReading {
               let token = Self.token(record[Key.auditToken]) else { return nil }
         let parentASN = record[Key.parentASN]
         let parent = parentASN.flatMap { Self.information($0 as AnyObject, keys: [Key.auditToken, Key.executable]) }
+        let parentToken = Self.token(parent?[Key.auditToken])
         return LaunchServicesRecord(token: token, launchedByLaunchServices: record[Key.launched] as? Bool ?? false,
-                                    hasParentASN: parentASN != nil, parentToken: Self.token(parent?[Key.auditToken]),
-                                    parentPath: parent?[Key.executable] as? String)
+                                    hasParentASN: parentASN != nil, parentToken: parentToken,
+                                    parentPath: parent?[Key.executable] as? String,
+                                    parentPID: parentToken == nil ? parentASN.flatMap { Self.pid(ofASN: $0 as AnyObject) }
+                                        : nil)
     }
     
     /// The pid a pid-type `LSASNRef` names. Launch Services writes one as `0x1-0x17365`: high part 1, and the pid,

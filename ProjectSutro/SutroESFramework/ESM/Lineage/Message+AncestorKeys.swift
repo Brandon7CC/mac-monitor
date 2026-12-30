@@ -95,11 +95,12 @@ extension ProcessLineage {
     /// The process a launched-by parent names, as the launched-by chain follows it.
     ///
     /// - Parameter answer: A created process's launched-by parent.
-    /// - Returns: Its key, with pid version 0 when only its pid is known, or `nil` when it's the Unix parent or
-    ///   no process is named.
+    /// - Returns: Its key, or `nil` when it's the Unix parent or no process is named. A Launch Services launcher
+    ///   known only by its pid is `nil` too: no chain follows a bare pid, which may run another program by now.
     static func launcher(_ answer: LaunchedByParent?) -> ProcessKey? {
         guard let answer, answer.source != .unixParent else { return nil }
         if let token = answer.audit_token { return ProcessKey(token) }
+        guard answer.source != .launchServices else { return nil }
         return answer.pid.map { ProcessKey(pid: $0, pidversion: 0) }
     }
 }

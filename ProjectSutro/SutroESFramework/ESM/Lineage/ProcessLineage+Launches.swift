@@ -27,6 +27,28 @@ extension ProcessLineage {
 }
 
 
+// MARK: - A launcher known by its pid
+extension ProcessLineage {
+    /// The program a launcher known by its pid alone was running: the newest remembered for the pid. It never waits
+    /// to be told of one.
+    ///
+    /// A program a fork gave the process is the parent's until the process execs, so it's taken only once the table's
+    /// own client was told of an event as late as the launch, by when it has been told of any such exec.
+    ///
+    /// - Parameters:
+    ///   - pid: The launcher's pid.
+    ///   - time: The launched app's exec, on Endpoint Security's clock (`mach_time`).
+    /// - Returns: Its token and path, or `nil` when the table isn't sure of both.
+    func launcherProgram(of pid: Int32, before time: UInt64) -> (token: AuditToken, path: String)? {
+        lock.withLock {
+            guard let node = newest[pid], let path = node.program.path, !path.isEmpty, let token = node.token,
+                  !node.isInherited || toldUpTo >= time else { return nil }
+            return (AuditToken(from: token), path)
+        }
+    }
+}
+
+
 // MARK: - Launchers
 extension ProcessLineage {
     /// Say who really caused a program to run, once it's known: Launch Services answers after an app's exec.
