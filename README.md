@@ -102,9 +102,9 @@ macmonitor status                          # versions, what the Security Extensi
 
 ![Path muting and event subscriptions](./Resources/v3.0.0/muting-and-subscriptions-v3.0.png)
 
-- **Event facts**: double click any event for its metadata, script, correlated events, process group and JSON. Right click for filtering, muting and unsubscribing.
+- **Event facts**: double click any event for its metadata, script, correlated events, process group and JSON. Right click for filtering, muting and unsubscribing. Command-click a file path to show it in the Finder.
 - **Event correlation**: every event a process caused, linked to it, with a summary and indicator cards.
-- **Process subtree**: Event Facts' sidebar shows the process's lineage, with each process's PID, user and signer. Click any process to open its facts.
+- **Process subtree**: Event Facts' sidebar shows the process's lineage, with each process's PID and user, and its signer when that isn't Apple. Click any process to open its facts.
 
 ![Event facts overview](./Resources/v3.4.0/event-metadata-overview-v3.4.png)
 
@@ -137,4 +137,4 @@ Every record Mac Monitor exports, and `macmonitor` writes, follows a [JSON Schem
 - Each release attaches it as [`Mac-Monitor.telemetry.schema.json`](https://github.com/Brandon7CC/mac-monitor/releases/latest/download/Mac-Monitor.telemetry.schema.json). The repository keeps it in [`Schema/`](./Schema).
 - Check a trace with Help > Telemetry Schema... or `macmonitor validate <trace>`.
 
-![The telemetry schema](./Resources/v3.0.0/telemetry-schema-v3.0.png)
+![The telemetry schema](./Resources/v3.4.0/telemetry-schema-v3.4.png)
