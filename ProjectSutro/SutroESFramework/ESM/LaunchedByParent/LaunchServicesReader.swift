@@ -31,11 +31,10 @@ final class LaunchServicesReader: LaunchServicesReading {
         let parentASN = record[Key.parentASN]
         let parent = parentASN.flatMap { Self.information($0 as AnyObject, keys: [Key.auditToken, Key.executable]) }
         let parentToken = Self.token(parent?[Key.auditToken])
+        let parentPID = parentToken == nil ? parentASN.flatMap { Self.pid(ofASN: $0 as AnyObject) } : nil
         return LaunchServicesRecord(token: token, launchedByLaunchServices: record[Key.launched] as? Bool ?? false,
                                     hasParentASN: parentASN != nil, parentToken: parentToken,
-                                    parentPath: parent?[Key.executable] as? String,
-                                    parentPID: parentToken == nil ? parentASN.flatMap { Self.pid(ofASN: $0 as AnyObject) }
-                                        : nil,
+                                    parentPath: parent?[Key.executable] as? String, parentPID: parentPID,
                                     asn: record[Key.asn].flatMap { Self.number(ofASN: $0 as AnyObject) })
     }
     
@@ -85,7 +84,7 @@ final class LaunchServicesReader: LaunchServicesReading {
     enum Key {
         /// The app's `LSASNRef`.
         static let asn = SPI.string("_kLSASNKey") ?? "LSASN"
-        /// The process that checked in.
+        /// The app's audit token.
         static let auditToken = SPI.string("_kLSAuditTokenKey") ?? "LSAuditToken"
         /// Did LaunchServices launch it?
         static let launched = SPI.string("_kLSLaunchedByLaunchServicesKey") ?? "LSLaunchedByLaunchServices"

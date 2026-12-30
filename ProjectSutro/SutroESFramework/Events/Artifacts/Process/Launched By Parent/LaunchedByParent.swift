@@ -27,16 +27,17 @@ public struct LaunchedByParent: Codable, Hashable {
     /// The signal that named the launched-by parent. The raw values are the JSON values.
     public enum Source: String, Codable, CaseIterable {
         /// The Unix parent: `parent_audit_token` (or `ppid`) when it isn't launchd, or `original_ppid` when launchd
-        /// adopted the process before its exec (that parent had exited, so only its pid is known). Otherwise launchd
-        /// itself, when nothing better is known (a launchd fork, `xpcproxy`).
+        /// adopted the process before its exec. That parent had exited, so its token and path are known only when the
+        /// lineage table saw it fork the process. Otherwise launchd itself, when nothing better is known (a launchd
+        /// fork, `xpcproxy`).
         case unixParent = "unix_parent"
         /// The process the kernel holds responsible (`responsible_audit_token`) when it isn't the process itself or
         /// launchd: an XPC service's host app, for example.
         case responsibleProcess = "responsible_process"
         /// launchd, starting the job named in ``LaunchedByParent/launchd_job``.
         case launchdJob = "launchd_job"
-        /// The process that asked LaunchServices to launch an app (Finder, the Dock, an app opening a document). No
-        /// process is named when LaunchServices recorded none (`open` from a shell).
+        /// The process that asked LaunchServices to launch an app (Finder, the Dock, `open`, an app opening a
+        /// document), as the app's record or its launch notice names it. No process is named when neither does.
         case launchServices = "launch_services"
     }
     
@@ -61,12 +62,14 @@ public struct LaunchedByParent: Codable, Hashable {
     /// The signal that named the launched-by parent.
     public var source: Source
     /// The launched-by parent, exactly, with a zeroed `id` so equal answers compare equal. `nil` when only its pid is
-    /// known (``Source/unixParent`` after a reparent) or no process is named (``Source/launchServices`` without one).
+    /// known (an adopted process's parent, or a LaunchServices launcher the lineage table isn't sure of) or no process
+    /// is named (``Source/launchServices`` without one).
     public var audit_token: AuditToken?
     /// The launched-by parent's pid: its token's, or the only thing known about it.
     public var pid: Int32?
     /// The launched-by parent's executable, when known: named by an earlier event of the same process image (its pid
-    /// and pid version), or else read by pid when the event was handled. ``audit_token`` is the identity.
+    /// and pid version), taken from LaunchServices' record or the lineage table, or else read when the event was
+    /// handled. ``audit_token`` is the identity.
     public var path: String?
     /// The launchd job that started the process, when it's a direct launchd child with a label.
     public var launchd_job: LaunchdJob?

@@ -23,8 +23,9 @@ import os
 /// caller's queue, so no process is missed between the two. A capture session waits for them before its lanes
 /// take events (``waitUntilSeeded(timeout:)``).
 ///
-/// Capture sessions share one (``shared``): it runs while any of them captures (``acquire()``, ``release()``), so
-/// nothing runs while nobody does, and the client counts against Endpoint Security's limit only then.
+/// Capture sessions share one (``shared``): its client runs while any of them captures (``acquire()``,
+/// ``release()``), and counts against Endpoint Security's limit only then. Nothing runs while no session captures and
+/// no tree is watched.
 ///
 /// It also tells each stream's process tree (``watch(_:)``) of every fork, exec and exit, after the table. While a
 /// capture session holds it, or a watched tree follows Launched by parent, it hears Launch Services' launch notices

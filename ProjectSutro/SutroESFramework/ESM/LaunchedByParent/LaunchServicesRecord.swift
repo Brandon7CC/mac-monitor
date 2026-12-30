@@ -9,12 +9,13 @@ import Foundation
 
 
 // MARK: - LaunchServices record
-/// What LaunchServices knows about an app it launched: which process checked in, and who asked for the launch.
+/// What LaunchServices knows about an app it launched: the app's process, and who asked for the launch.
 ///
-/// An app checks in with LaunchServices only once its own code runs, 2-5 ms after Endpoint Security reports its exec,
-/// so the Security Extension holds the exec and reads it a little later (``EventHold``).
+/// LaunchServices has the record 2.5 to 10 ms after Endpoint Security reports the app's exec, before the app's own code
+/// runs. It may not have it yet as the exec is handled, so the Security Extension holds the exec and reads it a little
+/// later (``EventHold``).
 public struct LaunchServicesRecord: Hashable {
-    /// `LSAuditToken`: the process that checked in. Its pid version tells this launch apart from a reused pid.
+    /// `LSAuditToken`: the app's process. Its pid version tells this launch apart from a reused pid.
     public var token: AuditToken
     /// `LSLaunchedByLaunchServices`: did LaunchServices launch it?
     public var launchedByLaunchServices: Bool
@@ -43,8 +44,7 @@ public protocol LaunchServicesReading: AnyObject {
     /// Launch Services' record of a process
     ///
     /// - Parameter pid: The process's pid.
-    /// - Returns: The record, or `nil` when there's none yet (the app hasn't checked in), none any more, or it can't
-    ///   be read.
+    /// - Returns: The record, or `nil` when there's none yet, none any more, or it can't be read.
     func record(forPID pid: pid_t) -> LaunchServicesRecord?
 }
 
@@ -77,8 +77,8 @@ extension LaunchedByParent {
     ///   pid alone.
     /// - A record that names a launcher LaunchServices has forgotten gives nothing: the answer stays, rather than
     ///   claiming no launcher was recorded.
-    /// - A launch that recorded no launcher (`open` from a shell) gives ``Source/launchServices`` with no process, in
-    ///   place of a ``Source/launchdJob`` answer. A ``Source/responsibleProcess`` answer stays: it names a process.
+    /// - A launch whose record and notice name no launcher gives ``Source/launchServices`` with no process, in place
+    ///   of a ``Source/launchdJob`` answer. A ``Source/responsibleProcess`` answer stays: it names a process.
     ///
     /// - Parameters:
     ///   - record: LaunchServices' record of the target's pid.

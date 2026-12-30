@@ -11,8 +11,8 @@ import Foundation
 // MARK: - Launched-by parent upgrader
 /// Asks Launch Services who launched an app.
 ///
-/// Apps check in 2-5 ms after their exec, so we read the record at each of ``delays``. A launch notice that has
-/// arrived by the time the record is read is used too. None is ever waited for.
+/// Launch Services has an app's record 2.5 to 10 ms after its exec, so we read it at each of ``delays``. A launch
+/// notice that has arrived by the time the record is read is used too. None is ever waited for.
 final class LaunchedByParentUpgrader {
     static let defaultDelays: [TimeInterval] = [0, 0.05, 0.25]
 

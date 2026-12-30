@@ -142,7 +142,7 @@ struct LaunchedByParentFacts: View {
                     FactRow(name: "PID", value: String(pid))
                     FactRow(name: "Path", value: step.path, stacked: true)
                 } else {
-                    Text("Launch Services recorded no launcher, as for `open` run from a shell.")
+                    Text("Launch Services recorded no launcher.")
                 }
                 if let label = answer.launchd_job?.label {
                     FactRow(name: "launchd job", value: label, stacked: true)

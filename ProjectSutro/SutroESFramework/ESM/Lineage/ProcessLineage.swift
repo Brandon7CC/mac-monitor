@@ -26,7 +26,7 @@ import Foundation
 ///
 /// Beside who forked it, a program can have the process that really caused it to run (``LaunchedByParent``): an XPC
 /// service's host app, the app that opened another. The launched-by chain (``Chain/launchedBy``) follows those, and
-/// the forking process wherever there's none.
+/// the forking process wherever there's none. A launcher's program is kept for as long as what it launched.
 ///
 /// Processes that were running before the table was started are added from the process list (``seed(_:)``). A
 /// process nothing was heard of is still listed as an ancestor, by its key alone.
@@ -45,7 +45,8 @@ public final class ProcessLineage: @unchecked Sendable {
         case launchedBy = "launched_by"
     }
 
-    /// One program of one process, and the program that forked the process. Only read and changed under the lock.
+    /// One program of one process, the program that forked the process, and the one that launched it when that's
+    /// another. Only read and changed under the lock.
     final class Node {
         var program: ProcessProgram
         var parent: Node?
