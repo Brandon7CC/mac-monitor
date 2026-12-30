@@ -186,6 +186,20 @@ final class CommandLineStreamTreeTests: XCTestCase {
         }
     }
 
+    /// A stop before the answer is answered: the Security Extension answers one only once every batch it sent is
+    /// answered, so the held batches are answered when the stop is asked for. They're never written.
+    ///
+    /// - Throws: An `XCTest` failure if no stream started.
+    func testAStopBeforeTheAnswerIsAnswered() throws {
+        let (run, harness, relay) = startTree(through: .current)
+        let current = try XCTUnwrap(relay)
+        try deliverBeforeTheAnswer([.shell, .child], in: harness, relay: current, to: run)
+        stop(run)
+        guard case .stopped? = run.reported.first else { return XCTFail("\(run.reported)") }
+        XCTAssertEqual(current.answeredBatches.all.count, current.receivedBatches.all.count)
+        XCTAssertTrue(run.output.data.isEmpty)
+    }
+
     /// A stream of every process writes and answers a batch that comes before the answer at once.
     ///
     /// - Throws: An `XCTest` failure if no stream started.

@@ -186,6 +186,7 @@ public final class StreamCommand: NSObject {
         queue.async { [self] in
             guard completion != nil, !isStopping else { return }
             isStopping = true
+            answerHeldBatches()
             progress.withLock { $0.stopReason = reason }
             client.send(StreamRequest(.stop), timeout: timeout) { [self] result in
                 queue.async { [self] in
@@ -205,8 +206,8 @@ public final class StreamCommand: NSObject {
 // MARK: - Receiving
 extension StreamCommand: StreamReaderProtocol {
     /// Write a batch, then reply. Once the stream has ended, reply right away and write nothing. A stream of a process
-    /// tree holds a batch that comes before the answer, and replies only once it's written or the stream ends, so the
-    /// Security Extension sends no more than its window of batches meanwhile.
+    /// tree holds a batch that comes before the answer, and replies only once it's written, a stop is asked for or
+    /// the stream ends, so the Security Extension sends no more than its window of batches meanwhile.
     ///
     /// - Parameters:
     ///   - events: Wire events, oldest first.
@@ -216,6 +217,7 @@ extension StreamCommand: StreamReaderProtocol {
             guard completion != nil else { return reply() }
             guard heldBatches == nil else {
                 heldBatches?.append((events, reply))
+                if isStopping { answerHeldBatches() }
                 return
             }
             write(events)

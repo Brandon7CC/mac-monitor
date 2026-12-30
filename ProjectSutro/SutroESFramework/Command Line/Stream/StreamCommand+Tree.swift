@@ -34,6 +34,16 @@ extension StreamCommand {
         }
     }
 
+    /// Reply to the batches held before the answer, and keep their events to write if it still comes. The Security
+    /// Extension answers a stop only once every batch it sent is answered, so a stop before the answer would wait
+    /// out its timeout. Call on the command's queue once a stop has been asked for.
+    func answerHeldBatches() {
+        heldBatches = heldBatches?.map { batch in
+            batch.reply()
+            return (batch.events, {})
+        }
+    }
+
     /// What the banner adds for the trees a stream follows.
     ///
     /// - Parameter tree: ``StreamStarted/tree``.
