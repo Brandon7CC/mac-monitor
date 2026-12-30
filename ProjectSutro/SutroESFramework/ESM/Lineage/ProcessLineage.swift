@@ -209,8 +209,9 @@ public final class ProcessLineage: @unchecked Sendable {
         lock.withLock {
             let before = nodes[previous]
             let launcher = launchedBy ?? nodes[program.key]?.launcher, token = token ?? nodes[program.key]?.token
-            keep(filling(program, parent: before?.parent ?? parent.flatMap { $0.isRoot ? nil : node($0) }),
-                 launchedBy: launcher, token: token)
+            let node = filling(program, parent: before?.parent ?? parent.flatMap { $0.isRoot ? nil : node($0) })
+            node.isInherited = false
+            keep(node, launchedBy: launcher, token: token)
             if before != nil, previous != program.key { linger(previous, at: now) }
             forget(at: now)
         }
@@ -324,15 +325,17 @@ public final class ProcessLineage: @unchecked Sendable {
         return node
     }
 
-    /// The node for a program an event created. One known by its key alone is filled in where it stands, since its
-    /// children already point at it: a child's event can come before its parent's, as a held app exec's does.
+    /// The node for a program an event created. One the table already has under the key is filled in where it
+    /// stands, since its children already point at it: a child's event can come before its parent's, as a held app
+    /// exec's does, and between the two tellings of its parent's exec. A second node would miss the launcher Launch
+    /// Services names later (``setLauncher(_:of:)``), which only the node under the key is given.
     ///
     /// - Parameters:
     ///   - program: The program.
     ///   - parent: The program that forked its process.
     /// - Returns: The node, to keep.
     private func filling(_ program: ProcessProgram, parent: Node?) -> Node {
-        guard let known = nodes[program.key], !known.program.isKnown, known !== parent else {
+        guard let known = nodes[program.key], known !== parent else {
             return Node(program, parent: parent)
         }
         known.program = program

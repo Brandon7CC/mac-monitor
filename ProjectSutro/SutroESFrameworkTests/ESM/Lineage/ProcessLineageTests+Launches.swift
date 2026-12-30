@@ -72,6 +72,22 @@ extension ProcessLineageTests {
         XCTAssertEqual(launchers(of: app), ["/usr/bin/open", "/bin/zsh"])
     }
 
+    /// A child forked between the two tellings of the app's exec has the launcher Launch Services names later.
+    func testAChildForkedBetweenTwoTellingsHasTheLauncher() {
+        lineage.seed([(program(100, 1, "/bin/zsh"), 1)])
+        lineage.fork(key(200, 1), from: key(100, 1))
+        lineage.exec(program(200, 2, "/usr/bin/open"), replacing: key(200, 1), at: 0)
+        let tellOfTheApp = { [self] in
+            lineage.exec(program(300, 2, "/Applications/App"), replacing: key(300, 1), parent: key(1, 7),
+                         launchedBy: key(1, 7), at: 0)
+        }
+        tellOfTheApp()
+        lineage.fork(key(301, 1), from: app)
+        tellOfTheApp()
+        lineage.setLauncher(key(200, 2), of: app)
+        XCTAssertEqual(launchers(of: key(301, 1)), ["/Applications/App", "/usr/bin/open", "/bin/zsh"])
+    }
+
     /// A launcher that's replaced, or taken away, is let go.
     func testAReplacedLauncherIsLetGo() {
         openLaunchesAnApp()
