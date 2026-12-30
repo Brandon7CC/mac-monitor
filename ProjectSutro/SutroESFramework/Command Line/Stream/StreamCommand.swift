@@ -45,6 +45,8 @@ public final class StreamCommand: NSObject {
     private let toolVersion: String
     /// How long to wait for the list `--indicator` is checked against (``checkIndicators(_:timeout:completion:)``).
     private let indicatorTimeout: DispatchTimeInterval
+    /// How long to wait for the start request's answer.
+    private let startTimeout: DispatchTimeInterval
     /// How long a stop from outside the stream, such as a signal's, waits for the Security Extension's answer.
     private let stopTimeout: DispatchTimeInterval
     /// Writes batches and handles answers, in order.
@@ -61,9 +63,9 @@ public final class StreamCommand: NSObject {
     private var saidUnchecked = false
     /// The field filters the stream asked for.
     private var askedFieldFilters: Set<FieldFilter> = []
-    /// The batches that came before the answer, for a stream of a process tree, until it's handled
-    /// (`StreamCommand+Tree.swift`). `nil` writes each batch as it comes.
-    var heldBatches: [[Data]]?
+    /// The batches that came before the answer, for a stream of a process tree, each with its reply, until the answer
+    /// is handled (`StreamCommand+Tree.swift`). `nil` writes each batch as it comes.
+    var heldBatches: [(events: [Data], reply: () -> Void)]?
     /// What the stream's summary says, kept up to date on ``queue`` and read from any thread.
     private let progress = OSAllocatedUnfairLock(initialState: Progress())
 
@@ -91,13 +93,16 @@ public final class StreamCommand: NSObject {
     ///   - isChatty: Write the banner and the summary (standard error is a terminal).
     ///   - diagnose: Writes one line to standard error.
     ///   - indicatorTimeout: How long to wait for the Mac's indicators, for `--indicator`: 10 seconds unless given.
+    ///   - startTimeout: How long to wait for the start request's answer: 10 seconds unless given.
     ///   - stopTimeout: How long ``stop()`` waits for the Security Extension's answer: 2 seconds unless given.
     public init(client: StreamClient, pipeline: StreamPipeline, output: StreamOutput, toolVersion: String,
                 isChatty: Bool, diagnose: @escaping (String) -> Void,
                 indicatorTimeout: DispatchTimeInterval = .seconds(10),
+                startTimeout: DispatchTimeInterval = .seconds(10),
                 stopTimeout: DispatchTimeInterval = .seconds(2)) {
         self.client = client
         self.indicatorTimeout = indicatorTimeout
+        self.startTimeout = startTimeout
         self.stopTimeout = stopTimeout
         self.pipeline = pipeline
         self.output = output
@@ -143,7 +148,7 @@ public final class StreamCommand: NSObject {
     ///   - options: The stream asked for.
     ///   - leftOutFlows: Were the flows left out for an older Security Extension?
     private func start(_ options: StreamOptions, leftOutFlows: Bool = false) {
-        client.send(StreamRequest(.stream, options: options), timeout: .seconds(10)) { [self] result in
+        client.send(StreamRequest(.stream, options: options), timeout: startTimeout) { [self] result in
             queue.async { [self] in
                 switch result {
                 case .failure(let failure):
@@ -200,16 +205,21 @@ public final class StreamCommand: NSObject {
 // MARK: - Receiving
 extension StreamCommand: StreamReaderProtocol {
     /// Write a batch, then reply. Once the stream has ended, reply right away and write nothing. A stream of a process
-    /// tree holds a batch that comes before the answer, and replies at once.
+    /// tree holds a batch that comes before the answer, and replies only once it's written or the stream ends, so the
+    /// Security Extension sends no more than its window of batches meanwhile.
     ///
     /// - Parameters:
     ///   - events: Wire events, oldest first.
     ///   - reply: Lets the Security Extension send the next batch.
     public func receive(events: [Data], reply: @escaping () -> Void) {
         queue.async { [self] in
-            defer { reply() }
-            guard completion != nil else { return }
-            if heldBatches == nil { write(events) } else { heldBatches?.append(events) }
+            guard completion != nil else { return reply() }
+            guard heldBatches == nil else {
+                heldBatches?.append((events, reply))
+                return
+            }
+            write(events)
+            reply()
         }
     }
     
@@ -320,6 +330,9 @@ extension StreamCommand {
     private func end(_ outcome: Outcome) {
         guard let completion else { return }
         self.completion = nil
+        /// Batches still held are never written.
+        heldBatches?.forEach { $0.reply() }
+        heldBatches?.removeAll()
         progress.withLock { progress in
             progress.counts = pipeline.counts
             if case .stopped(let summary) = outcome { progress.sensorSummary = summary }

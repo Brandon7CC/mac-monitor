@@ -36,6 +36,8 @@ final class LegacyStreamHarness: NSObject, NSXPCListenerDelegate {
     private let holdsStarts: Bool
     /// The held answers to stream requests: run each to send it on.
     let heldStarts = Recorded<() -> Void>()
+    /// One for each batch sent on to `macmonitor`.
+    let receivedBatches = Recorded<Void>()
     /// One for each batch `macmonitor` answered.
     let answeredBatches = Recorded<Void>()
 
@@ -66,7 +68,8 @@ final class LegacyStreamHarness: NSObject, NSXPCListenerDelegate {
     /// - Returns: Always `true`.
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         let relay = LegacyStreamRelay(downstream: connection, harness: harness, release: release,
-                                      held: holdsStarts ? heldStarts : nil, answered: answeredBatches)
+                                      held: holdsStarts ? heldStarts : nil, received: receivedBatches,
+                                      answered: answeredBatches)
         relays.append(relay)
         connection.exportedInterface = SensorXPC.streamInterface
         connection.exportedObject = relay
@@ -88,6 +91,8 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
     private let release: LegacyStreamHarness.Release
     /// Where the answers to stream requests are held, or `nil` to send them on.
     private let held: Recorded<() -> Void>?
+    /// One for each batch sent on to `macmonitor`.
+    private let received: Recorded<Void>
     /// One for each batch `macmonitor` answered.
     private let answered: Recorded<Void>
     /// The connection to the harness's service, which streams to the relay.
@@ -98,12 +103,13 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
     ///   - harness: The Security Extension to relay to.
     ///   - release: The release it reads requests as.
     ///   - held: Where the answers to stream requests are held, or `nil` to send them on.
+    ///   - received: One for each batch sent on to `macmonitor`.
     ///   - answered: One for each batch `macmonitor` answered.
     init(downstream: NSXPCConnection, harness: StreamHarness, release: LegacyStreamHarness.Release,
-         held: Recorded<() -> Void>?, answered: Recorded<Void>) {
+         held: Recorded<() -> Void>?, received: Recorded<Void>, answered: Recorded<Void>) {
         self.downstream = downstream
         self.release = release
-        (self.held, self.answered) = (held, answered)
+        (self.held, self.received, self.answered) = (held, received, answered)
         super.init()
         upstream = harness.connect(reader: self)
     }
@@ -188,6 +194,7 @@ final class LegacyStreamRelay: NSObject, StreamProtocol, StreamReaderProtocol {
             answered.append(())
             finish(())
         }
+        received.append(())
     }
 
     /// Relay a saved mute set change to `macmonitor`.

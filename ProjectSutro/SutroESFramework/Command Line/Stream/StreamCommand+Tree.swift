@@ -13,23 +13,25 @@ import Foundation
 /// tree (``StreamStarted/tree``). An older Security Extension streams every process.
 extension StreamCommand {
     /// The failure for a stream whose Security Extension didn't echo the tree it asked for. Its held batches hold
-    /// every process's events, so they're dropped. Call on the command's queue.
+    /// every process's events, so ending the stream with it drops them. Call on the command's queue.
     ///
     /// - Parameter reply: The answer to the stream request.
     /// - Returns: ``CommandLineFailure/olderSecurityExtension`` (exit 69), or `nil` for a stream that asked for no
     ///   tree or whose tree was echoed.
     func treeFailure(_ reply: StreamReply) -> CommandLineFailure? {
         guard heldBatches != nil, let stream = reply.stream, stream.tree == nil else { return nil }
-        heldBatches = nil
         return .olderSecurityExtension
     }
 
-    /// Write the batches held before the answer, in the order they came, as any later batch is written. Call on the
-    /// command's queue once the answer has been handled.
+    /// Write the batches held before the answer, in the order they came, as any later batch is written, and reply to
+    /// each. Call on the command's queue once the answer has been handled.
     func writeHeldBatches() {
         let held = heldBatches ?? []
         heldBatches = nil
-        for events in held where completion != nil { write(events) }
+        for batch in held {
+            if completion != nil { write(batch.events) }
+            batch.reply()
+        }
     }
 
     /// What the banner adds for the trees a stream follows.
