@@ -40,7 +40,14 @@ final class BoundedMatches {
             let subpredicates = try compound.subpredicates.compactMap { $0 as? NSPredicate }
                 .map { try rewrite($0, for: audience) }
             return NSCompoundPredicate(type: compound.compoundPredicateType, subpredicates: subpredicates)
-        case let comparison as NSComparisonPredicate where comparison.predicateOperatorType == .matches:
+        case let comparison as NSComparisonPredicate
+            where comparison.predicateOperatorType == .matches || comparison.contains(where: Self.isSubquery):
+            /// Its sides first: a `SUBQUERY` in either has `MATCHES` of its own, in a `MATCHES` comparison too.
+            let bounded = NSComparisonPredicate(leftExpression: try rewrite(comparison.leftExpression, for: audience),
+                                                rightExpression: try rewrite(comparison.rightExpression, for: audience),
+                                                modifier: comparison.comparisonPredicateModifier,
+                                                type: comparison.predicateOperatorType, options: comparison.options)
+            guard comparison.predicateOperatorType == .matches else { return bounded }
             var constant: NSRegularExpression?
             if comparison.rightExpression.expressionType == .constantValue {
                 guard let pattern = comparison.rightExpression.constantValue as? String,
@@ -52,12 +59,7 @@ final class BoundedMatches {
                 }
                 constant = expression
             }
-            return NSPredicate { object, variables in self.evaluate(comparison, constant, on: object, variables) }
-        case let comparison as NSComparisonPredicate where comparison.contains(where: Self.isSubquery):
-            return NSComparisonPredicate(leftExpression: try rewrite(comparison.leftExpression, for: audience),
-                                         rightExpression: try rewrite(comparison.rightExpression, for: audience),
-                                         modifier: comparison.comparisonPredicateModifier,
-                                         type: comparison.predicateOperatorType, options: comparison.options)
+            return NSPredicate { object, variables in self.evaluate(bounded, constant, on: object, variables) }
         default:
             return predicate
         }
@@ -71,7 +73,8 @@ final class BoundedMatches {
     }
 
     /// The same expression, each `SUBQUERY`'s `MATCHES` replaced, wherever it is: as a comparison's side
-    /// (`SUBQUERY(event.exec.fds, $fd, ...).@count`), a function's argument or a set's member.
+    /// (`SUBQUERY(event.exec.fds, $fd, ...).@count`), a function's argument, a set's member or a set operation's
+    /// operand.
     ///
     /// - Parameters:
     ///   - expression: A comparison's side, or a part of one.
@@ -92,6 +95,15 @@ final class BoundedMatches {
         case .aggregate:
             let members = (expression.collection as? [NSExpression]) ?? []
             return NSExpression(forAggregate: try members.map { try rewrite($0, for: audience) })
+        case .unionSet:
+            return NSExpression(forUnionSet: try rewrite(expression.left, for: audience),
+                                with: try rewrite(expression.right, for: audience))
+        case .intersectSet:
+            return NSExpression(forIntersectSet: try rewrite(expression.left, for: audience),
+                                with: try rewrite(expression.right, for: audience))
+        case .minusSet:
+            return NSExpression(forMinusSet: try rewrite(expression.left, for: audience),
+                                with: try rewrite(expression.right, for: audience))
         default:
             return expression
         }
@@ -118,7 +130,8 @@ final class BoundedMatches {
             default: return try matches(expression, value, options)
             }
         } catch {
-            failure = "\(error)"
+            /// A `MATCHES` inside one of its sides may have failed first: that's why it couldn't be evaluated.
+            failure = failure ?? "\(error)"
             return false
         }
     }
