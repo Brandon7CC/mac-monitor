@@ -142,7 +142,8 @@ public final class StreamCommand: NSObject {
 
     /// Ask the Security Extension to start the stream. One older than `macmonitor` refuses the network flows it
     /// doesn't know, so a stream that names them beside other events is asked for once more without them
-    /// (``withoutFlows(_:refusedBy:toolVersion:)``).
+    /// (``withoutFlows(_:refusedBy:toolVersion:)``). An answer handled after the stream has ended is ignored: a stop
+    /// can be answered first.
     ///
     /// - Parameters:
     ///   - options: The stream asked for.
@@ -150,6 +151,7 @@ public final class StreamCommand: NSObject {
     private func start(_ options: StreamOptions, leftOutFlows: Bool = false) {
         client.send(StreamRequest(.stream, options: options), timeout: startTimeout) { [self] result in
             queue.async { [self] in
+                guard completion != nil else { return }
                 switch result {
                 case .failure(let failure):
                     end(.failed(failure))

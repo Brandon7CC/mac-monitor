@@ -82,11 +82,13 @@ final class StreamCommandRun {
     ///   - indicatorTimeout: How long `--indicator`'s check waits for the Mac's indicators.
     ///   - startTimeout: How long to wait for the answer to the start request.
     ///   - stopTimeout: How long a stop from outside the stream, such as a signal's, waits for the answer.
+    ///   - onDiagnostic: Called with each line of standard error before it's kept, on the command's queue, which a
+    ///     test can hold there.
     init(harness: StreamHarness?, endpoint: NSXPCListenerEndpoint? = nil, formatter: StreamPipeline.Formatter,
          scope: PipelineScope, toolVersion: String = "3.0.0 (1)", isChatty: Bool = true, requirement: String? = nil,
          filter: StreamFilter = StreamFilter(), limit: Int? = nil,
          indicatorTimeout: DispatchTimeInterval = .seconds(10), startTimeout: DispatchTimeInterval = .seconds(10),
-         stopTimeout: DispatchTimeInterval = .seconds(2)) {
+         stopTimeout: DispatchTimeInterval = .seconds(2), onDiagnostic: ((String) -> Void)? = nil) {
         guard let endpoint = endpoint ?? harness?.endpoint else { preconditionFailure("Nowhere to connect.") }
         let client = StreamClient(connection: NSXPCConnection(listenerEndpoint: endpoint), requirement: requirement)
         let pipeline = StreamPipeline(formatter: formatter, scope: scope, forTerminal: false, filter: filter,
@@ -95,7 +97,8 @@ final class StreamCommandRun {
         self.output = output
         self.diagnostics = diagnostics
         command = StreamCommand(client: client, pipeline: pipeline, output: output, toolVersion: toolVersion,
-                                isChatty: isChatty, diagnose: diagnostics.append, indicatorTimeout: indicatorTimeout,
+                                isChatty: isChatty, diagnose: { onDiagnostic?($0); diagnostics.append($0) },
+                                indicatorTimeout: indicatorTimeout,
                                 startTimeout: startTimeout, stopTimeout: stopTimeout)
     }
     
