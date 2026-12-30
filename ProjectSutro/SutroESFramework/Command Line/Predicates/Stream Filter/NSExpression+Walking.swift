@@ -29,6 +29,30 @@ extension NSExpression {
         test(self) || subexpressions.contains { $0.contains(where: test) }
     }
 
+    /// Rebuild a function, an aggregate or a set operation over other expressions. Whatever rewrites a predicate's
+    /// expressions goes through here, so it reaches every place one can nest.
+    ///
+    /// - Parameter transform: Gives the expression to read in place of one it reads.
+    /// - Returns: The same kind of expression reading what `transform` gave, or itself when it's of another kind.
+    /// - Throws: What `transform` throws.
+    func replacingSubexpressions(_ transform: (NSExpression) throws -> NSExpression) rethrows -> NSExpression {
+        switch expressionType {
+        case .function:
+            return NSExpression(forFunction: try transform(operand), selectorName: function,
+                                arguments: try (arguments ?? []).map(transform))
+        case .aggregate:
+            return NSExpression(forAggregate: try (collection as? [NSExpression] ?? []).map(transform))
+        case .unionSet:
+            return NSExpression(forUnionSet: try transform(left), with: try transform(right))
+        case .intersectSet:
+            return NSExpression(forIntersectSet: try transform(left), with: try transform(right))
+        case .minusSet:
+            return NSExpression(forMinusSet: try transform(left), with: try transform(right))
+        default:
+            return self
+        }
+    }
+
     /// Is it `SUBQUERY(...).@count`, a function of a `SUBQUERY`?
     var operandIsSubquery: Bool {
         expressionType == .function && operand.expressionType == .subquery

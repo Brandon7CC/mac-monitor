@@ -299,6 +299,17 @@ final class StreamFilterTests: XCTestCase {
         }
     }
 
+    /// A `SUBQUERY` of related events is found on either side of a set operation, as it is in a function's arguments.
+    /// Each of ``relatedRecords`` has the two others as its `events`.
+    func testSubqueriesInsideSetOperations() throws {
+        let others = "SUBQUERY(events, $e, TRUEPREDICATE)"
+        let sources = ["count(\(others) UNION {1}) == 3", "count({1} UNION \(others)) == 3",
+                       "count(\(others) MINUS {1}) == 2", "count(\(others) INTERSECT {1}) == 0"]
+        for source in sources {
+            XCTAssertEqual(try relatedMatches(source), [true, true, true], source)
+        }
+    }
+
     /// The search's `SUBQUERY` goes through related events or an array of objects, its variable only reads key paths
     /// the schema names, and the command line, which has one event at a time, refuses related events.
     func testSubqueriesThatCantBeUsed() throws {
