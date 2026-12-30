@@ -10,8 +10,8 @@ import SwiftUI
 
 // MARK: - Command key
 /// Whether Command is held, for a value that acts as a link while it is. It hears the key only while Mac Monitor is
-/// in front, so it takes the key as let go when another app comes in front, and a view asks it to look again when
-/// the pointer comes over it.
+/// in front, so it takes the key as let go when another app comes in front, and looks again when Mac Monitor comes
+/// back in front or the pointer comes over a link.
 final class CommandKey: ObservableObject {
     static let shared = CommandKey()
 
@@ -23,8 +23,11 @@ final class CommandKey: ObservableObject {
             self?.set(event.modifierFlags.contains(.command))
             return event
         }
-        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil,
-                                               queue: .main) { [weak self] _ in self?.set(false) }
+        let center = NotificationCenter.default
+        center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil,
+                           queue: .main) { [weak self] _ in self?.set(false) }
+        center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil,
+                           queue: .main) { [weak self] _ in self?.look() }
     }
 
     /// Read the key as it is now: it may have been pressed or let go while another app was in front.
@@ -43,8 +46,8 @@ final class CommandKey: ObservableObject {
 
 // MARK: - Finder link
 /// Makes a fact's value a link to its file: Command-click shows the file or folder in the Finder. While Command is
-/// held with the pointer over the value, it has a dotted underline in the link color and the pointer is a hand, as a
-/// link in Xcode is. Without Command the value is text to select, as before.
+/// held, every link in the window in front has a dotted underline in the link color, and the pointer is a hand over
+/// one. Without Command the value is text to select, as before.
 ///
 /// The value is looked up once, off the main thread, so drawing a fact never waits on a disk. A value that names
 /// nothing on this Mac stays plain text.
@@ -53,8 +56,8 @@ struct FinderLink: ViewModifier {
     let path: String
 
     @ObservedObject private var command = CommandKey.shared
-    /// Is the pointer over the value?
-    @State private var isOver = false
+    /// Whether the value's window is the one in front.
+    @Environment(\.controlActiveState) private var window
     /// The file or folder the value names on this Mac, once it's looked up.
     @State private var file: URL?
 
@@ -73,7 +76,7 @@ struct FinderLink: ViewModifier {
 
     /// Is it a link right now?
     private var isLink: Bool {
-        isOver && command.isHeld && file != nil
+        command.isHeld && window == .key && file != nil
     }
 
     func body(content: Content) -> some View {
@@ -87,7 +90,6 @@ struct FinderLink: ViewModifier {
             }
             .onHover { over in
                 if over { command.look() }
-                isOver = over
             }
             .help(file == nil ? "" : "Command-click to show in the Finder")
             .task(id: path) {
