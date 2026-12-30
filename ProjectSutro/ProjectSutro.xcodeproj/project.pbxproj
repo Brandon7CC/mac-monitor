@@ -16,6 +16,7 @@
 		0D0D0D000000000000000018 /* OpenDirectoryFactsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0D0D000000000000000017 /* OpenDirectoryFactsViews.swift */; };
 		0D0D0D00000000000000001A /* ESODGroupMemberEvent+CoreDataClass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0D0D000000000000000019 /* ESODGroupMemberEvent+CoreDataClass.swift */; };
 		0D0D0D00000000000000001E /* FactRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0D0D00000000000000001D /* FactRow.swift */; };
+		F1D3C0000000000000000A02 /* FinderLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D3C0000000000000000A01 /* FinderLink.swift */; };
 		0D0D0D0000000000000000A4 /* UserFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0D0D0000000000000000A3 /* UserFact.swift */; };
 		0D0D0D0000000000000000A8 /* RelatedIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0D0D0000000000000000A7 /* RelatedIndicators.swift */; };
 		0D0D0D0000000000000000A2 /* EventFactsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0D0D0000000000000000A1 /* EventFactsCard.swift */; };
@@ -1035,6 +1036,7 @@
 		0D0D0D000000000000000017 /* OpenDirectoryFactsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDirectoryFactsViews.swift; sourceTree = "<group>"; };
 		0D0D0D000000000000000019 /* ESODGroupMemberEvent+CoreDataClass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESODGroupMemberEvent+CoreDataClass.swift"; sourceTree = "<group>"; };
 		0D0D0D00000000000000001D /* FactRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FactRow.swift; sourceTree = "<group>"; };
+		F1D3C0000000000000000A01 /* FinderLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderLink.swift; sourceTree = "<group>"; };
 		0D0D0D0000000000000000A3 /* UserFact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserFact.swift; sourceTree = "<group>"; };
 		0D0D0D0000000000000000A7 /* RelatedIndicators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelatedIndicators.swift; sourceTree = "<group>"; };
 		0D0D0D0000000000000000A1 /* EventFactsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFactsCard.swift; sourceTree = "<group>"; };
@@ -4855,6 +4857,7 @@
 			children = (
 				0D0D0D0000000000000000A1 /* EventFactsCard.swift */,
 				0D0D0D00000000000000001D /* FactRow.swift */,
+				F1D3C0000000000000000A01 /* FinderLink.swift */,
 				D15C0000000000000000012C /* EventFactsLabels.swift */,
 				CA11B0E00000000000000001 /* CalloutBadge.swift */,
 				0D0D0D0000000000000000A3 /* UserFact.swift */,
@@ -6375,6 +6378,7 @@
 				7E571500000000000000001A /* ThreadStateFactsView.swift in Sources */,
 				0D0D0D000000000000000018 /* OpenDirectoryFactsViews.swift in Sources */,
 				0D0D0D00000000000000001E /* FactRow.swift in Sources */,
+				F1D3C0000000000000000A02 /* FinderLink.swift in Sources */,
 				0D0D0D0000000000000000A4 /* UserFact.swift in Sources */,
 				0D0D0D0000000000000000A8 /* RelatedIndicators.swift in Sources */,
 				0D0D0D0000000000000000A2 /* EventFactsCard.swift in Sources */,
