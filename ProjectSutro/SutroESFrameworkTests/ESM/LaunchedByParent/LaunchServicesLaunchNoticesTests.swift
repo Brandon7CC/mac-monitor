@@ -98,6 +98,24 @@ final class LaunchServicesLaunchNoticesTests: XCTestCase {
         XCTAssertNil(monitor.acquire())
     }
 
+    /// A capture session whose lineage client Endpoint Security refused hears no notices: nothing reads the table.
+    func testNoNoticesRunWithoutALineageClient() {
+        let unheard = FakeLaunchNotices()
+        let refused = LineageMonitor(lineage: ProcessLineage(),
+                                     factory: FakeEndpointSecurityClientFactory(refusals: [0: .tooManyClients]),
+                                     running: { [] }, notices: unheard)
+        XCTAssertEqual(refused.acquire(), .tooManyClients)
+        refused.waitForLaunchNotices()
+        XCTAssertEqual([unheard.starts, unheard.stops], [0, 0])
+        XCTAssertNil(refused.acquire(), "The next session's client is made")
+        refused.waitForLaunchNotices()
+        XCTAssertEqual([unheard.starts, unheard.stops], [1, 0])
+        refused.release()
+        refused.release()
+        refused.waitForLaunchNotices()
+        XCTAssertEqual([unheard.starts, unheard.stops], [1, 1])
+    }
+
     /// A notice reaches the lineage table, by the app's `LSASN`.
     func testANoticeReachesTheTable() {
         monitor.waitForLaunchNotices()

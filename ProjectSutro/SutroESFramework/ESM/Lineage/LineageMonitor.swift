@@ -164,15 +164,15 @@ public final class LineageMonitor: @unchecked Sendable {
         }
     }
 
-    /// Hear Launch Services' launch notices while a capture session holds the monitor or a watched tree follows
-    /// Launched by parent, and only then. Each notice tells the table, then every watched tree, on the clock the
+    /// Hear Launch Services' launch notices while a capture session holds the monitor with its client made, or a
+    /// watched tree follows Launched by parent, and only then. Each notice tells the table, then every watched tree, on the clock the
     /// client's messages use. Only the table's and the trees' own locks are taken there.
     ///
     /// Call under the lock. It decides there, and calls Launch Services later on its own queue, so a slow
     /// `launchservicesd` never holds up a capture session's acquire or release.
     private func listenForLaunches() {
         guard let notices else { return }
-        let wanted = users > 0 || trees.withLock { $0.contains(where: \.followsLaunchedByParent) }
+        let wanted = users > 0 && client != nil || trees.withLock { $0.contains(where: \.followsLaunchedByParent) }
         guard wanted != listening else { return }
         listening = wanted
         guard wanted else {
