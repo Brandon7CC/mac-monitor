@@ -45,6 +45,21 @@ extension Message {
 }
 
 
+// MARK: - An adopted process's parent
+extension Message {
+    /// Name an exec's parent by token and path when launchd adopted the process from it before the exec, so the
+    /// message names only its pid. The table linked the two at the fork. Call once the table is told of the exec.
+    ///
+    /// - Parameter lineage: The table.
+    mutating func nameAdoptiveParent(from lineage: ProcessLineage) {
+        guard case .exec(let exec) = event, let answer = exec.launched_by_parent, answer.isAdoptedFromPIDOnly,
+              let key = process.audit_token.map(ProcessKey.init), let forker = lineage.forker(of: key),
+              let named = answer.naming(forker) else { return }
+        setLaunchedByParent(named)
+    }
+}
+
+
 // MARK: - A capture lane's events
 extension ProcessLineage {
     /// Take in a fork, an exec or an exit a capture lane built, as its own client takes in the message
@@ -60,7 +75,8 @@ extension ProcessLineage {
         switch message.event {
         case .fork(let fork):
             guard let child = fork.child.audit_token.map(ProcessKey.init) else { return }
-            self.fork(child, from: process, launchedBy: Self.launcher(fork.launched_by_parent))
+            self.fork(child, from: process, launchedBy: Self.launcher(fork.launched_by_parent),
+                      token: fork.child.audit_token?.raw)
         case .exec(let exec):
             guard let key = exec.target.audit_token.map(ProcessKey.init) else { return }
             let target = exec.target
@@ -68,7 +84,7 @@ extension ProcessLineage {
                                      signingID: target.signing_id, teamID: target.team_id,
                                      codesigningType: target.codesigning_type.rawValue),
                       replacing: process, parent: target.parent_audit_token.map(ProcessKey.init),
-                      launchedBy: Self.launcher(exec.launched_by_parent), at: now)
+                      launchedBy: Self.launcher(exec.launched_by_parent), token: target.audit_token?.raw, at: now)
         case .exit:
             exit(process, at: now)
         default:

@@ -397,6 +397,7 @@
 		3D4F00000000000000000047 /* ProcessSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000046 /* ProcessSnapshot.swift */; };
 		3D4F00000000000000000045 /* ProcessLineage+Seeding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000044 /* ProcessLineage+Seeding.swift */; };
 		3D4F00000000000000000061 /* ProcessLineage+Discovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000060 /* ProcessLineage+Discovery.swift */; };
+		3D4F00000000000000000063 /* ProcessLineage+Launches.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000062 /* ProcessLineage+Launches.swift */; };
 		3D4F00000000000000000032 /* ProcessKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4F00000000000000000031 /* ProcessKey.swift */; };
 		7E5A1C0000000000000F0004 /* CommandLineToolEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C0000000000000F0003 /* CommandLineToolEngine.swift */; };
 		7E5A1C300000000000000002 /* LineageLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A1C300000000000000001 /* LineageLookup.swift */; };
@@ -1415,6 +1416,7 @@
 		3D4F00000000000000000046 /* ProcessSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessSnapshot.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000044 /* ProcessLineage+Seeding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessLineage+Seeding.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000060 /* ProcessLineage+Discovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessLineage+Discovery.swift"; sourceTree = "<group>"; };
+		3D4F00000000000000000062 /* ProcessLineage+Launches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProcessLineage+Launches.swift"; sourceTree = "<group>"; };
 		3D4F00000000000000000031 /* ProcessKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessKey.swift; sourceTree = "<group>"; };
 		7E5A1C0000000000000F0003 /* CommandLineToolEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLineToolEngine.swift; sourceTree = "<group>"; };
 		7E5A1C300000000000000001 /* LineageLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineageLookup.swift; sourceTree = "<group>"; };
@@ -3903,6 +3905,7 @@
 				3D4F00000000000000000046 /* ProcessSnapshot.swift */,
 				3D4F00000000000000000044 /* ProcessLineage+Seeding.swift */,
 				3D4F00000000000000000060 /* ProcessLineage+Discovery.swift */,
+				3D4F00000000000000000062 /* ProcessLineage+Launches.swift */,
 			);
 			path = Lineage;
 			sourceTree = "<group>";
@@ -6003,6 +6006,7 @@
 				3D4F00000000000000000047 /* ProcessSnapshot.swift in Sources */,
 				3D4F00000000000000000045 /* ProcessLineage+Seeding.swift in Sources */,
 				3D4F00000000000000000061 /* ProcessLineage+Discovery.swift in Sources */,
+				3D4F00000000000000000063 /* ProcessLineage+Launches.swift in Sources */,
 				3D4F00000000000000000032 /* ProcessKey.swift in Sources */,
 				CA9700000000000000000017 /* CaptureLane.swift in Sources */,
 				F17E7E000000000000000002 /* FileType.swift in Sources */,

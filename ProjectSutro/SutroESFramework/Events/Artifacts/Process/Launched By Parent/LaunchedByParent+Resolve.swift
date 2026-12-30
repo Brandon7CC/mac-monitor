@@ -168,6 +168,26 @@ extension LaunchedByParent {
 }
 
 
+// MARK: - A parent launchd adopted the process from
+extension LaunchedByParent {
+    /// Is it a parent launchd adopted the process from, known by its pid alone?
+    var isAdoptedFromPIDOnly: Bool {
+        source == .unixParent && audit_token == nil && (pid ?? 0) > Self.launchdPID
+    }
+
+    /// This answer with the token and path of the process that forked this one, for a parent launchd adopted the
+    /// process from.
+    ///
+    /// - Parameter forker: The process that forked it, as the lineage table linked them.
+    /// - Returns: The named answer, or `nil` when this one has more than a pid or the forker has another pid.
+    func naming(_ forker: (token: AuditToken?, path: String?, pid: Int32)) -> LaunchedByParent? {
+        guard isAdoptedFromPIDOnly, forker.pid == pid else { return nil }
+        return LaunchedByParent(source: source, audit_token: forker.token, pid: forker.pid, path: forker.path,
+                                launchd_job: launchd_job, resolved_by: resolved_by)
+    }
+}
+
+
 // MARK: - Process paths
 /// Executable paths of live processes, for naming a launched-by parent the message doesn't name.
 enum ProcessPath {

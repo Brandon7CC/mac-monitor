@@ -168,3 +168,116 @@ final class LaunchedByParentCaptureTests: XCTestCase {
         }
     }
 }
+
+
+// MARK: - A parent launchd adopted the process from
+extension LaunchedByParentCaptureTests {
+    /// The process lane's context with a lineage table.
+    ///
+    /// - Parameter lineage: The table.
+    /// - Returns: The context.
+    private func lane(_ lineage: ProcessLineage) -> LaneContext {
+        LaneContext(eventClass: .process, sensorID: "SENSOR", encoder: StreamingJSONEncoder(), lineage: lineage)
+    }
+
+    /// Serialize an event built from a record, as the lane does.
+    ///
+    /// - Parameters:
+    ///   - event: The event.
+    ///   - lineage: The lane's table.
+    /// - Returns: Its launched-by parent as sent.
+    /// - Throws: An `XCTest` failure if it wasn't encoded, or the error decoding it.
+    @discardableResult
+    private func send(_ event: Message, noting lineage: ProcessLineage) throws -> LaunchedByParent? {
+        let isFork = if case .fork = event.event { true } else { false }
+        let raw = rawMessage(type: isFork ? ES_EVENT_TYPE_NOTIFY_FORK : ES_EVENT_TYPE_NOTIFY_EXEC)
+        guard case .json(let data)? = MessageSerializer(processPath: { _, _ in nil })
+            .serialize(event, of: raw.message, in: lane(lineage)) else {
+            XCTFail("Not encoded")
+            return nil
+        }
+        return try JSONDecoder().decode(Message.self, from: data).createdLaunchedByParent
+    }
+
+    /// The exec of the shell's child, pid 402, after the shell (401) exited and launchd adopted the child.
+    ///
+    /// - Returns: The exec.
+    /// - Throws: The error reading the record.
+    private func orphanExec() throws -> Message {
+        let child = try esloggerProcess(pid: 402, pidversion: 4020, path: "/bin/zsh", parent: (1, 7),
+                                        originalPPID: 401)
+        let target = try esloggerProcess(pid: 402, pidversion: 4021, path: "/usr/bin/true", parent: (1, 7),
+                                         originalPPID: 401)
+        return try execMessage(by: child, of: target)
+    }
+
+    /// The shell's token, in audit session 100001.
+    private var adoptedShell: AuditToken { .fixture(pid: 401, pidversion: 4010, asid: 100_001) }
+
+    /// A table the lineage client told of the shell and its fork.
+    ///
+    /// - Returns: The table.
+    private func toldByTheClient() -> ProcessLineage {
+        let lineage = ProcessLineage()
+        let shell = ProcessKey(adoptedShell)
+        lineage.exec(ProcessProgram(key: shell, path: "/bin/zsh"),
+                     replacing: ProcessKey(pid: 401, pidversion: 4009), token: adoptedShell.raw, at: 0)
+        lineage.fork(ProcessKey(pid: 402, pidversion: 4020), from: shell)
+        return lineage
+    }
+
+    /// An orphan's parent is named by its token and path, from the program the table knows forked it.
+    ///
+    /// - Throws: The error reading a record.
+    func testAnAdoptedProcessesParentIsNamedFromTheTable() throws {
+        let lineage = toldByTheClient()
+        lineage.exit(ProcessKey(adoptedShell), at: ProcessInfo.processInfo.systemUptime)
+        XCTAssertEqual(try send(try orphanExec(), noting: lineage),
+                       .shell(token: adoptedShell, path: "/bin/zsh"))
+    }
+
+    /// The lane's own events tell the table each process's token, so a table no client told names the parent too.
+    ///
+    /// - Throws: The error reading a record.
+    func testTheLaneTellsTheTableEachToken() throws {
+        let lineage = ProcessLineage()
+        let shell = try esloggerProcess(pid: 401, pidversion: 4010, path: "/bin/zsh", parent: (1, 7))
+        let login = try esloggerProcess(pid: 401, pidversion: 4009, path: "/usr/bin/login", parent: (1, 7))
+        try send(try execMessage(by: login, of: shell), noting: lineage)
+        let child = try esloggerProcess(pid: 402, pidversion: 4020, path: "/bin/zsh", parent: (401, 4010))
+        try send(try forkMessage(by: shell, of: child), noting: lineage)
+        XCTAssertEqual(try send(try orphanExec(), noting: lineage),
+                       .shell(token: adoptedShell, path: "/bin/zsh"))
+    }
+
+    /// The link to the parent was made at the fork, so a process that reuses its pid long after isn't taken for it.
+    ///
+    /// - Throws: The error reading a record.
+    func testAReusedPIDIsNotTheAdoptedProcessesParent() throws {
+        let lineage = toldByTheClient()
+        let now = ProcessInfo.processInfo.systemUptime
+        lineage.exit(ProcessKey(adoptedShell), at: now - ProcessLineage.lingers - 1)
+        lineage.exec(ProcessProgram(key: ProcessKey(pid: 401, pidversion: 9000), path: "/usr/bin/other"),
+                     replacing: ProcessKey(pid: 401, pidversion: 8999),
+                     token: AuditToken.fixture(pid: 401, pidversion: 9000).raw, at: now)
+        XCTAssertNil(lineage.program(ProcessKey(adoptedShell)), "Forgotten")
+        XCTAssertEqual(try send(try orphanExec(), noting: lineage),
+                       .shell(token: adoptedShell, path: "/bin/zsh"))
+    }
+
+    /// Without a parent the table linked to the fork, or one with the pid the exec names, only the pid is known.
+    ///
+    /// - Throws: The error reading a record.
+    func testAnAdoptedProcessWithoutAKnownForkKeepsItsPIDAlone() throws {
+        let pidOnly = LaunchedByParent(source: .unixParent, audit_token: nil, pid: 401, path: nil,
+                                       resolved_by: .securityExtension)
+        XCTAssertEqual(try send(try orphanExec(), noting: ProcessLineage()), pidOnly, "No node")
+        let other = ProcessLineage()
+        other.seed([(ProcessProgram(key: ProcessKey(pid: 500, pidversion: 1), path: "/bin/bash"), 1)])
+        other.fork(ProcessKey(pid: 402, pidversion: 4020), from: ProcessKey(pid: 500, pidversion: 1))
+        XCTAssertEqual(try send(try orphanExec(), noting: other), pidOnly, "Another parent")
+        let seeded = ProcessLineage()
+        seeded.seed([(ProcessProgram(key: ProcessKey(pid: 402, pidversion: 4020), path: "/bin/zsh"), 1)])
+        XCTAssertEqual(try send(try orphanExec(), noting: seeded), pidOnly, "Adopted before the capture")
+    }
+}
