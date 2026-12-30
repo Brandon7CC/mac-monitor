@@ -37,8 +37,12 @@ indirect enum SchemaValue {
     case pattern(SchemaPattern)
     /// One string.
     case constant(String)
-    /// One of these strings: only from a `CaseIterable` source or the SDK's event list, so it can't drift.
+    /// One of these strings: only from a `CaseIterable` source, a table the record's names come from or the SDK's event
+    /// list, so it can't drift.
     case values([String])
+    /// A string, these the values the table it's named from has. It may hold others, such as `UNKNOWN(43)`, so they're
+    /// the schema's `examples`, not its `enum`.
+    case known([String])
     /// One of these integers: the SDK's event numbers.
     case integers([Int])
     /// An array of values.
@@ -184,8 +188,12 @@ func event(_ type: es_event_type_t, _ description: String, _ keys: [SchemaKey]) 
 ///   - name: eslogger's key.
 ///   - suffix: What Mac Monitor's key adds to it.
 ///   - description: What the integer is: the name's description says it's named from it.
+///   - names: The table the name comes from.
+///   - open: Does a value the table doesn't have get a name that says its number, such as `UNKNOWN(43)`?
 /// - Returns: The two keys.
-func named(_ name: String, suffix: String = "_string", _ description: String) -> [SchemaKey] {
+func named(_ name: String, suffix: String = "_string", _ description: String, _ names: ConstantNames,
+           open: Bool = false) -> [SchemaKey] {
     [eslogger(name, .integer, description),
-     enrichment(name + suffix, .string, "The name of `\(name)`, from the SDK's constants.")]
+     enrichment(name + suffix, open ? .known(names.named) : .values(names.all),
+                "The name of `\(name)`, from the SDK's constants.")]
 }

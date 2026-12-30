@@ -37,12 +37,12 @@ public extension StreamFilter.Predicate {
     /// reads those alone (``readsIndicatorHits``).
     ///
     /// - Parameters:
-    ///   - indicators: The indicators, as Settings > Indicators has them. Read only when the predicate names
-    ///     `indicators`.
+    ///   - indicators: The indicators, as Settings > Indicators has them, and the collections they name. Read only
+    ///     when the predicate names `indicators`.
     ///   - body: Evaluates the predicate on the events, on their context's queue.
     /// - Returns: What `body` returns.
     /// - Throws: What `body` throws.
-    func searching<T>(indicators: @autoclosure () -> [Indicator], _ body: () throws -> T) rethrows -> T {
+    func searching<T>(indicators: @autoclosure () -> IndicatorSet, _ body: () throws -> T) rethrows -> T {
         let listed: RecordIndicators? = readsIndicatorHits ? RecordIndicators(indicators())
             : readsIndicators ? .stored : nil
         return try RecordIndicators.encoding(with: listed, body)

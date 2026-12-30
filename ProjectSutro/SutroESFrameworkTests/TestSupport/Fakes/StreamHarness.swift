@@ -42,6 +42,9 @@ final class StreamHarness: NSObject, NSXPCListenerDelegate {
     ///   - flows: Reads every stream's network flows, and reports its status, such as a ``FlowClientHarness``'s
     ///     client. `nil` records none.
     ///   - scanner: Scans for every stream that asks to (`--yara-scan`). `nil` scans nothing.
+    ///   - lineage: The lineage client every stream holds, which a tree stream needs. `nil` holds none, so a tree
+    ///     stream fails.
+    ///   - treeReads: What every tree stream reads from the system, its roots included: the live system unless given.
     init(savedMutes: SavedMuteSet, capacity: Int = SensorXPC.maxCommandLineStreams, admits: Bool = true,
          grant: CommandLineGrant? = nil, admitting: ((NSXPCConnection?) -> CommandLineGrant)? = nil,
          refusals: [Int: NewClientResult] = [:], serializer: any EventSerializing = StubSerializer.globalSequence,
@@ -50,7 +53,7 @@ final class StreamHarness: NSObject, NSXPCListenerDelegate {
                                                               false) },
          probe: @escaping () -> NewClientResult = { .success }, updates: SensorUpdating? = nil,
          closed: @escaping () -> Void = {}, holdsSyncs: Bool = false, flows: NetworkStatisticsClient? = nil,
-         scanner: FileScanner? = nil) {
+         scanner: FileScanner? = nil, lineage: LineageMonitor? = nil, treeReads: ProcessTree.Reads = .live) {
         let (made, releases) = (madeFactories, releaseCount)
         let fixed = grant ?? (admits ? .everything : .refused(CommandLineAccess.needsRoot))
         service = StreamService(savedMutes: savedMutes, savedIndicators: savedIndicators,
@@ -61,9 +64,10 @@ final class StreamHarness: NSObject, NSXPCListenerDelegate {
             factory.holdsSyncs = holdsSyncs
             made.append(factory)
             return try CaptureSession(configuration, clients: factory, serializer: serializer,
-                                      sensorID: { "SENSOR" }, scanner: scanner, flows: flows, emit: emit)
+                                      sensorID: { "SENSOR" }, scanner: scanner, lineage: lineage, flows: flows,
+                                      emit: emit)
         }, released: { releases.withLock { $0 += 1 } }, closed: closed, appCapture: appCapture, probe: probe,
-                                updates: updates, flows: flows)
+                                updates: updates, flows: flows, treeReads: treeReads)
         super.init()
         listener.delegate = self
         listener.activate()

@@ -83,6 +83,23 @@ final class FieldFilterConflictsTests: XCTestCase {
         XCTAssertEqual(FieldFilter.conflicts(of: [filter], with: Indicator.defaults), [], "None of Mac Monitor's own")
     }
 
+    /// A threshold whose predicate can only match an unmodified close counts nothing, so it can never tag an event,
+    /// and says so as a rule on one event does. One whose predicate still has events to count isn't warned about.
+    func testAStarvedThresholdCantMatch() {
+        let threshold = { (predicate: String) in
+            Indicator(name: "Read often", description: "", symbol: "star", color: .blue,
+                      rule: .threshold(IndicatorThreshold(predicate: predicate, matches: 10, within: 60)))
+        }
+        let starved = threshold("event.close != nil AND event.close.modified == NO")
+        let conflicts = FieldFilter.conflicts(of: [filter], with: [starved])
+        XCTAssertEqual(conflicts, [FieldFilterConflict(indicator: starved.id, name: "Read often", step: nil,
+                                                       filter: filter)])
+        XCTAssertEqual(conflicts.map(\.explanation),
+                       ["“Read often” can't match: it needs the unmodified close of a file."])
+        let fed = threshold("event.close != nil AND event.close.modified == YES")
+        XCTAssertEqual(FieldFilter.conflicts(of: [filter], with: [fed]), [])
+    }
+
     /// `macmonitor stream` says the same of the filters the Security Extension applied, and how to see every close.
     func testTheStreamsWarning() {
         let rule = ownIndicator("Read and closed", "event.close != nil AND event.close.modified == NO")

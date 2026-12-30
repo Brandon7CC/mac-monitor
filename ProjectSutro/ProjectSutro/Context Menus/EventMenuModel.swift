@@ -34,6 +34,10 @@ struct EventMenuFacts {
     /// Was the event recorded on this Mac (rather than read from a trace)? Only then can a path be muted, or the event
     /// type unsubscribed from.
     let isRecorded: Bool
+    /// The events New Indicator from Event starts from: the right-clicked one, or the selection it's part of.
+    var selection: [UUID]
+    /// May the Mac's indicators be changed, so New Indicator from Event is offered?
+    var canAddIndicator: Bool
 
     /// Which menu the event gets, and so which Settings switches decide its items.
     var kind: ContextMenuKind { isExec ? .exec : .other }
@@ -43,8 +47,10 @@ struct EventMenuFacts {
     /// - Parameters:
     ///   - message: The right-clicked event.
     ///   - isRecorded: Was it recorded on this Mac, rather than read from a trace?
+    ///   - selection: The events New Indicator from Event starts from, or `nil` for the right-clicked one.
+    ///   - canAddIndicator: May the Mac's indicators be changed?
     /// - Returns: The facts, or `nil` for an event without a type, which gets no menu.
-    init?(message: ESMessage, isRecorded: Bool) {
+    init?(message: ESMessage, isRecorded: Bool, selection: [UUID]? = nil, canAddIndicator: Bool = false) {
         guard let eventType = message.es_event_type else { return nil }
         let exec = message.event.exec
         /// A flow's row stores "Not supported" as its target path, which no mute or filter can use.
@@ -52,12 +58,13 @@ struct EventMenuFacts {
                   processName: message.process.executable?.name, euid: message.process.euid_human,
                   targetPath: message.isNetworkFlow ? "" : message.target_path ?? "", isExec: exec != nil,
                   execTargetPath: exec?.target.executable?.path, execTargetName: exec?.target.executable?.name,
-                  isRecorded: isRecorded)
+                  isRecorded: isRecorded, selection: selection ?? [message.id], canAddIndicator: canAddIndicator)
     }
 
     /// The facts as given, for an event that isn't in the store.
     init(eventID: UUID, eventType: String, processPath: String?, processName: String?, euid: String?,
-         targetPath: String, isExec: Bool, execTargetPath: String?, execTargetName: String?, isRecorded: Bool) {
+         targetPath: String, isExec: Bool, execTargetPath: String?, execTargetName: String?, isRecorded: Bool,
+         selection: [UUID], canAddIndicator: Bool) {
         self.eventID = eventID
         self.eventType = eventType
         self.processPath = processPath
@@ -68,6 +75,8 @@ struct EventMenuFacts {
         self.execTargetPath = execTargetPath
         self.execTargetName = execTargetName
         self.isRecorded = isRecorded
+        self.selection = selection
+        self.canAddIndicator = canAddIndicator
     }
 
     /// A recorded sample event for Settings > Context Menus' preview: `zsh` running `curl`, or `curl` opening a file.
@@ -75,13 +84,13 @@ struct EventMenuFacts {
     /// - Parameter kind: Which menu.
     /// - Returns: The sample's facts.
     static func sample(_ kind: ContextMenuKind) -> EventMenuFacts {
-        let exec = kind == .exec
-        return EventMenuFacts(eventID: UUID(),
+        let exec = kind == .exec, eventID = UUID()
+        return EventMenuFacts(eventID: eventID,
                               eventType: exec ? "ES_EVENT_TYPE_NOTIFY_EXEC" : "ES_EVENT_TYPE_NOTIFY_OPEN",
                               processPath: exec ? "/bin/zsh" : "/usr/bin/curl", processName: exec ? "zsh" : "curl",
                               euid: "root", targetPath: exec ? "" : "/private/tmp/report.txt", isExec: exec,
                               execTargetPath: exec ? "/usr/bin/curl" : nil, execTargetName: exec ? "curl" : nil,
-                              isRecorded: true)
+                              isRecorded: true, selection: [eventID], canAddIndicator: true)
     }
 }
 
@@ -106,6 +115,14 @@ enum EventMenuAction {
     case mute(String, es_mute_path_type_t, events: [String])
     /// Stop Endpoint Security delivering this event type. A network flow event stops both flow events.
     case unsubscribe(String)
+    /// Open a new indicator's editor with Start from an Event on these events.
+    case newIndicator([UUID])
+
+    /// - Parameter count: How many events it starts from.
+    /// - Returns: New Indicator from Event's title, which names a sequence and its count for two or more events.
+    static func newIndicatorTitle(_ count: Int) -> String {
+        count > 1 ? "New Sequence from \(count) Events…" : "New Indicator from Event…"
+    }
 
     /// Do it.
     ///
@@ -141,6 +158,8 @@ enum EventMenuAction {
             /// Record network flows turns both flow events on and off together.
             let names = MacMonitorEvent(name: eventType) == nil ? [eventType] : MacMonitorEvent.allCases.map(\.name)
             names.forEach { manager.setSubscription($0, enabled: false) }
+        case .newIndicator(let ids):
+            openWindow(value: IndicatorEditing.new(Indicator.new(), events: ids))
         }
     }
 }
@@ -166,7 +185,8 @@ enum EventMenuEntry {
         entries(facts) { $0.binding(prefs, for: facts.kind).wrappedValue }
     }
 
-    /// An event's menu: "Event metadata", the filters, "Select", and "Advanced".
+    /// An event's menu: "Event metadata", New Indicator from Event while indicators may change, the filters,
+    /// "Select", and "Advanced".
     ///
     /// While a trace is open the items that change what the Security Extension records (mute and unsubscribe) are left
     /// out, and so is "Advanced" if that leaves it empty. "Select" is left out for a process without a path, as a
@@ -178,7 +198,12 @@ enum EventMenuEntry {
     /// - Returns: The menu's lines, in order.
     static func entries(_ facts: EventMenuFacts, isOn: (ContextMenuOption) -> Bool) -> [EventMenuEntry] {
         let sections = facts.isExec ? execSections(facts, isOn: isOn) : otherSections(facts, isOn: isOn)
-        var entries: [EventMenuEntry] = [.item("Event metadata", .openFacts(facts.eventID)), .separator]
+        var entries: [EventMenuEntry] = [.item("Event metadata", .openFacts(facts.eventID))]
+        if facts.canAddIndicator {
+            entries.append(.item(EventMenuAction.newIndicatorTitle(facts.selection.count),
+                                 .newIndicator(facts.selection)))
+        }
+        entries.append(.separator)
         entries += sections.filters
         if !sections.select.isEmpty {
             entries += [.separator, .header("Select")]
@@ -302,7 +327,8 @@ struct EventMenuView: View {
 
     /// The menu's lines: nothing for an event without a type.
     private var entries: [EventMenuEntry] {
-        guard let facts = EventMenuFacts(message: message, isRecorded: !manager.coreDataContainer.isShowingTrace)
+        guard let facts = EventMenuFacts(message: message, isRecorded: !manager.coreDataContainer.isShowingTrace,
+                                         canAddIndicator: IndicatorStore.shared.canChangeIndicators)
         else { return [] }
         return EventMenuEntry.entries(facts, prefs: prefs)
     }

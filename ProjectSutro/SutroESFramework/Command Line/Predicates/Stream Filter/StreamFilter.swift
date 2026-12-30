@@ -62,8 +62,11 @@ public struct StreamFilter: Equatable {
 
     /// An `NSPredicate`, as typed, that only compares the record's values (``PredicateGuard``).
     public struct Predicate: Equatable {
-        /// The longest predicate taken, in characters.
+        /// The longest predicate taken, in UTF-16 units.
         public static let maxLength = 4096
+        /// The deepest a parsed predicate's conditions and expressions may nest: the compiler's 32 levels of
+        /// parentheses, with room for what a `SUBQUERY` or a function adds.
+        static let maxNesting = 48
         /// What was typed.
         public let source: String
         /// Who its errors are for.
@@ -94,7 +97,7 @@ public struct StreamFilter: Equatable {
         /// - Parameters:
         ///   - source: The predicate's format.
         ///   - audience: Who its errors are for.
-        ///   - maxLength: The longest predicate taken, in characters.
+        ///   - maxLength: The longest predicate taken, in UTF-16 units.
         /// - Throws: ``CommandLineUsageError`` if it's too long, `NSPredicate` can't read it, or it does more than
         ///   compare values, and for an indicator, if it compares two key paths in a way the Security Extension
         ///   doesn't.
@@ -110,7 +113,9 @@ public struct StreamFilter: Equatable {
             self.parsed = parsed
             matches = BoundedMatches()
             related = RelatedEvents(matches: matches)
-            predicate = try matches.rewrite(related.rewrite(parsed, for: audience), for: audience)
+            /// `ANY` of a key inside an array of objects is evaluated as its `SUBQUERY`, as the compiler reads it.
+            predicate = try matches.rewrite(related.rewrite(parsed.loweringAnyInsideLists(), for: audience),
+                                            for: audience)
             self.source = source
             self.audience = audience
         }
@@ -121,15 +126,21 @@ public struct StreamFilter: Equatable {
         /// - Parameters:
         ///   - source: The predicate's format.
         ///   - audience: Who its errors are for.
-        ///   - maxLength: The longest predicate taken, in characters.
+        ///   - maxLength: The longest predicate taken, in UTF-16 units.
         /// - Returns: The predicate, parsed and checked (``parsed``).
         /// - Throws: ``CommandLineUsageError`` if it's too long, `NSPredicate` can't read it, or it does more than
         ///   compare values.
         static func parse(_ source: String, for audience: PredicateAudience,
                           maxLength: Int = maxLength) throws -> NSPredicate {
-            guard source.count <= maxLength else {
+            /// Counted in UTF-16 units, at least one per character, so combining marks can't hide a long text behind
+            /// a short count.
+            guard source.utf16.count <= maxLength else {
                 throw CommandLineUsageError("\(audience.name) can't be longer than \(Self.maxLength) characters.",
                                             command: audience.command)
+            }
+            /// `NSPredicate`'s scanner stops at a NUL, and can then end the process inside a string.
+            guard !source.utf8.contains(0) else {
+                throw CommandLineUsageError("\(audience.name) can't have a NUL character.", command: audience.command)
             }
             /// `NSPredicate`'s scanner ends the process on some unclosed strings.
             guard !PredicateText.endsInsideQuote(source) else {
@@ -145,6 +156,12 @@ public struct StreamFilter: Equatable {
                 let reason = error.localizedDescription.hasSuffix(".") ? error.localizedDescription
                     : error.localizedDescription + "."
                 throw CommandLineUsageError("\(audience.name) can't read '\(source)': \(reason)",
+                                            command: audience.command)
+            }
+            /// Checked before anything walks it, without formatting it: walking or printing a deep chain, such as
+            /// `1 + 1 + ...` with no parentheses, overflows a dispatch queue's stack.
+            guard parsed.nestingDepth(upTo: Self.maxNesting) <= Self.maxNesting else {
+                throw CommandLineUsageError("\(audience.name) nests more than \(Self.maxNesting) levels deep.",
                                             command: audience.command)
             }
             try PredicateGuard.check(parsed, for: audience)

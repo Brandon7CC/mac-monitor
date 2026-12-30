@@ -21,6 +21,13 @@ import Foundation
 ///
 /// An entry a newer Mac Monitor wrote, such as a kind of rule this build doesn't know, is kept as ``newer`` when its
 /// `minEngine` says it needs that newer Mac Monitor. Any other entry that doesn't read fails the whole pack.
+///
+/// A pack can also carry collections (`"collections": [ { "name": "launch_folders", ... } ]`, as a Mac saves them),
+/// and an entry that uses some has its `predicate` expanded, as Mac Monitor 3.3 and earlier run it, and the same
+/// predicate with each `IN $name` left as written, as `predicateWithCollections`. Mac Monitor 3.3 ignores both keys.
+/// This build runs and shows the second when the pack carries every collection it names and expanding the second with
+/// them gives the first exactly. Otherwise it runs the first. The indicator then has the second as its
+/// ``Indicator/rule`` and the first as its ``Indicator/expandedRule``.
 public struct IndicatorPack: Decodable, Equatable {
     /// What the pack says about itself.
     public struct Header: Decodable, Equatable {
@@ -67,9 +74,22 @@ public struct IndicatorPack: Decodable, Equatable {
     public let indicators: [Indicator]
     /// The entries a newer Mac Monitor wrote that this build can't read, in the pack's order.
     public let newer: [Newer]
+    /// The collections the pack carries, which are built in to a Mac that has the pack: those that pass the checks a
+    /// Mac's own do (``IndicatorCollection/problem``), the first of each name.
+    public let collections: IndicatorCollections
+    /// The indicators whose `predicateWithCollections` this build didn't use, in the pack's order, so each runs as its
+    /// expanded predicate: the form names a collection the pack lacks or doesn't pass, or expanding it with the pack's
+    /// gives something other than the predicate, byte for byte. `macmonitor indicators test` fails on any, since a
+    /// pack that carries a form should have it used.
+    public let ignoredForms: [Indicator]
 
     private enum CodingKeys: String, CodingKey {
-        case format, version, pack, indicators
+        case format, version, pack, indicators, collections
+    }
+
+    /// The key of an entry's predicate with its collections named.
+    private enum FormKey: String, CodingKey {
+        case form = "predicateWithCollections"
     }
 
     /// Decode a payload, each entry on its own.
@@ -83,8 +103,40 @@ public struct IndicatorPack: Decodable, Equatable {
         version = try container.decode(Int.self, forKey: .version)
         pack = try container.decode(Header.self, forKey: .pack)
         let entries = try container.decode([Entry].self, forKey: .indicators)
-        indicators = entries.compactMap { if case .read(let indicator) = $0 { indicator } else { nil } }
+        let listed = (try? container.decodeIfPresent([Lossy<IndicatorCollection>].self, forKey: .collections)) ?? []
+        collections = IndicatorCollections(keeping: listed.compactMap(\.value).filter { $0.problem == nil })
+        let built = collections
+        var ignored: [Indicator] = []
+        indicators = entries.compactMap {
+            guard case .read(let indicator, let form) = $0 else { return nil }
+            let resolved = Self.resolving(indicator, form: form, with: built)
+            if form != nil, resolved.expandedRule == nil { ignored.append(resolved) }
+            return resolved
+        }
+        ignoredForms = ignored
         newer = entries.compactMap { if case .newer(let entry) = $0 { entry } else { nil } }
+    }
+
+    /// An entry that has its collections named, when it can be run that way here.
+    ///
+    /// - Parameters:
+    ///   - indicator: The entry, with its expanded predicate.
+    ///   - form: The same predicate with each use of a collection left as written, or `nil` for an entry without.
+    ///   - collections: The pack's collections.
+    /// - Returns: The indicator that runs `form` and keeps its expanded predicate as ``Indicator/expandedRule``, when
+    ///   it's a rule on one event, every collection `form` names is in the pack and expanding it gives the
+    ///   predicate byte for byte. Otherwise the entry as it is.
+    static func resolving(_ indicator: Indicator, form: String?, with collections: IndicatorCollections) -> Indicator {
+        let names = form.map(IndicatorCollections.names(in:)) ?? []
+        guard let form, case .event(let expanded) = indicator.rule, !names.isEmpty,
+              names.allSatisfy({ collections[$0] != nil }),
+              let rebuilt = try? collections.expanded(form), rebuilt.utf8.elementsEqual(expanded.utf8) else {
+            return indicator
+        }
+        var named = indicator
+        named.rule = .event(form)
+        named.expandedRule = .event(expanded)
+        return named
     }
 
     /// Read a pack's payload and check it: the indicator file at a version from 2 to the newest this build reads, a
@@ -165,14 +217,15 @@ public struct IndicatorPack: Decodable, Equatable {
 
     /// One of the pack's entries: an indicator this build reads, or one a newer Mac Monitor wrote.
     private enum Entry: Decodable {
-        case read(Indicator)
+        case read(Indicator, form: String?)
         case newer(Newer)
 
         /// - Parameter decoder: The decoder.
         /// - Throws: The indicator's error, for an entry that doesn't read and doesn't need a newer Mac Monitor.
         init(from decoder: Decoder) throws {
             do {
-                self = .read(try Indicator(from: decoder))
+                let form = try? decoder.container(keyedBy: FormKey.self).decodeIfPresent(String.self, forKey: .form)
+                self = .read(try Indicator(from: decoder), form: form)
             } catch {
                 guard let entry = try? Newer(from: decoder), entry.minEngine > Indicator.engineVersion else {
                     throw error

@@ -1,0 +1,2522 @@
+{
+  "cases": [
+    {
+      "name": "Literals join into one IN set",
+      "collections": [
+        {
+          "name": "signing_ids",
+          "description": "The signing ids.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "com.apple.Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "com.google.Chrome"
+            },
+            {
+              "kind": "literal",
+              "value": "org.mozilla.firefox"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.signing_id IN $signing_ids",
+      "expanded": "process.signing_id IN {\"com.apple.Safari\", \"com.google.Chrome\", \"org.mozilla.firefox\"}"
+    },
+    {
+      "name": "One literal is one ==",
+      "collections": [
+        {
+          "name": "download_tool",
+          "description": "The download tool.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "curl"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $download_tool",
+      "expanded": "process.executable.name == \"curl\""
+    },
+    {
+      "name": "A subpath is the folder and what's in it",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $launch_folders",
+      "expanded": "target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\""
+    },
+    {
+      "name": "A prefix",
+      "collections": [
+        {
+          "name": "temporary_folders",
+          "description": "The temporary folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "prefix",
+              "value": "/private/tmp/"
+            },
+            {
+              "kind": "prefix",
+              "value": "/private/var/folders/"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.path IN $temporary_folders",
+      "expanded": "process.executable.path BEGINSWITH \"/private/tmp/\" OR process.executable.path BEGINSWITH \"/private/var/folders/\""
+    },
+    {
+      "name": "A suffix",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $script_suffixes",
+      "expanded": "target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\""
+    },
+    {
+      "name": "Contains",
+      "collections": [
+        {
+          "name": "secret_words",
+          "description": "The secret words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "password"
+            },
+            {
+              "kind": "contains",
+              "value": "token"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec.command_line IN $secret_words",
+      "expanded": "event.exec.command_line CONTAINS \"password\" OR event.exec.command_line CONTAINS \"token\""
+    },
+    {
+      "name": "Like",
+      "collections": [
+        {
+          "name": "plist_patterns",
+          "description": "The plist patterns.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "like",
+              "value": "/Library/*/com.*.plist"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $plist_patterns",
+      "expanded": "target_path LIKE \"/Library/*/com.*.plist\""
+    },
+    {
+      "name": "Home",
+      "collections": [
+        {
+          "name": "ssh_files",
+          "description": "The ssh files.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "home",
+              "value": ".ssh/authorized_keys"
+            },
+            {
+              "kind": "home",
+              "value": ".ssh/id_rsa"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $ssh_files",
+      "expanded": "(target_path LIKE \"/Users/*/.ssh/authorized_keys\" AND NOT target_path LIKE \"/Users/*/*/.ssh/authorized_keys\") OR target_path == \"/private/var/root/.ssh/authorized_keys\" OR (target_path LIKE \"/Users/*/.ssh/id_rsa\" AND NOT target_path LIKE \"/Users/*/*/.ssh/id_rsa\") OR target_path == \"/private/var/root/.ssh/id_rsa\""
+    },
+    {
+      "name": "A home subpath",
+      "collections": [
+        {
+          "name": "agent_folders",
+          "description": "The agent folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "home_subpath",
+              "value": "Library/LaunchAgents"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $agent_folders",
+      "expanded": "(target_path LIKE \"/Users/*/Library/LaunchAgents\" AND NOT target_path LIKE \"/Users/*/*/Library/LaunchAgents\") OR (target_path LIKE \"/Users/*/Library/LaunchAgents/*\" AND NOT target_path LIKE \"/Users/*/*/Library/LaunchAgents/*\") OR target_path == \"/private/var/root/Library/LaunchAgents\" OR target_path BEGINSWITH \"/private/var/root/Library/LaunchAgents/\""
+    },
+    {
+      "name": "A home prefix",
+      "collections": [
+        {
+          "name": "browser_data",
+          "description": "The browser data.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "home_prefix",
+              "value": "Library/Application Support/Google"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $browser_data",
+      "expanded": "(target_path LIKE \"/Users/*/Library/Application Support/Google*\" AND NOT target_path LIKE \"/Users/*/*/Library/Application Support/Google*\") OR target_path BEGINSWITH \"/private/var/root/Library/Application Support/Google\""
+    },
+    {
+      "name": "Literals go where the first one is",
+      "collections": [
+        {
+          "name": "shells",
+          "description": "The shells.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/bin/sh"
+            },
+            {
+              "kind": "subpath",
+              "value": "/usr/local/bin"
+            },
+            {
+              "kind": "literal",
+              "value": "/bin/zsh"
+            },
+            {
+              "kind": "suffix",
+              "value": "/python3"
+            },
+            {
+              "kind": "home",
+              "value": ".zshrc"
+            },
+            {
+              "kind": "literal",
+              "value": "/bin/bash"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.path IN $shells",
+      "expanded": "process.executable.path IN {\"/bin/sh\", \"/bin/zsh\", \"/bin/bash\"} OR process.executable.path == \"/usr/local/bin\" OR process.executable.path BEGINSWITH \"/usr/local/bin/\" OR process.executable.path ENDSWITH \"/python3\" OR (process.executable.path LIKE \"/Users/*/.zshrc\" AND NOT process.executable.path LIKE \"/Users/*/*/.zshrc\") OR process.executable.path == \"/private/var/root/.zshrc\""
+    },
+    {
+      "name": "Kinds that match any value on a field that isn't a path",
+      "collections": [
+        {
+          "name": "remote_hosts",
+          "description": "The remote hosts.",
+          "holds": "hosts",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".onion"
+            },
+            {
+              "kind": "literal",
+              "value": "api.example.com"
+            },
+            {
+              "kind": "contains",
+              "value": "pastebin"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.new_flow.remote_hostname IN $remote_hosts",
+      "expanded": "event.new_flow.remote_hostname ENDSWITH \".onion\" OR event.new_flow.remote_hostname == \"api.example.com\" OR event.new_flow.remote_hostname CONTAINS \"pastebin\""
+    },
+    {
+      "name": "Case-insensitive literals are each ==[c]",
+      "collections": [
+        {
+          "name": "browser_names",
+          "description": "The browser names.",
+          "holds": "processes",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "Google Chrome"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $browser_names",
+      "expanded": "process.executable.name ==[c] \"Safari\" OR process.executable.name ==[c] \"Google Chrome\""
+    },
+    {
+      "name": "One case-insensitive literal",
+      "collections": [
+        {
+          "name": "script_runner",
+          "description": "The script runner.",
+          "holds": "processes",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "osascript"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $script_runner",
+      "expanded": "process.executable.name ==[c] \"osascript\""
+    },
+    {
+      "name": "Every kind case-insensitive",
+      "collections": [
+        {
+          "name": "shells_any_case",
+          "description": "The shells any case.",
+          "holds": "paths",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/bin/sh"
+            },
+            {
+              "kind": "subpath",
+              "value": "/usr/local/bin"
+            },
+            {
+              "kind": "literal",
+              "value": "/bin/zsh"
+            },
+            {
+              "kind": "suffix",
+              "value": "/python3"
+            },
+            {
+              "kind": "home",
+              "value": ".zshrc"
+            },
+            {
+              "kind": "literal",
+              "value": "/bin/bash"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.path IN $shells_any_case",
+      "expanded": "process.executable.path ==[c] \"/bin/sh\" OR process.executable.path ==[c] \"/bin/zsh\" OR process.executable.path ==[c] \"/bin/bash\" OR process.executable.path ==[c] \"/usr/local/bin\" OR process.executable.path BEGINSWITH[c] \"/usr/local/bin/\" OR process.executable.path ENDSWITH[c] \"/python3\" OR (process.executable.path LIKE[c] \"/Users/*/.zshrc\" AND NOT process.executable.path LIKE[c] \"/Users/*/*/.zshrc\") OR process.executable.path ==[c] \"/private/var/root/.zshrc\""
+    },
+    {
+      "name": "A case-insensitive like",
+      "collections": [
+        {
+          "name": "bands",
+          "description": "The bands.",
+          "holds": "paths",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "like",
+              "value": "*/bands/*"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $bands",
+      "expanded": "target_path LIKE[c] \"*/bands/*\""
+    },
+    {
+      "name": "ANY on a list of strings",
+      "collections": [
+        {
+          "name": "secret_words",
+          "description": "The secret words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "password"
+            },
+            {
+              "kind": "contains",
+              "value": "token"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY event.exec.args IN $secret_words",
+      "expanded": "ANY event.exec.args CONTAINS \"password\" OR ANY event.exec.args CONTAINS \"token\""
+    },
+    {
+      "name": "ANY on the lineage's paths",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY lineage.paths IN $launch_folders",
+      "expanded": "ANY lineage.paths == \"/Library/LaunchAgents\" OR ANY lineage.paths BEGINSWITH \"/Library/LaunchAgents/\" OR ANY lineage.paths == \"/Library/LaunchDaemons\" OR ANY lineage.paths BEGINSWITH \"/Library/LaunchDaemons/\""
+    },
+    {
+      "name": "ANY on the launched-by parent's paths",
+      "collections": [
+        {
+          "name": "temporary_folders",
+          "description": "The temporary folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "prefix",
+              "value": "/private/tmp/"
+            },
+            {
+              "kind": "prefix",
+              "value": "/private/var/folders/"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY launched_by.paths IN $temporary_folders",
+      "expanded": "ANY launched_by.paths BEGINSWITH \"/private/tmp/\" OR ANY launched_by.paths BEGINSWITH \"/private/var/folders/\""
+    },
+    {
+      "name": "A lineage field",
+      "collections": [
+        {
+          "name": "secret_words",
+          "description": "The secret words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "password"
+            },
+            {
+              "kind": "contains",
+              "value": "token"
+            }
+          ]
+        }
+      ],
+      "predicate": "lineage.process.command_line IN $secret_words",
+      "expanded": "lineage.process.command_line CONTAINS \"password\" OR lineage.process.command_line CONTAINS \"token\""
+    },
+    {
+      "name": "NOT before a use",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.create != nil AND NOT target_path IN $script_suffixes",
+      "expanded": "event.create != nil AND NOT (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\")"
+    },
+    {
+      "name": "NOT before ANY",
+      "collections": [
+        {
+          "name": "shells_any_case",
+          "description": "The shells any case.",
+          "holds": "paths",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/bin/sh"
+            },
+            {
+              "kind": "subpath",
+              "value": "/usr/local/bin"
+            },
+            {
+              "kind": "literal",
+              "value": "/bin/zsh"
+            },
+            {
+              "kind": "suffix",
+              "value": "/python3"
+            },
+            {
+              "kind": "home",
+              "value": ".zshrc"
+            },
+            {
+              "kind": "literal",
+              "value": "/bin/bash"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec != nil AND NOT ANY lineage.paths IN $shells_any_case",
+      "expanded": "event.exec != nil AND NOT (ANY lineage.paths ==[c] \"/bin/sh\" OR ANY lineage.paths ==[c] \"/bin/zsh\" OR ANY lineage.paths ==[c] \"/bin/bash\" OR ANY lineage.paths ==[c] \"/usr/local/bin\" OR ANY lineage.paths BEGINSWITH[c] \"/usr/local/bin/\" OR ANY lineage.paths ENDSWITH[c] \"/python3\" OR (ANY lineage.paths LIKE[c] \"/Users/*/.zshrc\" AND NOT ANY lineage.paths LIKE[c] \"/Users/*/*/.zshrc\") OR ANY lineage.paths ==[c] \"/private/var/root/.zshrc\")"
+    },
+    {
+      "name": "NOT before a use among alternatives",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path ENDSWITH \".x\" OR NOT target_path IN $script_suffixes",
+      "expanded": "target_path ENDSWITH \".x\" OR NOT (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\")"
+    },
+    {
+      "name": "NOT before a group of uses",
+      "collections": [
+        {
+          "name": "signing_ids",
+          "description": "The signing ids.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "com.apple.Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "com.google.Chrome"
+            },
+            {
+              "kind": "literal",
+              "value": "org.mozilla.firefox"
+            }
+          ]
+        },
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec != nil AND NOT (process.signing_id IN $signing_ids OR process.executable.path IN $launch_folders)",
+      "expanded": "event.exec != nil AND NOT (process.signing_id IN {\"com.apple.Safari\", \"com.google.Chrome\", \"org.mozilla.firefox\"} OR process.executable.path == \"/Library/LaunchAgents\" OR process.executable.path BEGINSWITH \"/Library/LaunchAgents/\" OR process.executable.path == \"/Library/LaunchDaemons\" OR process.executable.path BEGINSWITH \"/Library/LaunchDaemons/\")"
+    },
+    {
+      "name": "A use joined by AND",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.create != nil AND target_path IN $launch_folders",
+      "expanded": "event.create != nil AND (target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\")"
+    },
+    {
+      "name": "A use among alternatives",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path ENDSWITH \".x\" OR target_path IN $script_suffixes",
+      "expanded": "target_path ENDSWITH \".x\" OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\""
+    },
+    {
+      "name": "Uses in an OR group inside AND",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        },
+        {
+          "name": "temporary_folders",
+          "description": "The temporary folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "prefix",
+              "value": "/private/tmp/"
+            },
+            {
+              "kind": "prefix",
+              "value": "/private/var/folders/"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec != nil AND (target_path IN $script_suffixes OR process.executable.path IN $temporary_folders)",
+      "expanded": "event.exec != nil AND (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\" OR process.executable.path BEGINSWITH \"/private/tmp/\" OR process.executable.path BEGINSWITH \"/private/var/folders/\")"
+    },
+    {
+      "name": "A use in an AND group inside OR",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec != nil OR (target_path IN $script_suffixes AND process.audit_token.pid > 1)",
+      "expanded": "event.exec != nil OR ((target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\") AND process.audit_token.pid > 1)"
+    },
+    {
+      "name": "A use after AND in a list that has OR too",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec != nil OR event.create != nil AND target_path IN $script_suffixes",
+      "expanded": "event.exec != nil OR event.create != nil AND (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\")"
+    },
+    {
+      "name": "A use alone in parentheses",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.create != nil AND (target_path IN $launch_folders)",
+      "expanded": "event.create != nil AND (target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\")"
+    },
+    {
+      "name": "Two collections in one predicate",
+      "collections": [
+        {
+          "name": "signing_ids",
+          "description": "The signing ids.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "com.apple.Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "com.google.Chrome"
+            },
+            {
+              "kind": "literal",
+              "value": "org.mozilla.firefox"
+            }
+          ]
+        },
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.create != nil AND process.signing_id IN $signing_ids AND target_path IN $launch_folders",
+      "expanded": "event.create != nil AND process.signing_id IN {\"com.apple.Safari\", \"com.google.Chrome\", \"org.mozilla.firefox\"} AND (target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\")"
+    },
+    {
+      "name": "One collection used twice",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.rename.source.path IN $launch_folders OR event.rename.destination.existing_file.path IN $launch_folders",
+      "expanded": "event.rename.source.path == \"/Library/LaunchAgents\" OR event.rename.source.path BEGINSWITH \"/Library/LaunchAgents/\" OR event.rename.source.path == \"/Library/LaunchDaemons\" OR event.rename.source.path BEGINSWITH \"/Library/LaunchDaemons/\" OR event.rename.destination.existing_file.path == \"/Library/LaunchAgents\" OR event.rename.destination.existing_file.path BEGINSWITH \"/Library/LaunchAgents/\" OR event.rename.destination.existing_file.path == \"/Library/LaunchDaemons\" OR event.rename.destination.existing_file.path BEGINSWITH \"/Library/LaunchDaemons/\""
+    },
+    {
+      "name": "An array's count",
+      "collections": [
+        {
+          "name": "argument_counts",
+          "description": "The argument counts.",
+          "holds": "other",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "1"
+            },
+            {
+              "kind": "literal",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec != nil AND event.exec.args.@count IN $argument_counts",
+      "expanded": "event.exec != nil AND event.exec.args.@count IN {\"1\", \"2\"}"
+    },
+    {
+      "name": "Inside a SUBQUERY of strings",
+      "collections": [
+        {
+          "name": "secret_words",
+          "description": "The secret words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "password"
+            },
+            {
+              "kind": "contains",
+              "value": "token"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(event.exec.args, $arg, $arg IN $secret_words).@count > 0",
+      "expanded": "SUBQUERY(event.exec.args, $arg, $arg CONTAINS \"password\" OR $arg CONTAINS \"token\").@count > 0"
+    },
+    {
+      "name": "Inside a SUBQUERY of objects, after AND",
+      "collections": [
+        {
+          "name": "secret_words",
+          "description": "The secret words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "password"
+            },
+            {
+              "kind": "contains",
+              "value": "token"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(event.exec.certificate_chain, $cert, $cert.summary != nil AND $cert.summary IN $secret_words).@count > 0",
+      "expanded": "SUBQUERY(event.exec.certificate_chain, $cert, $cert.summary != nil AND ($cert.summary CONTAINS \"password\" OR $cert.summary CONTAINS \"token\")).@count > 0"
+    },
+    {
+      "name": "Values with spaces, quotes and accents",
+      "collections": [
+        {
+          "name": "odd_names",
+          "description": "The odd names.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "Café"
+            },
+            {
+              "kind": "literal",
+              "value": "It's here"
+            },
+            {
+              "kind": "suffix",
+              "value": " (1)"
+            },
+            {
+              "kind": "contains",
+              "value": "naïve"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $odd_names",
+      "expanded": "process.executable.name IN {\"Café\", \"It's here\"} OR process.executable.name ENDSWITH \" (1)\" OR process.executable.name CONTAINS \"naïve\""
+    },
+    {
+      "name": "A predicate over several lines",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.create != nil\n    AND target_path IN $launch_folders",
+      "expanded": "event.create != nil AND (target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\")"
+    },
+    {
+      "name": "A predicate that uses no collection",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec != nil AND process.executable.path == \"/bin/sh\"",
+      "expanded": "event.exec != nil AND process.executable.path == \"/bin/sh\""
+    },
+    {
+      "name": "A name that's no collection's",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $nowhere",
+      "refused": true
+    },
+    {
+      "name": "A path kind on a field that isn't a path",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.signing_id IN $launch_folders",
+      "refused": true
+    },
+    {
+      "name": "A home kind on a list of arguments",
+      "collections": [
+        {
+          "name": "ssh_files",
+          "description": "The ssh files.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "home",
+              "value": ".ssh/authorized_keys"
+            },
+            {
+              "kind": "home",
+              "value": ".ssh/id_rsa"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY event.exec.args IN $ssh_files",
+      "refused": true
+    },
+    {
+      "name": "A path kind on a SUBQUERY's string",
+      "collections": [
+        {
+          "name": "temporary_folders",
+          "description": "The temporary folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "prefix",
+              "value": "/private/tmp/"
+            },
+            {
+              "kind": "prefix",
+              "value": "/private/var/folders/"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(lineage.paths, $folder, $folder IN $temporary_folders).@count > 0",
+      "refused": true
+    },
+    {
+      "name": "Lowercase in",
+      "collections": [
+        {
+          "name": "signing_ids",
+          "description": "The signing ids.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "com.apple.Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "com.google.Chrome"
+            },
+            {
+              "kind": "literal",
+              "value": "org.mozilla.firefox"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.signing_id in $signing_ids",
+      "refused": true
+    },
+    {
+      "name": "IN with an option",
+      "collections": [
+        {
+          "name": "signing_ids",
+          "description": "The signing ids.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "com.apple.Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "com.google.Chrome"
+            },
+            {
+              "kind": "literal",
+              "value": "org.mozilla.firefox"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.signing_id IN[c] $signing_ids",
+      "refused": true
+    },
+    {
+      "name": "A collection outside IN",
+      "collections": [
+        {
+          "name": "signing_ids",
+          "description": "The signing ids.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "com.apple.Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "com.google.Chrome"
+            },
+            {
+              "kind": "literal",
+              "value": "org.mozilla.firefox"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.signing_id == $signing_ids",
+      "refused": true
+    },
+    {
+      "name": "A collection with no entries",
+      "collections": [
+        {
+          "name": "nothing",
+          "description": "The nothing.",
+          "holds": "other",
+          "caseInsensitive": false,
+          "entries": []
+        }
+      ],
+      "predicate": "target_path IN $nothing",
+      "refused": true
+    },
+    {
+      "name": "IN with a SUBQUERY's variable",
+      "collections": [
+        {
+          "name": "secret_words",
+          "description": "The secret words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "password"
+            },
+            {
+              "kind": "contains",
+              "value": "token"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(event.exec.args, $arg, $arg IN $arg).@count > 0",
+      "refused": true
+    },
+    {
+      "name": "A sibling AND group before a use",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "(event.exec != nil AND process.audit_token.pid > 1) OR target_path IN $script_suffixes",
+      "expanded": "(event.exec != nil AND process.audit_token.pid > 1) OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\""
+    },
+    {
+      "name": "A use first, then OR",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $script_suffixes OR event.exec != nil",
+      "expanded": "target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\" OR event.exec != nil"
+    },
+    {
+      "name": "A use first, then AND",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $script_suffixes AND event.exec != nil",
+      "expanded": "(target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\") AND event.exec != nil"
+    },
+    {
+      "name": "Four deep, OR innermost",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1 AND (b == 2 OR (c == 3 AND (d == 4 OR target_path IN $script_suffixes)))",
+      "expanded": "a == 1 AND (b == 2 OR (c == 3 AND (d == 4 OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\")))"
+    },
+    {
+      "name": "Four deep, AND innermost",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1 OR (b == 2 AND (c == 3 OR (d == 4 AND target_path IN $script_suffixes)))",
+      "expanded": "a == 1 OR (b == 2 AND (c == 3 OR (d == 4 AND (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\"))))"
+    },
+    {
+      "name": "A use alone in parentheses in an AND group inside OR",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1 OR (b == 2 AND (target_path IN $script_suffixes))",
+      "expanded": "a == 1 OR (b == 2 AND (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\"))"
+    },
+    {
+      "name": "NOT before parentheses",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "NOT (target_path IN $script_suffixes)",
+      "expanded": "NOT (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\")"
+    },
+    {
+      "name": "NOT twice",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "NOT (NOT target_path IN $script_suffixes)",
+      "expanded": "NOT (NOT (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\"))"
+    },
+    {
+      "name": "A NOT group before AND",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "NOT (a == 1 OR target_path IN $script_suffixes) AND b == 2",
+      "expanded": "NOT (a == 1 OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\") AND b == 2"
+    },
+    {
+      "name": "Two uses, OR then AND",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        },
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $script_suffixes OR target_path IN $launch_folders AND x == 1",
+      "expanded": "(target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\") OR (target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\") AND x == 1"
+    },
+    {
+      "name": "Two uses, AND then OR",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        },
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $script_suffixes AND x == 1 OR target_path IN $launch_folders",
+      "expanded": "(target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\") AND x == 1 OR (target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\")"
+    },
+    {
+      "name": "A use first in a SUBQUERY, before AND",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(event.exec.fds, $fd, $fd.path IN $launch_folders AND $fd.fdtype == 1).@count > 0",
+      "expanded": "SUBQUERY(event.exec.fds, $fd, ($fd.path == \"/Library/LaunchAgents\" OR $fd.path BEGINSWITH \"/Library/LaunchAgents/\" OR $fd.path == \"/Library/LaunchDaemons\" OR $fd.path BEGINSWITH \"/Library/LaunchDaemons/\") AND $fd.fdtype == 1).@count > 0"
+    },
+    {
+      "name": "A use in a SUBQUERY, after OR",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(event.exec.fds, $fd, $fd.fdtype == 1 OR $fd.path IN $launch_folders).@count > 0",
+      "expanded": "SUBQUERY(event.exec.fds, $fd, $fd.fdtype == 1 OR $fd.path == \"/Library/LaunchAgents\" OR $fd.path BEGINSWITH \"/Library/LaunchAgents/\" OR $fd.path == \"/Library/LaunchDaemons\" OR $fd.path BEGINSWITH \"/Library/LaunchDaemons/\").@count > 0"
+    },
+    {
+      "name": "A use after a SUBQUERY with its own, AND",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        },
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(event.exec.args, $s, $s IN $script_suffixes).@count > 0 AND target_path IN $launch_folders",
+      "expanded": "SUBQUERY(event.exec.args, $s, $s ENDSWITH \".sh\" OR $s ENDSWITH \".command\" OR $s ENDSWITH \".py\").@count > 0 AND (target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\")"
+    },
+    {
+      "name": "A use after a SUBQUERY with its own, OR",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        },
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(event.exec.args, $s, $s IN $script_suffixes).@count > 0 OR target_path IN $launch_folders",
+      "expanded": "SUBQUERY(event.exec.args, $s, $s ENDSWITH \".sh\" OR $s ENDSWITH \".command\" OR $s ENDSWITH \".py\").@count > 0 OR target_path == \"/Library/LaunchAgents\" OR target_path BEGINSWITH \"/Library/LaunchAgents/\" OR target_path == \"/Library/LaunchDaemons\" OR target_path BEGINSWITH \"/Library/LaunchDaemons/\""
+    },
+    {
+      "name": "ANY with literals",
+      "collections": [
+        {
+          "name": "argument_words",
+          "description": "The argument words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "-c"
+            },
+            {
+              "kind": "literal",
+              "value": "-e"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY event.exec.args IN $argument_words",
+      "expanded": "ANY event.exec.args IN {\"-c\", \"-e\"}"
+    },
+    {
+      "name": "ANY with one literal",
+      "collections": [
+        {
+          "name": "download_tool",
+          "description": "The download tool.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "curl"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY event.exec.args IN $download_tool",
+      "expanded": "ANY event.exec.args == \"curl\""
+    },
+    {
+      "name": "ANY case-insensitive among alternatives",
+      "collections": [
+        {
+          "name": "flag_words",
+          "description": "The flag words.",
+          "holds": "commandLines",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "--load"
+            },
+            {
+              "kind": "literal",
+              "value": "-x"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1 OR ANY event.exec.args IN $flag_words",
+      "expanded": "a == 1 OR ANY event.exec.args CONTAINS[c] \"--load\" OR ANY event.exec.args ==[c] \"-x\""
+    },
+    {
+      "name": "ANY case-insensitive after AND",
+      "collections": [
+        {
+          "name": "flag_words",
+          "description": "The flag words.",
+          "holds": "commandLines",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "contains",
+              "value": "--load"
+            },
+            {
+              "kind": "literal",
+              "value": "-x"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1 AND ANY event.exec.args IN $flag_words",
+      "expanded": "a == 1 AND (ANY event.exec.args CONTAINS[c] \"--load\" OR ANY event.exec.args ==[c] \"-x\")"
+    },
+    {
+      "name": "Repeated entries are left out",
+      "collections": [
+        {
+          "name": "repeated_entries",
+          "description": "The repeated entries.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/a"
+            },
+            {
+              "kind": "suffix",
+              "value": "/a"
+            },
+            {
+              "kind": "literal",
+              "value": "/a"
+            },
+            {
+              "kind": "prefix",
+              "value": "/p"
+            },
+            {
+              "kind": "literal",
+              "value": "/b"
+            },
+            {
+              "kind": "suffix",
+              "value": "/a"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $repeated_entries",
+      "expanded": "target_path IN {\"/a\", \"/b\"} OR target_path ENDSWITH \"/a\" OR target_path BEGINSWITH \"/p\""
+    },
+    {
+      "name": "Canonically equal spellings stay apart",
+      "collections": [
+        {
+          "name": "unicode_names",
+          "description": "The unicode names.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "日本"
+            },
+            {
+              "kind": "literal",
+              "value": "👩‍💻"
+            },
+            {
+              "kind": "contains",
+              "value": "naïve"
+            },
+            {
+              "kind": "suffix",
+              "value": "Ω"
+            },
+            {
+              "kind": "literal",
+              "value": "é"
+            },
+            {
+              "kind": "literal",
+              "value": "é"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $unicode_names",
+      "expanded": "process.executable.name IN {\"日本\", \"👩‍💻\", \"é\", \"é\"} OR process.executable.name CONTAINS \"naïve\" OR process.executable.name ENDSWITH \"Ω\""
+    },
+    {
+      "name": "Each home kind",
+      "collections": [
+        {
+          "name": "home_kinds",
+          "description": "The home kinds.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "home",
+              "value": ".zshenv"
+            },
+            {
+              "kind": "home_subpath",
+              "value": "Library/LaunchAgents"
+            },
+            {
+              "kind": "home_prefix",
+              "value": "Library/Caches"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $home_kinds",
+      "expanded": "(target_path LIKE \"/Users/*/.zshenv\" AND NOT target_path LIKE \"/Users/*/*/.zshenv\") OR target_path == \"/private/var/root/.zshenv\" OR (target_path LIKE \"/Users/*/Library/LaunchAgents\" AND NOT target_path LIKE \"/Users/*/*/Library/LaunchAgents\") OR (target_path LIKE \"/Users/*/Library/LaunchAgents/*\" AND NOT target_path LIKE \"/Users/*/*/Library/LaunchAgents/*\") OR target_path == \"/private/var/root/Library/LaunchAgents\" OR target_path BEGINSWITH \"/private/var/root/Library/LaunchAgents/\" OR (target_path LIKE \"/Users/*/Library/Caches*\" AND NOT target_path LIKE \"/Users/*/*/Library/Caches*\") OR target_path BEGINSWITH \"/private/var/root/Library/Caches\""
+    },
+    {
+      "name": "Case-insensitive patterns",
+      "collections": [
+        {
+          "name": "like_patterns",
+          "description": "The like patterns.",
+          "holds": "paths",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "like",
+              "value": "*/bin*/sh"
+            },
+            {
+              "kind": "like",
+              "value": "py*"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec.target.path IN $like_patterns",
+      "expanded": "event.exec.target.path LIKE[c] \"*/bin*/sh\" OR event.exec.target.path LIKE[c] \"py*\""
+    },
+    {
+      "name": "Every kind",
+      "collections": [
+        {
+          "name": "every_kind",
+          "description": "The every kind.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/l"
+            },
+            {
+              "kind": "subpath",
+              "value": "/s"
+            },
+            {
+              "kind": "prefix",
+              "value": "/p"
+            },
+            {
+              "kind": "suffix",
+              "value": ".x"
+            },
+            {
+              "kind": "contains",
+              "value": "c"
+            },
+            {
+              "kind": "like",
+              "value": "/l*"
+            },
+            {
+              "kind": "home",
+              "value": "h"
+            },
+            {
+              "kind": "home_subpath",
+              "value": "hs"
+            },
+            {
+              "kind": "home_prefix",
+              "value": "hp"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $every_kind",
+      "expanded": "target_path == \"/l\" OR target_path == \"/s\" OR target_path BEGINSWITH \"/s/\" OR target_path BEGINSWITH \"/p\" OR target_path ENDSWITH \".x\" OR target_path CONTAINS \"c\" OR target_path LIKE \"/l*\" OR (target_path LIKE \"/Users/*/h\" AND NOT target_path LIKE \"/Users/*/*/h\") OR target_path == \"/private/var/root/h\" OR (target_path LIKE \"/Users/*/hs\" AND NOT target_path LIKE \"/Users/*/*/hs\") OR (target_path LIKE \"/Users/*/hs/*\" AND NOT target_path LIKE \"/Users/*/*/hs/*\") OR target_path == \"/private/var/root/hs\" OR target_path BEGINSWITH \"/private/var/root/hs/\" OR (target_path LIKE \"/Users/*/hp*\" AND NOT target_path LIKE \"/Users/*/*/hp*\") OR target_path BEGINSWITH \"/private/var/root/hp\""
+    },
+    {
+      "name": "Every kind case-insensitive",
+      "collections": [
+        {
+          "name": "every_kind_any_case",
+          "description": "The every kind any case.",
+          "holds": "paths",
+          "caseInsensitive": true,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/l"
+            },
+            {
+              "kind": "subpath",
+              "value": "/s"
+            },
+            {
+              "kind": "prefix",
+              "value": "/p"
+            },
+            {
+              "kind": "suffix",
+              "value": ".x"
+            },
+            {
+              "kind": "contains",
+              "value": "c"
+            },
+            {
+              "kind": "like",
+              "value": "/l*"
+            },
+            {
+              "kind": "home",
+              "value": "h"
+            },
+            {
+              "kind": "home_subpath",
+              "value": "hs"
+            },
+            {
+              "kind": "home_prefix",
+              "value": "hp"
+            }
+          ]
+        }
+      ],
+      "predicate": "target_path IN $every_kind_any_case",
+      "expanded": "target_path ==[c] \"/l\" OR target_path ==[c] \"/s\" OR target_path BEGINSWITH[c] \"/s/\" OR target_path BEGINSWITH[c] \"/p\" OR target_path ENDSWITH[c] \".x\" OR target_path CONTAINS[c] \"c\" OR target_path LIKE[c] \"/l*\" OR (target_path LIKE[c] \"/Users/*/h\" AND NOT target_path LIKE[c] \"/Users/*/*/h\") OR target_path ==[c] \"/private/var/root/h\" OR (target_path LIKE[c] \"/Users/*/hs\" AND NOT target_path LIKE[c] \"/Users/*/*/hs\") OR (target_path LIKE[c] \"/Users/*/hs/*\" AND NOT target_path LIKE[c] \"/Users/*/*/hs/*\") OR target_path ==[c] \"/private/var/root/hs\" OR target_path BEGINSWITH[c] \"/private/var/root/hs/\" OR (target_path LIKE[c] \"/Users/*/hp*\" AND NOT target_path LIKE[c] \"/Users/*/*/hp*\") OR target_path BEGINSWITH[c] \"/private/var/root/hp\""
+    },
+    {
+      "name": "Every kind on ANY lineage.paths",
+      "collections": [
+        {
+          "name": "every_kind",
+          "description": "The every kind.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/l"
+            },
+            {
+              "kind": "subpath",
+              "value": "/s"
+            },
+            {
+              "kind": "prefix",
+              "value": "/p"
+            },
+            {
+              "kind": "suffix",
+              "value": ".x"
+            },
+            {
+              "kind": "contains",
+              "value": "c"
+            },
+            {
+              "kind": "like",
+              "value": "/l*"
+            },
+            {
+              "kind": "home",
+              "value": "h"
+            },
+            {
+              "kind": "home_subpath",
+              "value": "hs"
+            },
+            {
+              "kind": "home_prefix",
+              "value": "hp"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY lineage.paths IN $every_kind",
+      "expanded": "ANY lineage.paths == \"/l\" OR ANY lineage.paths == \"/s\" OR ANY lineage.paths BEGINSWITH \"/s/\" OR ANY lineage.paths BEGINSWITH \"/p\" OR ANY lineage.paths ENDSWITH \".x\" OR ANY lineage.paths CONTAINS \"c\" OR ANY lineage.paths LIKE \"/l*\" OR (ANY lineage.paths LIKE \"/Users/*/h\" AND NOT ANY lineage.paths LIKE \"/Users/*/*/h\") OR ANY lineage.paths == \"/private/var/root/h\" OR (ANY lineage.paths LIKE \"/Users/*/hs\" AND NOT ANY lineage.paths LIKE \"/Users/*/*/hs\") OR (ANY lineage.paths LIKE \"/Users/*/hs/*\" AND NOT ANY lineage.paths LIKE \"/Users/*/*/hs/*\") OR ANY lineage.paths == \"/private/var/root/hs\" OR ANY lineage.paths BEGINSWITH \"/private/var/root/hs/\" OR (ANY lineage.paths LIKE \"/Users/*/hp*\" AND NOT ANY lineage.paths LIKE \"/Users/*/*/hp*\") OR ANY lineage.paths BEGINSWITH \"/private/var/root/hp\""
+    },
+    {
+      "name": "Every kind on ANY launched_by.paths",
+      "collections": [
+        {
+          "name": "every_kind",
+          "description": "The every kind.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "/l"
+            },
+            {
+              "kind": "subpath",
+              "value": "/s"
+            },
+            {
+              "kind": "prefix",
+              "value": "/p"
+            },
+            {
+              "kind": "suffix",
+              "value": ".x"
+            },
+            {
+              "kind": "contains",
+              "value": "c"
+            },
+            {
+              "kind": "like",
+              "value": "/l*"
+            },
+            {
+              "kind": "home",
+              "value": "h"
+            },
+            {
+              "kind": "home_subpath",
+              "value": "hs"
+            },
+            {
+              "kind": "home_prefix",
+              "value": "hp"
+            }
+          ]
+        }
+      ],
+      "predicate": "ANY launched_by.paths IN $every_kind",
+      "expanded": "ANY launched_by.paths == \"/l\" OR ANY launched_by.paths == \"/s\" OR ANY launched_by.paths BEGINSWITH \"/s/\" OR ANY launched_by.paths BEGINSWITH \"/p\" OR ANY launched_by.paths ENDSWITH \".x\" OR ANY launched_by.paths CONTAINS \"c\" OR ANY launched_by.paths LIKE \"/l*\" OR (ANY launched_by.paths LIKE \"/Users/*/h\" AND NOT ANY launched_by.paths LIKE \"/Users/*/*/h\") OR ANY launched_by.paths == \"/private/var/root/h\" OR (ANY launched_by.paths LIKE \"/Users/*/hs\" AND NOT ANY launched_by.paths LIKE \"/Users/*/*/hs\") OR (ANY launched_by.paths LIKE \"/Users/*/hs/*\" AND NOT ANY launched_by.paths LIKE \"/Users/*/*/hs/*\") OR ANY launched_by.paths == \"/private/var/root/hs\" OR ANY launched_by.paths BEGINSWITH \"/private/var/root/hs/\" OR (ANY launched_by.paths LIKE \"/Users/*/hp*\" AND NOT ANY launched_by.paths LIKE \"/Users/*/*/hp*\") OR ANY launched_by.paths BEGINSWITH \"/private/var/root/hp\""
+    },
+    {
+      "name": "Values with connectives and parentheses",
+      "collections": [
+        {
+          "name": "connective_values",
+          "description": "The connective values.",
+          "holds": "other",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "a b"
+            },
+            {
+              "kind": "contains",
+              "value": " AND "
+            },
+            {
+              "kind": "suffix",
+              "value": " OR x"
+            },
+            {
+              "kind": "literal",
+              "value": "("
+            }
+          ]
+        },
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $connective_values OR target_path IN $script_suffixes",
+      "expanded": "process.executable.name IN {\"a b\", \"(\"} OR process.executable.name CONTAINS \" AND \" OR process.executable.name ENDSWITH \" OR x\" OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\""
+    },
+    {
+      "name": "Values with connectives and parentheses, AND",
+      "collections": [
+        {
+          "name": "connective_values",
+          "description": "The connective values.",
+          "holds": "other",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "a b"
+            },
+            {
+              "kind": "contains",
+              "value": " AND "
+            },
+            {
+              "kind": "suffix",
+              "value": " OR x"
+            },
+            {
+              "kind": "literal",
+              "value": "("
+            }
+          ]
+        },
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $connective_values AND target_path IN $script_suffixes",
+      "expanded": "(process.executable.name IN {\"a b\", \"(\"} OR process.executable.name CONTAINS \" AND \" OR process.executable.name ENDSWITH \" OR x\") AND (target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\")"
+    },
+    {
+      "name": "Values with $ and IN",
+      "collections": [
+        {
+          "name": "dollar_values",
+          "description": "The dollar values.",
+          "holds": "other",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "$script_suffixes"
+            },
+            {
+              "kind": "contains",
+              "value": "IN $signing_ids"
+            }
+          ]
+        },
+        {
+          "name": "signing_ids",
+          "description": "The signing ids.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "com.apple.Safari"
+            },
+            {
+              "kind": "literal",
+              "value": "com.google.Chrome"
+            },
+            {
+              "kind": "literal",
+              "value": "org.mozilla.firefox"
+            }
+          ]
+        }
+      ],
+      "predicate": "process.executable.name IN $dollar_values OR x IN $signing_ids",
+      "expanded": "process.executable.name == \"$script_suffixes\" OR process.executable.name CONTAINS \"IN $signing_ids\" OR x IN {\"com.apple.Safari\", \"com.google.Chrome\", \"org.mozilla.firefox\"}"
+    },
+    {
+      "name": "TRUEPREDICATE OR a use",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "TRUEPREDICATE OR target_path IN $script_suffixes",
+      "expanded": "TRUEPREDICATE OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\""
+    },
+    {
+      "name": "A use's text in a string before it",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == \"x IN $script_suffixes\" OR target_path IN $script_suffixes",
+      "expanded": "a == \"x IN $script_suffixes\" OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\""
+    },
+    {
+      "name": "Parentheses in strings",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == \"(\" AND (b == \")\" OR target_path IN $script_suffixes)",
+      "expanded": "a == \"(\" AND (b == \")\" OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\")"
+    },
+    {
+      "name": "NOT before a group with ANY",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1 OR NOT (ANY lineage.paths IN $launch_folders OR b == 2)",
+      "expanded": "a == 1 OR NOT (ANY lineage.paths == \"/Library/LaunchAgents\" OR ANY lineage.paths BEGINSWITH \"/Library/LaunchAgents/\" OR ANY lineage.paths == \"/Library/LaunchDaemons\" OR ANY lineage.paths BEGINSWITH \"/Library/LaunchDaemons/\" OR b == 2)"
+    },
+    {
+      "name": "A field ending in _path",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec.cwd_path IN $launch_folders",
+      "expanded": "event.exec.cwd_path == \"/Library/LaunchAgents\" OR event.exec.cwd_path BEGINSWITH \"/Library/LaunchAgents/\" OR event.exec.cwd_path == \"/Library/LaunchDaemons\" OR event.exec.cwd_path BEGINSWITH \"/Library/LaunchDaemons/\""
+    },
+    {
+      "name": "A SUBQUERY variable's path",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "SUBQUERY(lineage.processes, $p, $p.path IN $launch_folders).@count > 0",
+      "expanded": "SUBQUERY(lineage.processes, $p, $p.path == \"/Library/LaunchAgents\" OR $p.path BEGINSWITH \"/Library/LaunchAgents/\" OR $p.path == \"/Library/LaunchDaemons\" OR $p.path BEGINSWITH \"/Library/LaunchDaemons/\").@count > 0"
+    },
+    {
+      "name": "lineage.paths without ANY",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "lineage.paths IN $launch_folders",
+      "expanded": "lineage.paths == \"/Library/LaunchAgents\" OR lineage.paths BEGINSWITH \"/Library/LaunchAgents/\" OR lineage.paths == \"/Library/LaunchDaemons\" OR lineage.paths BEGINSWITH \"/Library/LaunchDaemons/\""
+    },
+    {
+      "name": "A path kind on a field named paths",
+      "collections": [
+        {
+          "name": "launch_folders",
+          "description": "The launch folders.",
+          "holds": "paths",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchAgents"
+            },
+            {
+              "kind": "subpath",
+              "value": "/Library/LaunchDaemons"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec.target.paths IN $launch_folders",
+      "refused": true
+    },
+    {
+      "name": "An array's count before AND",
+      "collections": [
+        {
+          "name": "argument_words",
+          "description": "The argument words.",
+          "holds": "commandLines",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "-c"
+            },
+            {
+              "kind": "literal",
+              "value": "-e"
+            }
+          ]
+        }
+      ],
+      "predicate": "event.exec.args.@count IN $argument_words AND a == 1",
+      "expanded": "event.exec.args.@count IN {\"-c\", \"-e\"} AND a == 1"
+    },
+    {
+      "name": "NOT before a use in an AND list",
+      "collections": [
+        {
+          "name": "download_tool",
+          "description": "The download tool.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "curl"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1 AND NOT target_path IN $download_tool",
+      "expanded": "a == 1 AND NOT target_path == \"curl\""
+    },
+    {
+      "name": "NOT before a lone use",
+      "collections": [
+        {
+          "name": "download_tool",
+          "description": "The download tool.",
+          "holds": "processes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "literal",
+              "value": "curl"
+            }
+          ]
+        }
+      ],
+      "predicate": "NOT target_path IN $download_tool",
+      "expanded": "NOT target_path == \"curl\""
+    },
+    {
+      "name": "Runs of spaces",
+      "collections": [
+        {
+          "name": "script_suffixes",
+          "description": "The script suffixes.",
+          "holds": "fileTypes",
+          "caseInsensitive": false,
+          "entries": [
+            {
+              "kind": "suffix",
+              "value": ".sh"
+            },
+            {
+              "kind": "suffix",
+              "value": ".command"
+            },
+            {
+              "kind": "suffix",
+              "value": ".py"
+            }
+          ]
+        }
+      ],
+      "predicate": "a == 1   OR    target_path   IN   $script_suffixes",
+      "expanded": "a == 1 OR target_path ENDSWITH \".sh\" OR target_path ENDSWITH \".command\" OR target_path ENDSWITH \".py\""
+    }
+  ]
+}

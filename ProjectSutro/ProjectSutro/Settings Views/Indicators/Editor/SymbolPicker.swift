@@ -10,33 +10,25 @@ import SutroESFramework
 
 
 // MARK: - Symbol picker
-/// An indicator's symbol, as a button that opens a grid of SF Symbols to choose from. Its search field filters them by
-/// name. Other... takes any symbol's name.
+/// An indicator's color and symbol, as the popover from the editor's symbol tile shows them: a row of color swatches,
+/// then a grid of SF Symbols to choose from. Its search field filters them by name. Other... takes any symbol's name.
+/// Choosing a symbol closes the popover, and a color doesn't.
 struct SymbolPicker: View {
     @Binding var indicator: Indicator
-    @State private var isShowing = false
+    /// Closes the popover.
+    let close: () -> Void
     @State private var query = ""
     /// The name typed under Other...
     @State private var other = ""
 
     var body: some View {
-        Button { isShowing = true } label: {
-            HStack(spacing: 6) {
-                IndicatorSymbol(indicator: indicator).frame(width: 20)
-                Text(indicator.symbol).font(.body.monospaced()).lineLimit(1).truncationMode(.middle)
-                Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityLabel("Symbol, \(indicator.symbol)")
-        .popover(isPresented: $isShowing, arrowEdge: .bottom) { picker }
-    }
-
-    private var picker: some View {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace)
         let shown = Self.names.filter { name in words.allSatisfy { name.contains($0) } }
         let typed = other.trimmingCharacters(in: .whitespaces)
         let found = SymbolStandIn.exists(typed)
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Symbol and Color").font(.headline)
+            ColorSwatches(selection: $indicator.color)
             TextField("Search", text: $query, prompt: Text("Search symbols")).textFieldStyle(.roundedBorder)
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 4), count: 9), spacing: 4) {
@@ -71,7 +63,7 @@ struct SymbolPicker: View {
     /// - Parameter name: The symbol chosen, which closes the popover.
     private func choose(_ name: String) {
         indicator.symbol = name
-        isShowing = false
+        close()
     }
 
     /// The symbols the grid offers: every SF Symbol on this Mac, in the SF Symbols app's order. There's no public way
@@ -90,4 +82,42 @@ struct SymbolPicker: View {
     /// The last component of a symbol's localized variants, such as `character.ar`. The grid offers the plain symbol.
     private static let localizedVariants: Set = ["ar", "bn", "el", "gu", "he", "hi", "ja", "kn", "ko", "ml", "mni",
                                                  "mr", "or", "pa", "ru", "sat", "si", "ta", "te", "th", "zh"]
+}
+
+
+// MARK: - Color swatches
+/// An indicator's colors as a row of swatches, the selected one ringed. Black and primary nearly vanish on a dark form,
+/// so they're offered only to an indicator that had one as the row first showed, at the end with an outline.
+struct ColorSwatches: View {
+    @Binding var selection: Indicator.Color
+    /// The color as the row first showed, kept while the row shows even after another is picked.
+    @State private var kept: Indicator.Color
+
+    /// - Parameter selection: The color it sets.
+    init(selection: Binding<Indicator.Color>) {
+        _selection = selection
+        _kept = State(initialValue: selection.wrappedValue)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(Indicator.Color.swatches(keeping: kept), id: \.self) { color in
+                let name = color.rawValue.capitalized
+                Button { selection = color } label: {
+                    Circle().fill(color.swiftUI).frame(width: 20, height: 20)
+                        .overlay {
+                            if !Indicator.Color.swatches.contains(color) { Circle().strokeBorder(.secondary) }
+                        }
+                        .overlay {
+                            if color == selection { Circle().strokeBorder(Color.primary, lineWidth: 2).padding(-3) }
+                        }
+                }
+                .buttonStyle(.plain)
+                .help(name)
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(color == selection ? .isSelected : [])
+            }
+        }
+        .padding(3)
+    }
 }

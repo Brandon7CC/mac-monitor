@@ -14,22 +14,6 @@ import EndpointSecurity
 /// Pins how Event Facts groups an exec's file descriptors: one group for each type and one for each pipe, with the
 /// names of the standard streams beside 0, 1 and 2.
 final class FileDescriptorTests: XCTestCase {
-    /// A descriptor as Endpoint Security gives one.
-    ///
-    /// - Parameters:
-    ///   - number: The descriptor's number.
-    ///   - type: Its `PROX_FDTYPE_*`.
-    ///   - pipe: A pipe's ID.
-    /// - Returns: The descriptor.
-    private static func descriptor(_ number: Int32, _ type: Int32 = PROX_FDTYPE_PIPE,
-                                   pipe: UInt64 = 0) -> FileDescriptor {
-        var fd = es_fd_t()
-        fd.fd = number
-        fd.fdtype = UInt32(type)
-        fd.pipe.pipe_id = pipe
-        return FileDescriptor(from: fd)
-    }
-
     /// A group's type, pipe ID and descriptor list, for comparing.
     ///
     /// - Parameter fds: The descriptors, in order.

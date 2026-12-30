@@ -123,8 +123,10 @@ final class RelatedEvents {
     }
 
     /// - Parameter expression: An expression.
-    /// - Returns: Is it a `SUBQUERY`?
+    /// - Returns: Is it a `SUBQUERY` of related events? One of a record's array of objects is `NSPredicate`'s own.
     private static func isSubquery(_ expression: NSExpression) -> Bool {
-        expression.expressionType == .subquery
+        guard expression.expressionType == .subquery,
+              let path = (expression.collection as? NSExpression)?.namedKeyPath else { return false }
+        return PredicateRelation(rawValue: path) != nil
     }
 }

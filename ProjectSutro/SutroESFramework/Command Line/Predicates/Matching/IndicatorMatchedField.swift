@@ -79,7 +79,7 @@ extension IndicatorMatchedField.Value: Codable {
             } else {
                 return nil
             }
-        case .null, .strings:
+        case .null, .strings, .elements:
             return nil
         }
     }

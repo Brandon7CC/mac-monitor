@@ -226,7 +226,7 @@ final class ArchiveWrittenIndicatorTests: XCTestCase {
     /// The rule runs on closes alone, where the index looks it up by the file's type, exactly: the recorded close of a
     /// database's `-shm`, which is data, never evaluates it.
     func testRuleIsAnchoredOnTheTypes() throws {
-        let indicator = try XCTUnwrap(Indicator.defaults.first { $0.name == "Archive written" })
+        let indicator = try XCTUnwrap(Indicator.expandedDefaults.first { $0.name == "Archive written" })
         let rule = try IndicatorCompiler.compile(indicator.predicate!).get()
         let close = Int(ES_EVENT_TYPE_NOTIFY_CLOSE.rawValue)
         XCTAssertEqual(rule.types, [close])

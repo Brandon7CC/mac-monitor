@@ -48,12 +48,14 @@ extension FileDestination {
     /// - Parameter type: The destination type's raw value.
     /// - Returns: Its name, or `NOT_MAPPED`.
     static func typeName(_ type: Int) -> String {
-        switch es_destination_type_t(rawValue: UInt32(truncatingIfNeeded: type)) {
-        case ES_DESTINATION_TYPE_EXISTING_FILE: "ES_DESTINATION_TYPE_EXISTING_FILE"
-        case ES_DESTINATION_TYPE_NEW_PATH: "ES_DESTINATION_TYPE_NEW_PATH"
-        default: "NOT_MAPPED"
-        }
+        typeNames.name(of: type)
     }
+
+    /// The names of `es_destination_type_t`'s values.
+    static let typeNames = ConstantNames([
+        ES_DESTINATION_TYPE_EXISTING_FILE.rawValue: "ES_DESTINATION_TYPE_EXISTING_FILE",
+        ES_DESTINATION_TYPE_NEW_PATH.rawValue: "ES_DESTINATION_TYPE_NEW_PATH",
+    ], unknown: "NOT_MAPPED")
     
     // MARK: Process events
     var existing_file: File? {

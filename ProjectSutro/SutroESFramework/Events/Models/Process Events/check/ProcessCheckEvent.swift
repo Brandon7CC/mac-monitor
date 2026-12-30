@@ -42,7 +42,7 @@ public struct ProcessCheckEvent: Codable, IdentityHashable {
 // MARK: - Mac Monitor enrichment
 extension ProcessCheckEvent: ESEnrichable {
     /// `es_proc_check_type_t`: the call that checks the target.
-    private static let typeNames = ConstantNames([
+    static let typeNames = ConstantNames([
         ES_PROC_CHECK_TYPE_PIDINFO.rawValue: "ES_PROC_CHECK_TYPE_PIDINFO",
         ES_PROC_CHECK_TYPE_LISTPIDS.rawValue: "ES_PROC_CHECK_TYPE_LISTPIDS",
         ES_PROC_CHECK_TYPE_PIDFDINFO.rawValue: "ES_PROC_CHECK_TYPE_PIDFDINFO",

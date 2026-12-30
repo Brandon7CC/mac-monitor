@@ -23,6 +23,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         userDefaults.register(defaults: defaultValues)
     }
 
+    /// Measure how wide a grouped form draws the lines between its rows, once, before any indicator editor opens.
+    ///
+    /// - Parameter notification: Mac Monitor finished launching.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        CardSeparators.measure()
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         /// Quitting stops a save, which the warning before quitting can't be turned off for.
         if let saving = CoreDataController.shared.exportDestinations.first,

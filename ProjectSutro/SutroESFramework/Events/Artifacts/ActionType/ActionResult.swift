@@ -48,12 +48,13 @@ public struct ActionResult: Codable, Hashable {
 extension ActionResult: ESEnrichable {
     /// Derive the result type's name.
     public mutating func enrich() {
-        switch result_type.map({ es_result_type_t(rawValue: UInt32(truncatingIfNeeded: $0)) }) {
-        case ES_RESULT_TYPE_AUTH: result_type_human = "ES_RESULT_TYPE_AUTH"
-        case ES_RESULT_TYPE_FLAGS: result_type_human = "ES_RESULT_TYPE_FLAGS"
-        default: break
-        }
+        if let name = result_type.flatMap({ Self.resultTypeNames.names[$0] }) { result_type_human = name }
     }
+
+    /// The names of `es_result_type_t`'s values. Any other value has no name.
+    static let resultTypeNames = ConstantNames([
+        ES_RESULT_TYPE_AUTH.rawValue: "ES_RESULT_TYPE_AUTH", ES_RESULT_TYPE_FLAGS.rawValue: "ES_RESULT_TYPE_FLAGS",
+    ])
 }
 
 

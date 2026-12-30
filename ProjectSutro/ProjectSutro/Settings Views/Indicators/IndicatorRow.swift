@@ -51,10 +51,7 @@ struct IndicatorRow: View {
                     .font(.caption).foregroundStyle(.orange).lineLimit(2)
             }
         } accessory: {
-            Button(action: edit) { Image(systemName: "square.and.pencil") }
-                .buttonStyle(.link)
-                .help("Edit \(indicator.name)")
-                .accessibilityLabel("Edit \(indicator.name)")
+            SettingsEditButton(name: indicator.name, edit: edit)
         }
         .help(indicator.description.isEmpty ? "Edit \(indicator.name)" : indicator.description)
     }

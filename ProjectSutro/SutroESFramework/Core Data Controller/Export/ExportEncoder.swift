@@ -41,12 +41,13 @@ public final class ExportEncoder {
     /// - Parameters:
     ///   - model: The event model, such as ``model``.
     ///   - pretty: Pretty-print each record.
-    ///   - indicators: The indicators matched for an event that carries no verdicts, or `nil` to match none: each
-    ///     record then lists the verdicts its event carries (``RecordIndicators/stored``), as `macmonitor stream`'s
-    ///     do, and an event without them has no `indicators` key.
-    public init(model: NSManagedObjectModel, pretty: Bool = false, indicators: [Indicator]? = nil) {
+    ///   - indicators: The indicators matched for an event that carries no verdicts, with the collections they name,
+    ///     or `nil` to match none: each record then lists the verdicts its event carries
+    ///     (``RecordIndicators/stored``), as `macmonitor stream`'s do, and an event without them has no `indicators`
+    ///     key.
+    public init(model: NSManagedObjectModel, pretty: Bool = false, indicators: IndicatorSet? = nil) {
         self.pretty = pretty
-        self.indicators = indicators.map(RecordIndicators.init) ?? .stored
+        self.indicators = indicators.map { RecordIndicators($0) } ?? .stored
         encoder = !pretty && StreamingJSONEncoder.sortsKeysAsJSONEncoderDoes
             ? StreamingJSONEncoder(sortsKeys: true, escapesSlashes: false) : nil
         context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)

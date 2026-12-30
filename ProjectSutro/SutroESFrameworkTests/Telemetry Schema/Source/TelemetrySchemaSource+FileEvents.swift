@@ -63,11 +63,13 @@ extension TelemetrySchemaSource {
          event(ES_EVENT_TYPE_NOTIFY_MMAP, "A file mapped into memory: es_event_mmap_t.", [
             eslogger("protection", .integer), eslogger("max_protection", .integer), eslogger("flags", .integer),
             eslogger("file_pos", .integer), eslogger("source", .ref("file")),
-            enrichment("protection_names", .array(.string), Self.protectionNames("protection")),
-            enrichment("max_protection_names", .array(.string), Self.protectionNames("max_protection", note:
+            enrichment("protection_names", .array(.values(MemoryMappingNames.protection.all)),
+                       Self.protectionNames("protection")),
+            enrichment("max_protection_names", .array(.values(MemoryMappingNames.protection.all)),
+                       Self.protectionNames("max_protection", note:
                 " It's a vm_prot_t, named with PROT_* too: its low three bits are VM_PROT_READ, VM_PROT_WRITE and "
                 + "VM_PROT_EXECUTE, the same bits.")),
-            enrichment("flag_names", .array(.string),
+            enrichment("flag_names", .array(.values(MemoryMappingNames.flags.all)),
                        "The names of the bits `flags` has, from sys/mman.h, in bit order, one name per bit: "
                        + "MAP_SHARED, MAP_PRIVATE (not MAP_COPY), MAP_FIXED, MAP_RENAME, MAP_NORESERVE, "
                        + "MAP_RESERVED0080, MAP_NOEXTEND, MAP_HASSEMAPHORE, MAP_NOCACHE, MAP_JIT, MAP_ANON (not "
@@ -81,7 +83,7 @@ extension TelemetrySchemaSource {
             eslogger("size", .integer, "Unsigned."),
             enrichment("hex_address", .string, "`address` in hex."),
             enrichment("kb_size", .integer, "`size` in kilobytes."),
-            enrichment("flags", .array(.string),
+            enrichment("flags", .array(.values(decodeProtectionFlags(0) + decodeProtectionFlags(-1))),
                        "The names of the flags `protection` has, from mach/vm_prot.h, in bit order: VM_PROT_READ, "
                        + "VM_PROT_WRITE, VM_PROT_EXECUTE. VM_PROT_NONE alone for 0. Other bits are left out; "
                        + "`protection` keeps them."),
@@ -119,7 +121,7 @@ extension TelemetrySchemaSource {
                        + "wasn't recorded by Mac Monitor 3.1.0 or later (an eslogger trace, or one exported before "
                        + "3.1.0): the file is read only at capture, never when a trace is opened. Since telemetry "
                        + "1.1.0."),
-            enrichment("mach_o_type", .nullable(.string),
+            enrichment("mach_o_type", .nullable(.known(MachOHeader.names.sorted { $0.key < $1.key }.map(\.value))),
                        "The mach-o/loader.h name of a Mach-O's filetype, read with `file_type`: MH_EXECUTE, MH_DYLIB, "
                        + "MH_BUNDLE, MH_OBJECT, MH_CORE, MH_DYLINKER, MH_KEXT_BUNDLE, MH_FILESET, MH_DSYM and the "
                        + "others, or its value in hex (0x1f) for one without a name. A universal binary's is that of "
@@ -162,7 +164,8 @@ extension TelemetrySchemaSource {
     
     /// Mac Monitor's keys of a create or rename: the destination type's name, and File Quarantine.
     private static var destinationEnrichments: [SchemaKey] {
-        [enrichment("destination_type_string", .string, "The name of `destination_type`."),
+        [enrichment("destination_type_string", .values(FileDestination.typeNames.all),
+                    "The name of `destination_type`."),
          enrichment("is_quarantined", .integer,
                   "Whether the file was quarantined when the event was recorded: 1 if it had a "
                   + "com.apple.quarantine attribute, 0 if not, 2 if it wasn't found.")]
@@ -223,6 +226,7 @@ extension TelemetrySchemaSource {
         ])
         return event(ES_EVENT_TYPE_NOTIFY_MOUNT, "A file system mounted: es_event_mount_t.", [
             eslogger("statfs", .object(statfs)),
-        ] + named("disposition", "The es_mount_disposition_t: ES_MOUNT_DISPOSITION_UNKNOWN before message version 8."))
+        ] + named("disposition", "The es_mount_disposition_t: ES_MOUNT_DISPOSITION_UNKNOWN before message version 8.",
+                 MountEvent.dispositionNames))
     }
 }

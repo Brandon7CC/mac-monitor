@@ -128,7 +128,7 @@ final class TCCDatabaseIndicatorTests: XCTestCase {
     /// The rule runs on closes, renames and links, and on each the index looks it up by the end of the path alone,
     /// ignoring case: the four files in a TCC folder, and on a rename the TCC folder itself too.
     func testRuleIsAnchoredOnTheDatabaseFiles() throws {
-        let indicator = try XCTUnwrap(Indicator.defaults.first { $0.name == "TCC database modified" })
+        let indicator = try XCTUnwrap(Indicator.expandedDefaults.first { $0.name == "TCC database modified" })
         let rule = try IndicatorCompiler.compile(indicator.predicate!).get()
         let types = [ES_EVENT_TYPE_NOTIFY_CLOSE, ES_EVENT_TYPE_NOTIFY_RENAME, ES_EVENT_TYPE_NOTIFY_LINK]
             .map { Int($0.rawValue) }

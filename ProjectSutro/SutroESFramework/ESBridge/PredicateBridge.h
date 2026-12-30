@@ -10,6 +10,8 @@
 
 #import <Foundation/Foundation.h>
 
+@class NSPredicateEditor;
+
 NS_ASSUME_NONNULL_BEGIN
 
 /// The domain of the errors ``PredicateBridge`` returns. The code is always 0, and the description is the exception's
@@ -69,6 +71,17 @@ FOUNDATION_EXPORT NSErrorDomain const PredicateBridgeErrorDomain;
 + (nullable id)evaluateExpression:(NSExpression *)expression withObject:(nullable id)object
                         variables:(nullable NSDictionary<NSString *, id> *)variables error:(NSError **)error
     NS_SWIFT_NAME(evaluate(_:with:variables:)) __attribute__((swift_error(nonnull_error)));
+
+/// Show a predicate in an editor. `NSPredicateEditor` raises for a predicate none of its row templates matches, and
+/// this sets it here, with no Swift frame between the raise and the catch.
+///
+/// - Parameters:
+///   - predicate: The predicate.
+///   - editor: The editor.
+///   - error: The exception, as an error.
+/// - Returns: `YES` when the editor took it, `NO` with `error` set when it raised.
++ (BOOL)showPredicate:(NSPredicate *)predicate inEditor:(NSPredicateEditor *)editor error:(NSError **)error
+    NS_SWIFT_NAME(show(_:in:));
 
 @end
 

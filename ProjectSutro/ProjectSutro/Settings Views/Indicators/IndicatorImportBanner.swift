@@ -14,7 +14,7 @@ import SutroESFramework
 /// their own indicators, and, as its own choice, the shipped ones they edited, which would replace this Mac's
 /// versions, and names the ones left out because the Security Extension can't run them. It says that every user of
 /// this Mac sees and is watched by them. While this Mac Monitor can't change the Mac's indicators, it says so and
-/// stays until the import runs.
+/// stays until the import runs. It's the indicators form's first section, a row with only its symbol in blue.
 struct IndicatorImportBanner: View {
     let offer: IndicatorImportOffer
     /// May the Mac's indicators be changed?
@@ -28,8 +28,12 @@ struct IndicatorImportBanner: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Import your 3.0 indicators to this Mac", systemImage: "square.and.arrow.down.on.square")
-                .font(.headline)
+            Label {
+                Text("Import your 3.0 indicators to this Mac")
+            } icon: {
+                Image(systemName: "square.and.arrow.down.on.square").foregroundStyle(.blue)
+            }
+            .font(.headline)
             Text("This Mac now has one set of indicators, which the Security Extension runs on every event. Imported "
                  + "indicators are visible to, and run for, every user of this Mac. Mac Monitor's own indicators "
                  + "you turned off or deleted aren't carried over; your own come over on or off as you left them.")
@@ -65,9 +69,6 @@ struct IndicatorImportBanner: View {
                     .disabled(!canChange || (offer.added.isEmpty && !replacesEdited))
             }
         }
-        .padding(12)
-        .background(.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.blue.opacity(0.3)))
     }
 
     /// - Parameter indicators: Indicators.

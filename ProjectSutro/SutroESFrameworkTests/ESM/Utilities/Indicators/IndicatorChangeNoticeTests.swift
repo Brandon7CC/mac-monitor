@@ -64,7 +64,7 @@ final class IndicatorChangeNoticeTests: XCTestCase {
 
         run(.remove([added.id.uuidString]))
         XCTAssertTrue(runMain { !engine.indicators.contains { $0.id == added.id } }, "A removal shows")
-        XCTAssertEqual(engine.indicators, Indicator.defaults)
+        XCTAssertEqual(engine.indicators, Indicator.listedDefaults)
     }
 
     /// A post before the set was first asked for asks nothing, so nothing goes to a Security Extension before the

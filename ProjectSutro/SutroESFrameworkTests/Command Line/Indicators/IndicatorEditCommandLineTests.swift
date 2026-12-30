@@ -125,15 +125,42 @@ final class IndicatorEditCommandLineTests: XCTestCase {
     /// The typed values replace the indicator's, the rest stay, and a tactic or technique of none clears it.
     func testValuesApply() throws {
         let original = try XCTUnwrap(Indicator.defaults.first { $0.tactic != nil && $0.technique != nil })
-        let edited = IndicatorEdit.applying([.name: "Renamed", .tactic: "", .technique: "", .severity: "high",
-                                             .predicate: IndicatorCommandLineTests.curl], to: original)
+        let edited = try IndicatorEdit.applying([.name: "Renamed", .tactic: "", .technique: "", .severity: "high",
+                                                 .predicate: IndicatorCommandLineTests.curl], to: original)
         XCTAssertEqual(original.changedFields(to: edited).filter { $0 != .severity },
                        [.name, .predicate, .tactic, .technique])
         XCTAssertEqual([edited.name, edited.predicate], ["Renamed", IndicatorCommandLineTests.curl])
         XCTAssertNil(edited.tactic)
         XCTAssertNil(edited.technique)
         XCTAssertEqual(edited.severity, .high)
-        XCTAssertEqual(IndicatorEdit.applying([.tactic: "impact", .technique: "T1059"], to: original).tactic, .impact)
+        XCTAssertEqual(try IndicatorEdit.applying([.tactic: "impact", .technique: "T1059"], to: original).tactic,
+                       .impact)
+    }
+
+    /// A predicate replaces a threshold's and keeps its count, window, keys and what follows a tag. A sequence's steps
+    /// each have their own, so a predicate for one is refused, pointing to `--file`.
+    func testPredicateKeepsAThresholdAndRefusesASequence() throws {
+        let threshold = IndicatorThreshold(predicate: "event.open != nil", matches: 10, within: 60,
+                                           by: ["process.audit_token.pid"], suppress: 300)
+        let counted = Indicator(name: "Opens", description: "", symbol: "star", color: .blue,
+                                rule: .threshold(threshold))
+        let edited = try IndicatorEdit.applying([.predicate: IndicatorCommandLineTests.curl], to: counted)
+        var expected = threshold
+        expected.predicate = IndicatorCommandLineTests.curl
+        XCTAssertEqual(edited.rule, .threshold(expected))
+        XCTAssertNil(edited.predicate, "A threshold never becomes a rule on one event")
+        let steps = [IndicatorSequence.Step(name: "ran", predicate: "event.exec != nil"),
+                     IndicatorSequence.Step(name: "opened", predicate: "event.open != nil")]
+        let sequence = Indicator(name: "Ran then opened", description: "", symbol: "star", color: .blue,
+                                 rule: .sequence(IndicatorSequence(order: .ordered, within: 5, steps: steps)))
+        XCTAssertThrowsError(try IndicatorEdit.applying([.predicate: IndicatorCommandLineTests.curl], to: sequence)) {
+            let failure = $0 as? CommandLineFailure
+            XCTAssertEqual(failure?.exit, .dataError)
+            XCTAssertEqual(failure?.message, """
+                “Ran then opened” is a sequence, and each of its steps has its own predicate. Change them with \
+                --file: 'macmonitor indicators export \(sequence.id.uuidString) > one.json' writes one to start from.
+                """)
+        }
     }
 
     /// `edit` lists every option it parses, `--file` completes a file and `--tactic` and `--severity` their words,

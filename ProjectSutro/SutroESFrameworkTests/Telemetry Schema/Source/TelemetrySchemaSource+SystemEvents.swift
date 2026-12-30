@@ -5,8 +5,9 @@
 //  Created by Brandon Dalton on 10/5/26.
 //
 
-import Foundation
 import EndpointSecurity
+import Foundation
+@testable import SutroESFramework
 
 
 // MARK: - System events
@@ -47,14 +48,15 @@ extension TelemetrySchemaSource {
             ]),
             event(ES_EVENT_TYPE_NOTIFY_XPC_CONNECT, "An XPC connection: es_event_xpc_connect_t.", [
                 eslogger("service_name", .string),
-            ] + named("service_domain_type", "The es_xpc_domain_type_t.")),
+            ] + named("service_domain_type", "The es_xpc_domain_type_t.", XPCConnectEvent.domainTypeNames)),
             event(ES_EVENT_TYPE_NOTIFY_UIPC_BIND, "A Unix domain socket bound: es_event_uipc_bind_t.", [
                 eslogger("dir", .ref("file")), eslogger("filename", .string), eslogger("mode", .integer),
             ]),
             event(ES_EVENT_TYPE_NOTIFY_UIPC_CONNECT, "A Unix domain socket connected: es_event_uipc_connect_t.", [
                 eslogger("file", .ref("file")),
-            ] + named("domain", "The socket's domain.") + named("type", "The socket's type.")
-              + named("protocol", "The socket's protocol.")),
+            ] + named("domain", "The socket's domain.", socketDomainNames, open: true)
+              + named("type", "The socket's type.", socketTypeNames)
+              + named("protocol", "The socket's protocol.", socketProtocolNames, open: true)),
             event(ES_EVENT_TYPE_NOTIFY_PTY_GRANT, "A pseudoterminal granted: es_event_pty_grant_t.", [
                 eslogger("dev", .integer),
             ]),
@@ -99,15 +101,16 @@ extension TelemetrySchemaSource {
             authentication,
             event(ES_EVENT_TYPE_NOTIFY_OPENSSH_LOGIN, "An OpenSSH login: es_event_openssh_login_t.", [
                 eslogger("success", .boolean),
-            ] + named("result_type", "The es_openssh_login_result_type_t.")
-              + named("source_address_type", "The es_address_type_t.") + [
+            ] + named("result_type", "The es_openssh_login_result_type_t.", SSHLoginEvent.resultTypeNames)
+              + named("source_address_type", "The es_address_type_t.", SSHLoginEvent.addressTypeNames) + [
                 eslogger("source_address", .string),
                 eslogger("username", .string),
                 enrichment("has_uid", .boolean, "Whether `uid` is known."),
                 eslogger("uid", .nullable(.integer), "Unsigned."),
             ]),
             event(ES_EVENT_TYPE_NOTIFY_OPENSSH_LOGOUT, "An OpenSSH logout: es_event_openssh_logout_t.",
-                  named("source_address_type", "The es_address_type_t.") + [
+                  named("source_address_type", "The es_address_type_t.",
+                        ConstantNames(names: SSHLoginEvent.addressTypeNames.names, unknown: "Unknown")) + [
                 eslogger("source_address", .string),
                 eslogger("username", .string),
                 eslogger("uid", .integer, "Unsigned."),
@@ -120,17 +123,19 @@ extension TelemetrySchemaSource {
         let result = SchemaObject("A right's result: es_authorization_result_t.", [
             enrichment("id", .pattern(.uuid), "Mac Monitor's identifier for the result."),
             eslogger("right_name", .string),
-        ] + named("rule_class", "The es_authorization_rule_class_t.") + [eslogger("granted", .boolean)])
+        ] + named("rule_class", "The es_authorization_rule_class_t.",
+                  ESAuthorizationResult.ruleClassNames) + [eslogger("granted", .boolean)])
         let profile = SchemaObject("A configuration profile: es_profile_t.", [
             eslogger("identifier", .string), eslogger("uuid", .string), eslogger("organization", .string),
             eslogger("display_name", .string), eslogger("scope", .string),
-        ] + named("install_source", "The es_profile_source_t."))
+        ] + named("install_source", "The es_profile_source_t.", Profile.installSourceNames))
         return [
             event(ES_EVENT_TYPE_NOTIFY_AUTHORIZATION_PETITION,
                   "A process asked for authorization rights: es_event_authorization_petition_t.", [
                 eslogger("instigator", .nullable(.ref("process"))),
                 eslogger("petitioner", .nullable(.ref("process"))),
-                enrichment("flags_array", .array(.string), "The names of the flags `flags` has."),
+                enrichment("flags_array", .array(.values(AuthorizationPetitionEvent.flagNames(UInt32.max))),
+                           "The names of the flags `flags` has."),
                 eslogger("flags", .integer),
                 eslogger("right_count", .integer),
                 eslogger("rights", .array(.string)),
@@ -151,14 +156,14 @@ extension TelemetrySchemaSource {
             event(ES_EVENT_TYPE_NOTIFY_TCC_MODIFY, "A TCC permission changed: es_event_tcc_modify_t.", [
                 eslogger("service", .string),
                 eslogger("identity", .string),
-            ] + named("identity_type", "The es_tcc_identity_type_t.")
-              + named("update_type", "The es_tcc_event_type_t.") + [
+            ] + named("identity_type", "The es_tcc_identity_type_t.", TCCModifyEvent.identityTypeNames)
+              + named("update_type", "The es_tcc_event_type_t.", TCCModifyEvent.updateTypeNames) + [
                 eslogger("instigator_token", .ref("audit_token")),
                 eslogger("instigator", .nullable(.ref("process"))),
                 eslogger("responsible_token", .nullable(.ref("audit_token"))),
                 eslogger("responsible", .nullable(.ref("process"))),
-            ] + named("right", "The es_tcc_authorization_right_t.")
-              + named("reason", "The es_tcc_authorization_reason_t.")),
+            ] + named("right", "The es_tcc_authorization_right_t.", TCCModifyEvent.rightNames)
+              + named("reason", "The es_tcc_authorization_reason_t.", TCCModifyEvent.reasonNames)),
             gatekeeperOverride,
         ]
     }
@@ -201,7 +206,8 @@ extension TelemetrySchemaSource {
             eslogger("db_path", .nullable(.string), "The database of a /Local/Default node."),
         ] + tokens("instigator"))
         let touchID = SchemaObject("Touch ID verified or identified a user: es_event_authentication_touchid_t.",
-                                   [instigator] + named("touchid_mode", "The es_touchid_mode_t.") + [
+                                   [instigator] + named("touchid_mode", "The es_touchid_mode_t.",
+                                                        AuthenticationEvent.touchIDModeNames) + [
             eslogger("uid", .nullable(.integer),
                      "The user authenticated, for a verification that succeeded. Unsigned."),
             enrichment("uid_human", .nullable(.string),
@@ -215,10 +221,12 @@ extension TelemetrySchemaSource {
         ] + tokens("instigator"))
         let autoUnlock = SchemaObject("An Apple Watch unlocked the Mac or approved an authorization prompt: "
                                         + "es_event_authentication_auto_unlock_t.",
-                                      [eslogger("username", .string)] + named("type", "The es_auto_unlock_type_t."))
+                                      [eslogger("username", .string)] + named("type", "The es_auto_unlock_type_t.",
+                                                                              AuthenticationEvent.autoUnlockTypeNames))
         let other = Absence("`type` names another kind of authentication")
         return event(ES_EVENT_TYPE_NOTIFY_AUTHENTICATION, "An authentication was performed: es_event_authentication_t.",
-                     [eslogger("success", .boolean)] + named("type", "The es_authentication_type_t.") + [
+                     [eslogger("success", .boolean)] + named("type", "The es_authentication_type_t.",
+                                                             AuthenticationEvent.typeNames) + [
             eslogger("data", .object(SchemaObject("The arm `type` names. Empty for a type Mac Monitor doesn't know.", [
                 eslogger("od", .object(od), absent: other),
                 eslogger("touchid", .object(touchID), absent: other),
@@ -232,7 +240,8 @@ extension TelemetrySchemaSource {
     private static var gatekeeperOverride: SchemaEvent {
         event(ES_EVENT_TYPE_NOTIFY_GATEKEEPER_USER_OVERRIDE,
               "A user overrode Gatekeeper: es_event_gatekeeper_user_override_t.",
-              named("file_type", "The es_gatekeeper_user_override_file_type_t.") + [
+              named("file_type", "The es_gatekeeper_user_override_file_type_t.",
+                    GatekeeperUserOverrideEvent.fileTypeNames) + [
             eslogger("file", .either([.string, .ref("file"), .null]),
                      "The file's path, or the file, as `file_type` says; null when the path is NULL.",
                      absent: Absence("`file_type` names neither")),

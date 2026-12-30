@@ -18,7 +18,7 @@ public enum IndicatorLimits {
     public static let maxFileBytes = 4 << 20
     /// The most indicators in the set.
     public static let maxIndicators = 2_048
-    /// The longest predicate, in characters, as Settings takes one (``StreamFilter/Predicate/maxLength``).
+    /// The longest predicate, in UTF-16 units, as Settings takes one (``StreamFilter/Predicate/maxLength``).
     public static let maxPredicateLength = StreamFilter.Predicate.maxLength
     /// The most nodes in all of the set's programs.
     public static let maxNodes = 65_536
@@ -38,8 +38,9 @@ public enum IndicatorLimits {
 ///
 /// `saved` is ``SavedIndicators``: only what someone changed on top of the indicators this build ships, so a shipped
 /// indicator nobody edited takes each build's improvements. An entry this build can't read, such as a newer build's
-/// rule over several events, is kept and written back. A file of a newer ``version`` is left as it is, and the set
-/// can't be changed until Mac Monitor is updated.
+/// rule over several events, is kept and written back. The Mac's collections are entries of their own kind, so a file
+/// with them is still version 1, which Mac Monitor 3.1 to 3.3 read. A file of a newer ``version`` is left as it is,
+/// and the set can't be changed until Mac Monitor is updated.
 public struct IndicatorFile {
     /// The version this build writes and reads.
     public static let currentVersion = 1
@@ -107,8 +108,9 @@ public struct IndicatorFile {
 
 // MARK: - Validation
 extension IndicatorFile {
-    /// Check a set as the Security Extension keeps it: at most ``IndicatorLimits/maxIndicators``, no identity twice,
-    /// and every predicate within ``IndicatorLimits/maxPredicateLength``.
+    /// Check a set as the Security Extension keeps it: at most ``IndicatorLimits/maxIndicators``, and no identity
+    /// twice. A predicate's length isn't checked here. A build that counted it in characters saved some longer in
+    /// UTF-16 units, and such an indicator is kept, and not run, since the compiler refuses it.
     ///
     /// - Parameter indicators: The set, in order.
     /// - Throws: ``IndicatorFileError`` for the first problem.
@@ -118,23 +120,34 @@ extension IndicatorFile {
         seen.reserveCapacity(indicators.count)
         for indicator in indicators {
             guard seen.insert(indicator.id).inserted else { throw .duplicateID(indicator.id, indicator.name) }
-            try checkPredicateLength(of: indicator)
         }
     }
 
     /// Check indicators a request brings, before they join the set: no identity twice, each within ``Indicator/Limits``
-    /// and ``IndicatorLimits/maxPredicateLength``, no `es_event_type` comparison with a Mac Monitor event, whose record
-    /// has none, and every event type a predicate names one this build knows, in any branch, `NOT` included. A rule
-    /// the Security Extension can't run is refused once the set is compiled
-    /// (``SavedIndicatorSet/checkRuns(_:compiled:)``).
+    /// and ``IndicatorLimits/maxPredicateLength``, every use of a collection one the set has and can expand
+    /// (``Indicator/expanded(with:)``), no `es_event_type` comparison with a Mac Monitor event, whose record has none,
+    /// and every event type a predicate names one this build knows, in any branch, `NOT` included, checked on the
+    /// expanded predicates. A rule the Security Extension can't run is refused once the set is compiled
+    /// (``SavedIndicatorSet/checkRuns(_:compiled:changing:)``).
     ///
-    /// - Parameter indicators: The request's indicators.
+    /// - Parameters:
+    ///   - indicators: The request's indicators.
+    ///   - collections: The collections the set will have.
     /// - Throws: ``IndicatorFileError`` for the first problem.
-    public static func validateIncoming(_ indicators: [Indicator]) throws(IndicatorFileError) {
+    public static func validateIncoming(_ indicators: [Indicator],
+                                        collections: IndicatorCollections) throws(IndicatorFileError) {
         try validate(indicators)
         for indicator in indicators {
+            try checkPredicateLength(of: indicator)
             if let problem = indicator.limitProblem { throw .pastLimit(indicator.name, problem) }
-            let parsed = indicator.rule.predicates.compactMap {
+            /// One that needs a newer Mac Monitor never runs here, so its uses needn't resolve.
+            var expanded = indicator
+            do throws(IndicatorCollections.UseProblem) {
+                if indicator.isSupported { expanded = try indicator.expanded(with: collections) }
+            } catch {
+                throw .collectionUse(indicator.name, error.description)
+            }
+            let parsed = expanded.rule.predicates.compactMap {
                 try? StreamFilter.Predicate.parse($0.predicate, for: .indicator)
             }
             let untyped = Set(parsed.flatMap(PredicateEventTypes.typeComparisonNames(in:)))
@@ -160,13 +173,13 @@ extension IndicatorFile {
     }
 
     /// - Parameter indicator: An indicator.
-    /// - Throws: ``IndicatorFileError/predicateTooLong(_:)`` when a predicate of its, a sequence's step's included, is
-    ///   past ``IndicatorLimits/maxPredicateLength`` characters. A short one in bytes is short in characters, so only
-    ///   a long one is counted.
+    /// - Throws: ``IndicatorFileError/predicateTooLong(_:)`` when a predicate of its, a sequence's step's or a
+    ///   threshold's included, is past ``IndicatorLimits/maxPredicateLength`` UTF-16 units, as
+    ///   ``StreamFilter/Predicate`` counts them. Each character is one or more, so combining marks can't hide a long
+    ///   predicate behind a short count.
     private static func checkPredicateLength(of indicator: Indicator) throws(IndicatorFileError) {
-        for (_, predicate) in indicator.rule.predicates {
-            guard predicate.utf8.count > IndicatorLimits.maxPredicateLength,
-                  predicate.count > IndicatorLimits.maxPredicateLength else { continue }
+        let limit = IndicatorLimits.maxPredicateLength
+        for (_, predicate) in indicator.rule.predicates where predicate.utf16.count > limit {
             throw .predicateTooLong(indicator.name)
         }
     }
@@ -200,6 +213,9 @@ public enum IndicatorFileError: Error, Equatable, CustomStringConvertible {
     /// An indicator a request brings, or changes the rule of, is one the Security Extension can't run: its name, and
     /// why.
     case cannotRun(String, String)
+    /// An indicator a request brings uses a collection the set doesn't have, or uses one in a way that can't be
+    /// expanded: its name, and why (``IndicatorCollections/UseProblem``).
+    case collectionUse(String, String)
 
     /// The problem, as a sentence.
     public var description: String {
@@ -225,6 +241,7 @@ public enum IndicatorFileError: Error, Equatable, CustomStringConvertible {
             "\(count) indicators run on \(type). The Security Extension runs \(IndicatorLimits.maxRulesPerType) on "
                 + "one event type at most."
         case .cannotRun(let name, let reason): "“\(name)” can't run in the Security Extension. \(reason)"
+        case .collectionUse(let name, let reason): "“\(name)”: \(reason)"
         }
     }
 }

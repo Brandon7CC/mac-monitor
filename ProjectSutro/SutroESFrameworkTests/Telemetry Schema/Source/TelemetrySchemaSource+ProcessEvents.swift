@@ -5,8 +5,9 @@
 //  Created by Brandon Dalton on 10/5/26.
 //
 
-import Foundation
 import EndpointSecurity
+import Foundation
+@testable import SutroESFramework
 
 
 // MARK: - Process events
@@ -17,20 +18,22 @@ extension TelemetrySchemaSource {
          event(ES_EVENT_TYPE_NOTIFY_EXIT, "A process's exit: es_event_exit_t.", [eslogger("stat", .integer)]),
          event(ES_EVENT_TYPE_NOTIFY_SIGNAL, "A signal sent: es_event_signal_t.", [
             eslogger("sig", .integer),
-            enrichment("signal_name", .string, "The name of `sig`: SIGKILL."),
+            enrichment("signal_name", .values(signalNames + [signalName(from: -1)]), "The name of `sig`: SIGKILL."),
             eslogger("target", .ref("process")),
             eslogger("instigator", .nullable(.ref("process")), "null before message version 9."),
          ]),
          event(ES_EVENT_TYPE_NOTIFY_PROC_SUSPEND_RESUME,
                "A process suspended or resumed: es_event_proc_suspend_resume_t.",
-               named("type", "The es_proc_suspend_resume_type_t.") + [eslogger("target", .nullable(.ref("process")))]),
+               named("type", "The es_proc_suspend_resume_type_t.",
+                     ProcessSocketEvent.typeNames) + [eslogger("target", .nullable(.ref("process")))]),
          event(ES_EVENT_TYPE_NOTIFY_PROC_CHECK, "A process inspected: es_event_proc_check_t.",
-               named("type", "The es_proc_check_type_t.") + [
+               named("type", "The es_proc_check_type_t.", ProcessCheckEvent.typeNames) + [
             eslogger("flavor", .integer),
             eslogger("target", .nullable(.ref("process"))),
          ]),
          event(ES_EVENT_TYPE_NOTIFY_GET_TASK, "A task port taken: es_event_get_task_t.",
-               [eslogger("target", .ref("process"))] + named("type", "The es_get_task_type_t.")),
+               [eslogger("target", .ref("process"))] + named("type", "The es_get_task_type_t.",
+                                                             GetTaskEvent.typeNames)),
          event(ES_EVENT_TYPE_NOTIFY_TRACE, "A process traced: es_event_trace_t.", [
             eslogger("target", .ref("process")),
          ]),
@@ -38,7 +41,7 @@ extension TelemetrySchemaSource {
                "A thread created in another process: es_event_remote_thread_create_t.", [
             eslogger("target", .ref("process")),
             eslogger("thread_state", .nullable(.ref("thread_state"))),
-            enrichment("thread_state_string", .nullable(.string),
+            enrichment("thread_state_string", .nullable(.known(ThreadStateFlavor.allNames)),
                      "The name of the thread state's flavor, for the architecture of the Mac that recorded it."),
          ]),
          event(ES_EVENT_TYPE_NOTIFY_CS_INVALIDATED,
@@ -52,7 +55,7 @@ extension TelemetrySchemaSource {
         let fd = SchemaObject("An open file descriptor: es_fd_t.", [
             eslogger("fd", .integer),
             eslogger("fdtype", .integer),
-            enrichment("type", .string, "The name of `fdtype`: PROX_FDTYPE_PIPE."),
+            enrichment("type", .values(FileDescriptor.typeNames.all), "The name of `fdtype`: PROX_FDTYPE_PIPE."),
             eslogger("pipe", .object(pipe), absent: Absence("the descriptor isn't a pipe")),
         ])
         let certificate = SchemaObject("A signing certificate.", [

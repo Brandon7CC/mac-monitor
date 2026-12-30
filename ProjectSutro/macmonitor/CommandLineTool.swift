@@ -20,7 +20,7 @@ import SutroESFramework
 /// neither root nor the Security Extension.
 enum CommandLineTool {
     /// The command line, without the program's name, for a refusal's `sudo` hint.
-    private static var arguments: [String] = []
+    private(set) static var arguments: [String] = []
     
     /// Run a command line. Commands that finish right away exit here. `stream` and `validate` return, and exit from
     /// the main queue once they're done.

@@ -36,9 +36,9 @@ final class StreamSession: NSObject {
     private let queue: DispatchQueue
     /// The connection, held strongly only by the batcher while streaming.
     private weak var connection: NSXPCConnection?
-    private let service: StreamService
+    let service: StreamService
     /// Names the session in the log, such as "macmonitor (pid 4211)". The process ID is only a hint.
-    private let label: String
+    let label: String
     private var capture: CaptureSession?
     private var batcher: EventBatcher?
     /// Takes the lanes' events onto ``queue`` in runs (``EventHandoff``). Flushed before a stop is answered.
@@ -139,7 +139,8 @@ extension StreamSession {
             case .hello:
                 reply(answer(.ok))
             case .stream:
-                reply(start(try StreamPlan(request.options ?? StreamOptions())))
+                let plan = try StreamPlan(request.options ?? StreamOptions())
+                reply(start(plan, tree: try Self.tree(for: plan, reads: service.treeReads)))
             case .stop:
                 stop(reply: reply)
             case .status:
@@ -166,9 +167,11 @@ extension StreamSession {
     /// The mutes, indicators and subscriptions are in place before capture starts recording, so no message arrives
     /// unmuted or unjudged.
     ///
-    /// - Parameter plan: The validated request.
+    /// - Parameters:
+    ///   - plan: The validated request.
+    ///   - tree: The process tree it follows, its roots resolved, or `nil` for every process.
     /// - Returns: The answer: what the stream subscribed to, or why it couldn't start.
-    private func start(_ plan: StreamPlan) -> StreamReply {
+    private func start(_ plan: StreamPlan, tree: ProcessTree?) -> StreamReply {
         guard !hasStreamed, !isClosed, let connection else {
             return answer(.alreadyStreaming, problem: "This connection has already streamed. Connect again to stream.")
         }
@@ -186,6 +189,7 @@ extension StreamSession {
         configuration.holdLine = EventBatcher.Limits.commandLine.capacity / 4
         configuration.scansWrittenFiles = plan.scansWrittenFiles
         configuration.recordsURLPaths = plan.recordsURLPaths
+        configuration.tree = tree
         /// Every stream is evaluated, `--no-mutes` too: its records carry the verdicts. Changes hop onto `queue`.
         if let savedIndicators = service.savedIndicators {
             let (indicators, subscription) = savedIndicators.follow { [weak self] compiled in
@@ -238,7 +242,8 @@ extension StreamSession {
             let events = capture.subscribedEvents.map { eventTypeToString(from: $0) }
             return answer(.ok, stream: StreamStarted(events: events, savedMutes: savedMutes,
                                                      fieldFilters: requestsFieldFilters ? filters : nil,
-                                                     networkProblem: flowsRefused ? capture.flowProblem : nil))
+                                                     networkProblem: flowsRefused ? capture.flowProblem : nil,
+                                                     tree: plan.tree))
         } catch {
             abandonStart()
             return startFailure(error)
@@ -280,7 +285,8 @@ extension StreamSession {
                 \(summary.droppedWhileBehind + summary.skippedWhilePaused) lost while behind \
                 (\(summary.droppedWhileBehind) dropped with the buffer full, \(summary.skippedWhilePaused) skipped \
                 while paused), \(summary.droppedByEndpointSecurity) dropped by Endpoint Security, \
-                \(self.capture?.fieldFilteredMessages ?? 0) left out by field filters.
+                \(self.capture?.fieldFilteredMessages ?? 0) left out by field filters.\
+                \(Self.treeNote(of: self.capture), privacy: .public)
                 """)
         }
         muteSubscription = nil
@@ -335,25 +341,8 @@ extension StreamSession {
 }
 
 
-// MARK: - Answers
+// MARK: - Summary
 extension StreamSession {
-    /// An answer with the Security Extension's version.
-    ///
-    /// - Parameters:
-    ///   - status: How the request went.
-    ///   - problem: What went wrong.
-    ///   - stream: The stream that started.
-    ///   - summary: What the stream delivered and lost.
-    ///   - report: What the Security Extension says of itself.
-    ///   - update: How the look up of Mac Monitor's latest release went.
-    /// - Returns: The answer.
-    private func answer(_ status: StreamReply.Status, problem: String? = nil, stream: StreamStarted? = nil,
-                        summary: StreamSummary? = nil, report: SensorReport? = nil,
-                        update: UpdateCheck? = nil) -> StreamReply {
-        StreamReply(status: status, problem: problem, sensorVersion: service.sensorVersion, stream: stream,
-                    summary: summary, report: report, update: update)
-    }
-    
     /// What the stream has delivered and lost so far. Call on ``queue``.
     ///
     /// - Returns: The summary.
@@ -365,35 +354,13 @@ extension StreamSession {
         if let skippedAtPause, let capture { skipped += capture.skippedMessages - skippedAtPause }
         let fieldFiltered = (capture?.fieldFilteredByType() ?? [:]).mapValues { Int(clamping: $0) }
         let flows = capture?.flowStatistics()
+        let outsideTree = capture.flatMap { $0.tree == nil ? nil : Int(clamping: $0.outsideTreeMessages) }
         return StreamSummary(captured: counters.enqueued, delivered: counters.delivered,
                              droppedByEndpointSecurity: droppedByEndpointSecurity,
                              droppedWhileBehind: counters.dropped,
                              skippedWhilePaused: Int(skipped), pauses: counters.pauses,
                              fieldFiltered: requestsFieldFilters ? fieldFiltered : nil,
-                             networkSocketsLost: flows?.socketsLost, networkFlowsOverBudget: flows?.overBudget)
-    }
-    
-    /// The answer for a capture session that couldn't start.
-    ///
-    /// - Parameter error: What the capture session threw.
-    /// - Returns: The answer.
-    private func startFailure(_ error: Error) -> StreamReply {
-        StreamService.logger.error("""
-            \(self.label, privacy: .public): Endpoint Security refused the stream: \
-            \(String(describing: error), privacy: .public)
-            """)
-        switch (error as? CaptureStartError)?.clientResult {
-        case .tooManyClients?:
-            return answer(.clientLimit, problem: """
-                Endpoint Security has too many clients. Stop another stream or Endpoint Security tool, then try again.
-                """)
-        case .notPermitted?:
-            return answer(.notPermitted, problem: """
-                The Security Extension doesn't have Full Disk Access. Allow it in System Settings > Privacy & \
-                Security > Full Disk Access.
-                """)
-        default:
-            return answer(.failed, problem: "Endpoint Security refused the stream (\(error)).")
-        }
+                             networkSocketsLost: flows?.socketsLost, networkFlowsOverBudget: flows?.overBudget,
+                             outsideTree: outsideTree)
     }
 }

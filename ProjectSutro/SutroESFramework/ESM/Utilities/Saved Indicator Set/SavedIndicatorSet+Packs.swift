@@ -21,7 +21,8 @@ import OSLog
 ///    (``IndicatorPack/decode(_:)``)
 /// 4. It's a later release than the installed pack and the one this build links in
 /// 5. Every indicator of its that this build should run compiles
-/// 6. The Mac's set, saved against it, is within ``IndicatorLimits``, compiled too
+/// 6. The Mac's set, saved against it, is within ``IndicatorLimits``, compiled too. Past a set-wide limit, only the
+///    pack's new indicators and those the set withholds now may be withheld
 /// 7. Its file is kept, exactly as it was signed, beside the saved set (``IndicatorPackFile/installedLayout``)
 ///
 /// The set saved against the pack keeps what someone changed: an indicator nobody edited takes the pack's, with the
@@ -178,8 +179,10 @@ extension SavedIndicatorSet {
         }
         let next = try baseline.replacement(from: payload)
         let nextShipped = Indicator.byID(next.indicators)
-        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here.
-        let alone = CompiledIndicators(next.indicators, defaults: nextShipped, pack: next.sequence, reusing: compiled)
+        /// The pack's indicators on their own, since the set may not have one that was deleted or edited here. They
+        /// name only the pack's collections.
+        let alone = CompiledIndicators(next.indicators, defaults: nextShipped, pack: next.sequence,
+                                       collections: next.collections, reusing: compiled)
         if let problem = alone.problems.first(where: { nextShipped[$0.id]?.isSupported == true }) {
             throw .cannotRun(name: nextShipped[problem.id]?.name ?? problem.id.uuidString, reason: problem.reason)
         }
@@ -191,9 +194,17 @@ extension SavedIndicatorSet {
         let nextCompiled: CompiledIndicators
         do throws(IndicatorFileError) {
             try IndicatorFile.validate(resolved.indicators)
-            nextCompiled = CompiledIndicators(resolved.indicators, defaults: nextShipped, pack: next.sequence,
-                                              reusing: compiled)
-            try IndicatorFile.validate(nextCompiled)
+            /// A set loaded past a set-wide limit keeps the indicators it withholds, so a pack is refused only when it
+            /// would withhold one the set runs now. A new one the pack brings comes last, and may be withheld.
+            let limit: IndicatorFileError?
+            (nextCompiled, limit) = CompiledIndicators.withinLimits(resolved.indicators, defaults: nextShipped,
+                                                                    pack: next.sequence,
+                                                                    collections: resolved.collections.including(
+                                                                        builtIn: next.collections,
+                                                                        unreadable: resolved.unreadableCollectionNames),
+                                                                    reusing: compiled)
+            let running = Set(saved.indicators.map(\.id)).subtracting(compiled.withheld)
+            if let limit, !nextCompiled.withheld.isDisjoint(with: running) { throw limit }
         } catch {
             throw .pastLimit(error.description)
         }
@@ -237,7 +248,7 @@ extension SavedIndicatorSet {
             (commit \(plan.baseline.commit ?? "", privacy: .public), \(plan.baseline.indicators.count) indicators) \
             over pack \(self.baseline.sequence) (\(self.baseline.source.rawValue, privacy: .public)).
             """)
-        logChange(.installPack, by: caller, from: saved.indicators, to: plan.saved.indicators)
+        logChange(.installPack, by: caller, from: saved, to: plan.saved)
         baseline = plan.baseline
         settleUpdates()
         replace(with: plan.saved, compiled: plan.compiled)
@@ -245,7 +256,8 @@ extension SavedIndicatorSet {
     }
 
     /// The reply to a check: the set, its problems and the shipped indicators as installing the pack would leave
-    /// them. Call on ``queue``.
+    /// them, with the collections the pack would carry, so a reader of it expands and checks the indicators as the
+    /// pack would run them. Call on ``queue``.
     ///
     /// - Parameter plan: The set the pack makes.
     /// - Returns: The reply, which says nothing changed.
@@ -254,7 +266,10 @@ extension SavedIndicatorSet {
         answer.indicators = plan.saved.indicators
         answer.problems = plan.compiled.problems.map { IndicatorReply.Problem(id: $0.id, reason: $0.reason) }
         answer.pack = describe(plan.baseline)
-        answer.baseline = plan.baseline.indicators
+        answer.baseline = plan.baseline.indicators(
+            avoiding: Set(plan.saved.collections.names + plan.saved.unreadableCollectionNames))
+        answer.collections = plan.saved.collections.all
+        answer.builtInCollections = plan.baseline.collections.isEmpty ? nil : plan.baseline.collections.all
         return answer
     }
 }

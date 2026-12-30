@@ -9,8 +9,9 @@ import Foundation
 
 
 // MARK: - Test reports
-/// What `macmonitor indicators test` found, as it prints it: the indicators that didn't compile, each case and benign
-/// capture with what it came to, and a summary, then the exit status it all comes to.
+/// What `macmonitor indicators test` found, as it prints it: the indicators that didn't compile, those whose form of
+/// their predicate this build didn't use, each case and benign capture with what it came to, and a summary, then the
+/// exit status it all comes to.
 ///
 /// ```text
 /// Pack 1 from commit f8911d2: 45 indicators, tested with Mac Monitor 3.2.0's engine.
@@ -75,7 +76,7 @@ struct IndicatorTestReport {
     /// did.
     var exit: CommandLineExit {
         if couldNotRead { return .noInput }
-        return failed + notRun + capturesFailed + problems.count > 0 ? .dataError : .success
+        return failed + notRun + capturesFailed + problems.count + pack.ignoredForms.count > 0 ? .dataError : .success
     }
 
     /// The last line: how many cases and captures passed, and whether every indicator compiled.
@@ -90,7 +91,10 @@ struct IndicatorTestReport {
             : "\(capturesPassed) of \(captures) benign \(captures == 1 ? "capture" : "captures") passed."
         let compileText = problems.isEmpty ? "Every indicator compiled."
             : "\(problems.count) \(problems.count == 1 ? "indicator doesn't" : "indicators don't") compile."
-        return [caseText, captureText, compileText].joined(separator: " ")
+        let ignored = pack.ignoredForms.count
+        let formText = ignored == 0 ? nil
+            : "\(ignored) \(ignored == 1 ? "indicator's form wasn't" : "indicators' forms weren't") used."
+        return [caseText, captureText, compileText, formText].compactMap { $0 }.joined(separator: " ")
     }
 
     /// The whole report, ending in a newline.
@@ -103,6 +107,11 @@ struct IndicatorTestReport {
             sections.append((["Didn't compile"] + problems.map { problem in
                 "  " + TerminalSafeText.text("\(problem.indicator.name) (\(problem.indicator.id.uuidString)): "
                                              + problem.reason)
+            }).joined(separator: "\n"))
+        }
+        if !pack.ignoredForms.isEmpty {
+            sections.append((["Form not used, so the indicator runs expanded"] + pack.ignoredForms.map { indicator in
+                "  " + TerminalSafeText.text("\(indicator.name) (\(indicator.id.uuidString))")
             }).joined(separator: "\n"))
         }
         if !caseLines.isEmpty { sections.append((["Cases"] + caseLines).joined(separator: "\n")) }

@@ -133,5 +133,50 @@ final class StreamRequestTests: XCTestCase {
         XCTAssertEqual(StreamReply.decode(Data(stopped.utf8))?.summary?.fieldFiltered,
                        ["ES_EVENT_TYPE_NOTIFY_CLOSE": 7])
     }
+
+    /// A process tree round-trips and keeps the request at version 1. Without one, the key isn't written. An older
+    /// Security Extension reads the request's other options as before and leaves the tree out, as one that drops the
+    /// key does. A reply from one has no echo and no outside count.
+    func testStreamTreeRoundTripsAndIsAbsentWhenUnset() throws {
+        let tree = StreamTree(pids: [4121, 77], programs: ["zsh", "/bin/sh"], parentage: .fork)
+        let request = StreamRequest(.stream, options: StreamOptions(events: ["ES_EVENT_TYPE_NOTIFY_EXEC"],
+                                                                    appliesSavedMutes: false, tree: tree))
+        XCTAssertEqual(try StreamRequest.decode(request.encoded()), request)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: request.encoded()) as? [String: Any])
+        XCTAssertEqual(json["version"] as? Int, 1)
+        var options = try XCTUnwrap(json["options"] as? [String: Any])
+        let wire = try XCTUnwrap(options["tree"] as? [String: Any])
+        XCTAssertEqual(wire["pids"] as? [Int], [4121, 77])
+        XCTAssertEqual(wire["programs"] as? [String], ["zsh", "/bin/sh"])
+        XCTAssertEqual(wire["parentage"] as? String, "fork")
+        options["tree"] = nil
+        let older = try JSONSerialization.data(withJSONObject: ["version": 1, "kind": "stream", "options": options])
+        var withoutTree = request
+        withoutTree.options?.tree = nil
+        XCTAssertEqual(try StreamRequest.decode(older), withoutTree)
+        let unset = String(decoding: StreamRequest(.stream, options: StreamOptions()).encoded(), as: UTF8.self)
+        XCTAssertFalse(unset.contains("tree"), unset)
+
+        let echoed = StreamReply(status: .ok, sensorVersion: "3.4.0 (1)",
+                                 stream: StreamStarted(events: ["ES_EVENT_TYPE_NOTIFY_EXEC"], savedMutes: nil,
+                                                       tree: tree),
+                                 summary: StreamSummary(captured: 1, delivered: 1, droppedByEndpointSecurity: 0,
+                                                        droppedWhileBehind: 0, skippedWhilePaused: 0, pauses: 0,
+                                                        outsideTree: 12))
+        XCTAssertEqual(StreamReply.decode(echoed.encoded()), echoed)
+        let started = #"""
+            {"version":1,"status":"ok","sensorVersion":"3.3.0 (1)","stream":{"events":["ES_EVENT_TYPE_NOTIFY_EXEC"]}}
+            """#
+        XCTAssertNil(StreamReply.decode(Data(started.utf8))?.stream?.tree, "From a 3.3.0 Security Extension")
+        let stopped = #"""
+            {"version":1,"status":"ok","sensorVersion":"3.3.0 (1)","summary":{"captured":2,"delivered":2,\#
+            "droppedByEndpointSecurity":0,"droppedWhileBehind":0,"skippedWhilePaused":0,"pauses":0}}
+            """#
+        XCTAssertNil(StreamReply.decode(Data(stopped.utf8))?.summary?.outsideTree)
+        let untreed = String(decoding: StreamReply(status: .ok, sensorVersion: "3.4.0 (1)",
+                                                   stream: StreamStarted(events: [], savedMutes: nil)).encoded(),
+                             as: UTF8.self)
+        XCTAssertFalse(untreed.contains("tree"), untreed)
+    }
 }
 

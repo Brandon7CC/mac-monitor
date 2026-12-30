@@ -55,7 +55,7 @@ extension TraceSession {
         }
         /// Checked first: a short save can rename over the file before the next line runs.
         let replacing = FileManager.default.fileExists(atPath: url.path)
-        let started = store.exportEvents(eventIDs, to: url, jsonl: jsonl, indicators: IndicatorStore.shared.indicators,
+        let started = store.exportEvents(eventIDs, to: url, jsonl: jsonl, indicators: IndicatorStore.shared.set,
                                          progress: progress, completion: completion)
         exporter = started
         saving = Saving(url: url, replacing: replacing, exporter: started, window: windows.first)

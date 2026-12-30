@@ -5,8 +5,9 @@
 //  Created by Brandon Dalton on 10/5/26.
 //
 
-import Foundation
 import EndpointSecurity
+import Foundation
+@testable import SutroESFramework
 
 
 // MARK: - Open Directory events
@@ -18,7 +19,8 @@ extension TelemetrySchemaSource {
                 eslogger("group_name", .string),
                 eslogger("member", .nullable(.ref("od_member")),
                          "null in a record from Mac Monitor before 3.0.0 whose member's type it didn't know."),
-                enrichment("member_string", .nullable(.string), "The name of the member's type."),
+                enrichment("member_string", .nullable(.values(ConstantNames.memberType.all)),
+                           "The name of the member's type."),
             ])
         }
         return [
@@ -34,7 +36,8 @@ extension TelemetrySchemaSource {
                       "An account's password changed: es_event_od_modify_password_t.", [
                 eslogger("account_type", .nullable(.integer), "The es_od_account_type_t."),
                 eslogger("account_name", .string),
-                enrichment("account_type_string", .nullable(.string), "The name of `account_type`."),
+                enrichment("account_type_string", .nullable(.values(ConstantNames.accountType.all)),
+                           "The name of `account_type`."),
             ]),
             directory(ES_EVENT_TYPE_NOTIFY_OD_ATTRIBUTE_VALUE_ADD,
                       "A value added to a record's attribute: es_event_od_attribute_value_add_t.", [
@@ -42,7 +45,8 @@ extension TelemetrySchemaSource {
                 eslogger("record_name", .string),
                 eslogger("attribute_name", .string),
                 eslogger("attribute_value", .string),
-                enrichment("record_type_string", .nullable(.string), "The name of `record_type`."),
+                enrichment("record_type_string", .nullable(.values(ConstantNames.recordType.all)),
+                           "The name of `record_type`."),
             ]),
         ]
     }

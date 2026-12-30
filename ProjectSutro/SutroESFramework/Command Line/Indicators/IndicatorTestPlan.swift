@@ -43,7 +43,7 @@ public struct IndicatorTestPlan: Decodable, Equatable {
         /// With ``Expectation/match``, exactly how many records must match, or `nil` for at least one.
         public let count: Int?
         /// With ``Expectation/match``, the lines, from 1, whose records must match, or `nil` for any. For a sequence,
-        /// the lines that complete it.
+        /// the lines that complete it, and for a threshold, those whose match reaches the count.
         public let records: [Int]?
     }
 

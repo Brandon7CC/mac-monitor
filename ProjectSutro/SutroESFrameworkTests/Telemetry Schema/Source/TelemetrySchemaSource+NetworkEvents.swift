@@ -83,12 +83,12 @@ extension TelemetrySchemaSource {
                        "Which side opened the flow, as the kernel says from macOS 14.",
                        absent: Absence("the kernel doesn't say, as on macOS 13 and for most UDP")),
             enrichment("socket_family", .integer, "The socket's address family: 2 (AF_INET) or 30 (AF_INET6)."),
-            enrichment("socket_family_string", .string, "The name of `socket_family`."),
+            enrichment("socket_family_string", .known(socketDomainNames.named), "The name of `socket_family`."),
             enrichment("socket_type", .integer, "The socket's type: 1 (SOCK_STREAM) for TCP, 2 (SOCK_DGRAM) for UDP "
                         + "and QUIC."),
-            enrichment("socket_type_string", .string, "The name of `socket_type`."),
+            enrichment("socket_type_string", .values(socketTypeNames.all), "The name of `socket_type`."),
             enrichment("socket_protocol", .integer, "The socket's protocol: 6 (IPPROTO_TCP) or 17 (IPPROTO_UDP)."),
-            enrichment("socket_protocol_string", .string, "The name of `socket_protocol`."),
+            enrichment("socket_protocol_string", .known(socketProtocolNames.named), "The name of `socket_protocol`."),
             enrichment("source_app", .ref("flow_process"), "The app a delegated socket acts for, such as the app "
                         + "that asked mDNSResponder for a lookup.", absent: Absence("the socket isn't delegated")),
             enrichment("start_time", .pattern(.timespec), "When the socket was made."),

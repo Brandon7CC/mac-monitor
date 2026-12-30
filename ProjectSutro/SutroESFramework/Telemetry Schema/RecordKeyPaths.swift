@@ -19,7 +19,8 @@ public final class RecordKeyPaths {
         public let type: String
         /// Its keys, by name, sorted.
         public fileprivate(set) var children: [String] = []
-        /// The values it takes, when the schema lists them, such as `es_event_type`'s.
+        /// The values it takes, when the schema lists them, such as `es_event_type`'s: its `enum`, or its `examples`
+        /// when it may hold others too.
         public fileprivate(set) var values: [String] = []
         /// What it is, as the schema describes it, if it does.
         public fileprivate(set) var summary: String?
@@ -82,7 +83,12 @@ public final class RecordKeyPaths {
         let types = alternatives.flatMap { ($0["type"] as? [String]) ?? [($0["type"] as? String) ?? "object"] }
         let type = types.first { $0 != "null" } ?? "null"
         var entry = Node(type: type, isInArray: inArray)
-        entry.values = alternatives.flatMap { ($0["enum"] as? [Any] ?? []).compactMap { $0 as? String } }
+        /// An array of strings, such as `mode_added`, takes its items' values.
+        entry.values = alternatives.flatMap { alternative in
+            [alternative, alternative["items"] as? [String: Any] ?? [:]].flatMap { schema in
+                [schema["enum"], schema["examples"]].flatMap { ($0 as? [Any] ?? []).compactMap { $0 as? String } }
+            }
+        }
         /// The key's own description, else its type's.
         entry.summary = node["description"] as? String
             ?? alternatives.lazy.compactMap { $0["description"] as? String }.first
@@ -150,6 +156,14 @@ public final class RecordKeyPaths {
     }
 
     // MARK: Checking
+    /// - Parameter path: A key path.
+    /// - Returns: Is it an array of objects outside another array, which a `SUBQUERY` goes through, as
+    ///   `event.exec.fds` is?
+    public func isCollection(_ path: String) -> Bool {
+        guard let node = nodes[path] else { return false }
+        return node.type == "array" && !node.isInArray && !node.children.isEmpty
+    }
+
     /// How many of a key path's keys lead somewhere, from the record. An aggregate (`@count`) follows any key.
     ///
     /// - Parameter keys: The key path's keys.

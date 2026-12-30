@@ -12,7 +12,8 @@ import XCTest
 // MARK: - Sequences through the hold
 /// Pins the sequences of the exec lane, whose events advance them as the Launch Services hold sends them: an app's
 /// held exec with the launched-by parent it leaves with, and an event behind it after it, in Endpoint Security's
-/// order. A step can read the launched-by parent, whether it starts the chain or completes it.
+/// order. A step can read the launched-by parent, whether it starts the chain or completes it, and so can a
+/// threshold's predicate.
 final class EventHoldSequenceTests: XCTestCase {
     /// Events the hold sent, in order.
     private let emitted = EmittedEvents()
@@ -79,6 +80,27 @@ final class EventHoldSequenceTests: XCTestCase {
         hold.hold(held, stampedWith: compiled, chains: chains, steps: heldSteps)
         let sent = try sentExecs(2)
         XCTAssertEqual(sent.map { hits(sequence, $0) }, [false, true])
+    }
+
+    /// A threshold on apps the launcher launched counts each held exec once Launch Services names its parent, and the
+    /// exec that reaches the count is the one tagged. Without Launch Services' answer neither counts.
+    func testAThresholdCountsHeldExecsWithTheirSettledParent() throws {
+        let threshold = Indicator(name: "Launched twice", description: "", symbol: "star", color: .blue,
+                                  rule: .threshold(IndicatorThreshold(predicate: launched.predicate, matches: 2,
+                                                                      within: 5)))
+        for (round, answers) in [true, false].enumerated() {
+            let compiled = CompiledIndicators([threshold]), chains = SessionChains(for: compiled)
+            XCTAssertTrue(compiled.problems.isEmpty, "\(compiled.problems.map(\.reason))")
+            let hold = processHold(FakeLaunchServicesReader { pid, _ in answers ? self.launchRecord(of: pid) : nil },
+                                   emitted: emitted)
+            let (first, firstSteps) = appExec(pid: 606, stampedWith: compiled)
+            let (second, secondSteps) = appExec(pid: 607, at: 1, stampedWith: compiled)
+            hold.hold(first, stampedWith: compiled, chains: chains, steps: firstSteps)
+            hold.hold(second, stampedWith: compiled, chains: chains, steps: secondSteps)
+            let sent = try sentExecs(2 * round + 2).suffix(2)
+            XCTAssertEqual(sent.map { hits(threshold, $0) }, [false, answers], "Launch Services answers: \(answers)")
+            XCTAssertEqual(compiled.openChains, 0, "The session's counts, not the set's")
+        }
     }
 }
 

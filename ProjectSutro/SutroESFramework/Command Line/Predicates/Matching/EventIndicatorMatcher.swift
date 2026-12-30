@@ -15,10 +15,10 @@ import Foundation
 /// So the event tables' dots, Correlation, Groups, the Indicators popover, a search that names `indicators`, the
 /// JSON tab and an export agree.
 ///
-/// A verdict's indicator is shown as the list has it now, on or off. One the list no longer has, such as one deleted
-/// since, is shown from the verdict: its name, tactic, technique and severity, with a plain symbol. An indicator the
-/// Security Extension refused is never in its verdicts. Not thread-safe: use one per queue, on the events' context's
-/// queue.
+/// A verdict's indicator is shown as the list has it now, on or off, and one matched now is too, its uses of
+/// collections as they were written. One the list no longer has, such as one deleted since, is shown from the verdict:
+/// its name, tactic, technique and severity, with a plain symbol. An indicator the Security Extension refused is never
+/// in its verdicts. Not thread-safe: use one per queue, on the events' context's queue.
 public final class EventIndicatorMatcher {
     /// Matches events with no verdicts.
     private let matcher: IndicatorMatcher
@@ -28,11 +28,11 @@ public final class EventIndicatorMatcher {
     /// Every indicator in the list, on or off, in its order: the order summaries list what events matched.
     public let order: [Indicator]
 
-    /// - Parameter indicators: The indicators, in the order their cards show.
-    public init(_ indicators: [Indicator]) {
-        order = indicators
-        matcher = IndicatorMatcher(indicators)
-        listed = Dictionary(indicators.enumerated().map { ($1.id, ($0, $1)) }) { first, _ in first }
+    /// - Parameter set: The indicators, in the order their cards show, and the collections they name.
+    public init(_ set: IndicatorSet) {
+        order = set.indicators
+        matcher = IndicatorMatcher(set)
+        listed = Dictionary(set.indicators.enumerated().map { ($1.id, ($0, $1)) }) { first, _ in first }
     }
 
     /// - Parameter message: The event.

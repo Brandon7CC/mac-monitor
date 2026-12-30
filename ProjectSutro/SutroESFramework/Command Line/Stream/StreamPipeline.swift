@@ -106,6 +106,26 @@ public final class StreamPipeline {
         snapshots = StreamSnapshots(pretty: formatter.encoders.first?.pretty ?? false)
     }
     
+    /// What the pipeline has done with the events it received so far.
+    public struct Counts: Equatable, Sendable {
+        /// Events written.
+        public var written = 0
+        /// Events the filter left out.
+        public var filtered = 0
+        /// Events that couldn't be read.
+        public var unreadable = 0
+        /// Events a `--predicate` couldn't be evaluated on.
+        public var unchecked = 0
+        /// Events lost, as gaps in their sequence numbers.
+        public var gaps: UInt64 = 0
+    }
+
+    /// Its counts so far.
+    public var counts: Counts {
+        Counts(written: written, filtered: filtered, unreadable: unreadable, unchecked: unchecked,
+               gaps: meter.dropped)
+    }
+
     /// Has the pipeline written as many events as its limit allows?
     public var isFull: Bool {
         limit.map { written >= $0 } ?? false

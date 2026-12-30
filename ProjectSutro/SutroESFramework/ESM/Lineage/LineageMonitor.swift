@@ -26,6 +26,10 @@ import os
 /// Capture sessions share one (``shared``): it runs while any of them captures (``acquire()``, ``release()``), so
 /// nothing runs while nobody does, and the client counts against Endpoint Security's limit only then.
 ///
+/// It also tells each stream's process tree (``watch(_:)``) of every fork, exec and exit, after the table. While a
+/// watched tree follows Launched by parent, it hears Launch Services' launch notices too, and tells the trees which
+/// process launched each app.
+///
 /// **Threading:** thread-safe. The client's handler runs on the client's own queue.
 public final class LineageMonitor: @unchecked Sendable {
     /// The one the Security Extension's capture sessions share.
@@ -37,13 +41,22 @@ public final class LineageMonitor: @unchecked Sendable {
     private let clock: () -> TimeInterval
     private let running: () -> [ProcessLineage.Running]
     private let arguments: ProcessLineage.ArgumentReader
-    /// Guards ``client`` and ``users``. It's held across Endpoint Security's calls.
+    /// Guards ``client``, ``users`` and ``listening``. It's held across Endpoint Security's calls, and never across
+    /// Launch Services'.
     private let lock = NSLock()
     private var client: (any EndpointSecurityClient)?
     /// Whether it's told of events, apart from ``lock``, so asking never waits on Endpoint Security.
     private let told = OSAllocatedUnfairLock(initialState: false)
     /// How many capture sessions hold it running.
     private var users = 0
+    /// Launch Services' launch notices, or `nil` for none.
+    private let notices: (any LaunchNoticeSource)?
+    /// Whether it hears ``notices``, as last decided.
+    private var listening = false
+    /// Starts and stops ``notices`` outside ``lock``, one call at a time, in the order they were decided.
+    private let noticeCalls = DispatchQueue(label: "com.swiftlydetecting.sutro.lineage-notices", qos: .utility)
+    /// The process trees it tells of each message. A leaf lock: the handler copies the list out before it calls them.
+    private let trees = OSAllocatedUnfairLock<[ProcessTree]>(initialState: [])
     private let seeding = DispatchQueue(label: "com.swiftlydetecting.sutro.lineage-seed", qos: .utility)
     /// Entered at each start, and left once the processes that were running then are added.
     private let seedingDone = DispatchGroup()
@@ -58,7 +71,8 @@ public final class LineageMonitor: @unchecked Sendable {
         let lineage = ProcessLineage { pid in
             RunningProcesses.process(pid, signature: false).map { ($0.program, $0.parent) }
         }
-        self.init(lineage: lineage, factory: LiveEndpointSecurityClientFactory())
+        self.init(lineage: lineage, factory: LiveEndpointSecurityClientFactory(),
+                  notices: LaunchServicesLaunchNotices())
     }
 
     /// - Parameters:
@@ -67,11 +81,15 @@ public final class LineageMonitor: @unchecked Sendable {
     ///   - clock: The time, in seconds on a clock that doesn't go back.
     ///   - running: Reads the processes running now.
     ///   - arguments: Reads an exec's arguments.
+    ///   - notices: Launch Services' launch notices, heard while a watched tree follows Launched by parent. `nil`
+    ///     hears none.
     init(lineage: ProcessLineage, factory: any EndpointSecurityClientFactory,
          clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
          running: @escaping () -> [ProcessLineage.Running] = { RunningProcesses.read() },
-         arguments: @escaping ProcessLineage.ArgumentReader = ProcessHelpers.parseExecArgs(execEvent:)) {
+         arguments: @escaping ProcessLineage.ArgumentReader = ProcessHelpers.parseExecArgs(execEvent:),
+         notices: (any LaunchNoticeSource)? = nil) {
         self.lineage = lineage
+        self.notices = notices
         self.factory = factory
         self.clock = clock
         self.running = running
@@ -121,6 +139,56 @@ public final class LineageMonitor: @unchecked Sendable {
         }
     }
 
+    /// Tell a stream's process tree of each fork, exec and exit from now on. Call before its session's lanes take
+    /// messages.
+    ///
+    /// - Parameter tree: The tree.
+    func watch(_ tree: ProcessTree) {
+        lock.withLock {
+            trees.withLock { $0.append(tree) }
+            listenForLaunches()
+        }
+    }
+
+    /// Stop telling a process tree. A message already being handled may still reach it.
+    ///
+    /// - Parameter tree: The tree.
+    func unwatch(_ tree: ProcessTree) {
+        lock.withLock {
+            trees.withLock { $0.removeAll { $0 === tree } }
+            listenForLaunches()
+        }
+    }
+
+    /// Hear Launch Services' launch notices while a watched tree follows Launched by parent, and only then. Each
+    /// notice tells every watched tree, on the clock the client's messages use. Only the trees' own locks are taken
+    /// there.
+    ///
+    /// Call under the lock. It decides there, and calls Launch Services later on its own queue, so a slow
+    /// `launchservicesd` never holds up a capture session's acquire or release.
+    private func listenForLaunches() {
+        guard let notices else { return }
+        let wanted = trees.withLock { $0.contains(where: \.followsLaunchedByParent) }
+        guard wanted != listening else { return }
+        listening = wanted
+        guard wanted else {
+            noticeCalls.async { notices.stop() }
+            return
+        }
+        let trees = trees, clock = clock
+        noticeCalls.async {
+            _ = notices.start { notice in
+                let now = clock()
+                trees.withLock { $0 }.forEach { $0.note(appLaunch: notice.app, launcher: notice.launcher, at: now) }
+            }
+        }
+    }
+
+    /// Wait until Launch Services' notices are started or stopped as last decided.
+    func waitForLaunchNotices() {
+        noticeCalls.sync {}
+    }
+
     /// Start: make the client, subscribe, then add the processes already running. Does nothing once started. Call
     /// under the lock.
     ///
@@ -129,10 +197,15 @@ public final class LineageMonitor: @unchecked Sendable {
     @discardableResult
     private func start(seeded: (() -> Void)? = nil) -> NewClientResult? {
         guard client == nil else { return nil }
-        let lineage = lineage, clock = clock, arguments = arguments
+        let lineage = lineage, clock = clock, arguments = arguments, trees = trees
         let made: any EndpointSecurityClient
         do {
-            made = try factory.makeClient { message in lineage.note(message, at: clock(), arguments: arguments) }
+            made = try factory.makeClient { message in
+                let now = clock()
+                lineage.note(message, at: now, arguments: arguments)
+                let watched = trees.withLock { $0 }
+                if !watched.isEmpty { ProcessTree.note(message, to: watched, at: now) }
+            }
         } catch let refusal as ClientRefusal {
             Self.logger.error("No lineage client: \(String(describing: refusal.result), privacy: .public)")
             return refusal.result

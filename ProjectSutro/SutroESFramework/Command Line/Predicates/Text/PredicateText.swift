@@ -21,8 +21,9 @@ public enum PredicateText {
     }
 
     /// Each kind of token and the pattern that matches it, tried in this order, so a keyword is read before a key path.
+    /// A backslash in a string escapes any character, a line break included, as `NSPredicate` reads it.
     private static let patterns: [(kind: Token.Kind, pattern: String)] = [
-        (.string, #""(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?"#),
+        (.string, #""(?:[^"\\]|\\[\s\S])*"?|'(?:[^'\\]|\\[\s\S])*'?"#),
         (.keyword, #"\b(?:AND|OR|NOT|ANY|ALL|NONE|IN|CONTAINS|BEGINSWITH|ENDSWITH|MATCHES|LIKE|BETWEEN|TRUEPREDICATE"#
             + #"|FALSEPREDICATE|TRUE|FALSE|NIL|NULL|YES|NO)\b(?:\[[cd]+\])?"#),
         (.comparison, #"(?:==|!=|>=|<=|=|<|>)(?:\[[cd]+\])?"#),
@@ -79,9 +80,11 @@ public enum PredicateText {
     public static func comparingBooleans(_ text: String) -> String {
         let string = text as NSString
         let tokens = tokens(in: text)
+        let bindings = SubqueryBindings(in: text, tokens: tokens)
         var insertions: [Int] = []
         for (index, token) in tokens.enumerated() where [.keyPath, .variable].contains(token.kind) {
-            guard RecordKeyPaths.shared.nodes[keys(of: token).joined(separator: ".")]?.type == "boolean" else {
+            guard RecordKeyPaths.shared.nodes[recordKeys(of: token, bindings: bindings).keys.joined(separator: ".")]?
+                    .type == "boolean" else {
                 continue
             }
             let previous = index > 0 ? tokens[index - 1] : nil
@@ -117,13 +120,31 @@ public enum PredicateText {
         /// One completion: the word that replaces the one typed, what it is, and what the schema says of it.
         public struct Item: Equatable {
             public enum Kind: Equatable {
-                case key, related, keyword, value
+                case key, related, keyword, value, collection
             }
             public let word: String
             public let kind: Kind
             /// Its JSON type for a key, such as "string", or "" for anything else.
             public let type: String
             public let summary: String?
+            /// What taking it writes in place of the word typed: the word, or a shape around it
+            /// (``shaped(_:typed:before:for:)``).
+            public let text: String
+            /// Where the cursor goes in ``text``, in UTF-16 units: its end, or inside a shape.
+            public let caret: Int
+
+            /// - Parameters:
+            ///   - word: The word the list shows.
+            ///   - kind: What it is.
+            ///   - type: Its JSON type for a key, or "".
+            ///   - summary: What the schema says of it.
+            ///   - text: What taking it writes, or `nil` for the word.
+            ///   - caret: Where the cursor goes in the text, or `nil` for its end.
+            init(word: String, kind: Kind, type: String, summary: String?, text: String? = nil, caret: Int? = nil) {
+                (self.word, self.kind, self.type, self.summary) = (word, kind, type, summary)
+                self.text = text ?? word
+                self.caret = caret ?? (self.text as NSString).length
+            }
         }
 
         /// The word, which each completion replaces.
@@ -143,19 +164,24 @@ public enum PredicateText {
     private static let byLastKeyLimit = 40
 
     /// What completes the word before a location: a key path's next key (`event.exec.target` for `event.exec.ta`), a
-    /// keyword or related events, a key path by its last key (`is_adhoc`), or inside quotes a value the schema
-    /// lists, such as an event type's name.
+    /// keyword or related events, a key path by its last key (`is_adhoc`), a `SUBQUERY` variable's key (`$fd.type`
+    /// in `SUBQUERY(event.exec.fds, $fd, ...)`), a collection's name after `IN` (``collectionCompletions(in:at:of:)``),
+    /// or inside quotes a value the schema lists, such as an event type's name. An array of objects and `SUBQUERY`
+    /// write the `SUBQUERY` shape, and a key inside one writes `ANY` before it (``shaped(_:typed:before:for:)``).
     ///
     /// - Parameters:
     ///   - text: A predicate.
     ///   - location: Where the word ends, the cursor.
     ///   - audience: What the predicate is for: an indicator's also completes a process's ancestors
     ///     (``LineageField``), which the window's search and `macmonitor` refuse.
+    ///   - collections: The collections whose names complete after `IN`: the Mac's for an indicator's predicate,
+    ///     and none for a search's, which can't name one.
     /// - Returns: The word and its completions, or `nil` if there's no word or nothing completes it.
-    public static func completions(in text: String, at location: Int,
-                                   for audience: PredicateAudience = .search) -> Completion? {
+    public static func completions(in text: String, at location: Int, for audience: PredicateAudience = .search,
+                                   collections: IndicatorCollections = IndicatorCollections()) -> Completion? {
         let string = text as NSString
         guard location <= string.length else { return nil }
+        if let named = collectionCompletions(in: text, at: location, of: collections) { return named }
         if let quoted = tokens(in: text).first(where: { isInside($0, location) }) {
             let range = NSRange(location: quoted.range.location + 1, length: location - quoted.range.location - 1)
             let fragment = string.substring(with: range).lowercased()
@@ -173,32 +199,36 @@ public enum PredicateText {
         let typed = string.substring(with: range)
         guard !typed.isEmpty else { return nil }
         var words: [String]
-        var variable = ""
+        var variable = "", base = ""
         if typed.hasPrefix("$") {
             guard let dot = typed.firstIndex(of: ".") else { return nil }
             variable = String(typed[...dot])
-            words = pathCompletions(String(typed[typed.index(after: dot)...]), keywords: false, lineage: false)
-                .map { variable + $0 }
+            let before = string.substring(to: start)
+            base = collection(of: String(variable.dropFirst().dropLast()), in: before).map { $0 + "." } ?? ""
+            words = pathCompletions(base + typed[typed.index(after: dot)...], keywords: false, lineage: false)
+                .map { variable + $0.dropFirst(base.count) }
         } else {
             words = pathCompletions(typed, keywords: true, lineage: audience.readsLineage)
         }
         words.removeAll { $0 == typed }
-        let items = words.map { item(for: $0, variable: variable) }
+        var items = words.map { item(for: $0, variable: variable, base: base) }
+        if variable.isEmpty { items = shaped(items, typed: typed, before: string.substring(to: start), for: audience) }
         return items.isEmpty ? nil : Completion(range: range, items: items)
     }
 
     /// - Parameters:
     ///   - word: A completion.
     ///   - variable: `$e.` before a related event's key path, or "".
+    ///   - base: The array of objects, and a dot, whose keys a `SUBQUERY` variable's are, or "".
     /// - Returns: It with its kind, and for a key its type and what the schema says of it.
-    private static func item(for word: String, variable: String) -> Completion.Item {
+    private static func item(for word: String, variable: String, base: String = "") -> Completion.Item {
         if variable.isEmpty, let relation = PredicateRelation(rawValue: word) {
             return Completion.Item(word: word, kind: .related, type: "related", summary: relation.summary)
         }
         if variable.isEmpty, completedKeywords.contains(word) {
             return Completion.Item(word: word, kind: .keyword, type: "", summary: nil)
         }
-        let path = String(word.dropFirst(variable.count))
+        let path = base + word.dropFirst(variable.count)
         if let node = RecordKeyPaths.shared.nodes[path] {
             return Completion.Item(word: word, kind: .key, type: node.type, summary: node.summary)
         }
@@ -284,11 +314,13 @@ public extension PredicateText {
     }
 
     /// Does a predicate end inside a quoted string? `NSPredicate`'s scanner ends the whole process on some such text,
-    /// as `a == "x\` or an unclosed backtick, rather than raise, so it's refused before anything parses it.
+    /// as `a == "x\` or an unclosed backtick, rather than raise, so it's refused before anything parses it. The
+    /// scanner also stops at a NUL, so `a == "x\<NUL>"` ends inside a string there although it looks closed: text
+    /// with a NUL counts as open.
     ///
     /// - Parameter text: A predicate.
-    /// - Returns: Whether a string is still open at its end.
+    /// - Returns: Whether a string is still open at its end, or where the scanner stops reading.
     static func endsInsideQuote(_ text: String) -> Bool {
-        forEachUnquotedByte(in: text) { _ in } != nil
+        text.utf8.contains(0) || forEachUnquotedByte(in: text) { _ in } != nil
     }
 }

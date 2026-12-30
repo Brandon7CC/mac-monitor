@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SutroESFramework
 
 
 // MARK: - Cards
@@ -58,14 +59,19 @@ struct FilterCard: Identifiable {
     var headerSwitch: Binding<Bool>? = nil
     /// Why the card's switch can't be turned on, or `nil` when it can.
     var headerSwitchDisabledReason: String? = nil
+    /// What a card that is one filter lists below its header while its switch is on, or `nil` for nothing.
+    var checklist: IndicatorChecklist? = nil
 
     var id: Kind { kind }
 
     /// - Parameter query: A search, lowercased, or "".
     /// - Returns: The card with only its rows that match, all of them when its name does, or `nil` when none match.
+    ///   A card with a switch is kept when what it says it does matches, or an indicator it lists does.
     func matching(_ query: String) -> FilterCard? {
         guard !query.isEmpty, !title.lowercased().contains(query) else { return self }
-        if headerSwitch != nil { return about.lowercased().contains(query) ? self : nil }
+        if headerSwitch != nil {
+            return about.lowercased().contains(query) || checklist?.matches(query) == true ? self : nil
+        }
         let rows = rows.filter { "\($0.name) \($0.detail ?? "")".lowercased().contains(query) }
         guard !rows.isEmpty else { return nil }
         return FilterCard(kind: kind, title: title, about: about, symbol: symbol, tint: tint, summary: summary,
@@ -75,11 +81,13 @@ struct FilterCard: Identifiable {
 
 
 /// A card: its header, which opens and closes it, then its rows. A card that is one filter has its switch in its
-/// header instead, and nothing to open.
+/// header instead, and nothing to open but its checklist, if it has one.
 struct FilterCardView: View {
     let card: FilterCard
     let isOpen: Bool
     let toggle: () -> Void
+    /// How the card's checklist opens and checks, for a card that has one.
+    var checklist: IndicatorChecklistControls? = nil
 
     var body: some View {
         if let isOn = card.headerSwitch {
@@ -89,26 +97,47 @@ struct FilterCardView: View {
         }
     }
 
-    /// A card that is one filter: its symbol, title and what it does, then its switch.
+    /// A card that is one filter: its symbol, title and what it does, then its summary while it filters, and its
+    /// switch. Below them, its checklist while the switch is on.
     ///
     /// - Parameter isOn: The filter's switch.
     /// - Returns: The card.
     private func switchCard(_ isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 12) {
-            SettingsRowIcon(card.symbol, card.tint)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(card.title).font(.headline)
-                Text(card.about).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                SettingsRowIcon(card.symbol, card.tint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(card.title).font(.headline)
+                    Text(card.about).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if card.isOn {
+                    summaryChip
+                }
+                Toggle(card.title, isOn: isOn)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .disabled(card.headerSwitchDisabledReason != nil && !isOn.wrappedValue)
+                    .help(card.headerSwitchDisabledReason ?? card.about)
             }
-            Spacer(minLength: 8)
-            Toggle(card.title, isOn: isOn)
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .disabled(card.headerSwitchDisabledReason != nil && !isOn.wrappedValue)
-                .help(card.headerSwitchDisabledReason ?? card.about)
+            .padding(12)
+            if let list = card.checklist, let checklist, isOn.wrappedValue {
+                IndicatorChecklistView(checklist: list, controls: checklist)
+                    .padding(.leading, 70)
+                    .padding(.trailing, 12)
+                    .padding(.bottom, 2)
+            }
         }
-        .padding(12)
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// What's on, in a capsule.
+    private var summaryChip: some View {
+        Text(card.summary).font(.caption.weight(.semibold)).lineLimit(1)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .foregroundStyle(card.isOn ? Color.accentColor : .secondary)
+            .background((card.isOn ? Color.accentColor : .secondary).opacity(0.15), in: Capsule())
     }
 
     /// A card with rows: its header opens and closes it.
@@ -124,10 +153,7 @@ struct FilterCardView: View {
                         Text(card.about).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 8)
-                    Text(card.summary).font(.caption.weight(.semibold)).lineLimit(1)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .foregroundStyle(card.isOn ? Color.accentColor : .secondary)
-                        .background((card.isOn ? Color.accentColor : .secondary).opacity(0.15), in: Capsule())
+                    summaryChip
                 }
                 .padding(12)
                 .contentShape(Rectangle())

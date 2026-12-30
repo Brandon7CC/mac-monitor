@@ -36,8 +36,8 @@ struct SequenceChains {
     /// have in time order.
     static let variants = 4
 
-    /// The chains waiting for their next steps.
-    private(set) var waiting = SequenceStore()
+    /// The chains waiting for their next steps, and a threshold's keys (``advanceThreshold(_:at:capacity:_:)``).
+    var waiting = SequenceStore()
     /// The early steps.
     private(set) var early = SequenceStore()
     /// The latest event time it has seen.
@@ -76,8 +76,7 @@ struct SequenceChains {
     ///   - kind: What its life runs from.
     ///   - program: The sequence.
     /// - Returns: The test.
-    private func mortality(_ kind: SequenceStore.Mortality.Kind,
-                           _ program: SequenceProgram) -> SequenceStore.Mortality {
+    func mortality(_ kind: SequenceStore.Mortality.Kind, _ program: SequenceProgram) -> SequenceStore.Mortality {
         SequenceStore.Mortality(horizon: latest - Self.lateness, within: program.within, kind: kind)
     }
 

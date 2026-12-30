@@ -41,13 +41,12 @@ public struct GatekeeperUserOverrideEvent: Codable, IdentityHashable {
 extension GatekeeperUserOverrideEvent: ESEnrichable {
     /// Derive the file type's name.
     public mutating func enrich() {
-        switch es_gatekeeper_user_override_file_type_t(rawValue: UInt32(truncatingIfNeeded: file_type)) {
-        case ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_PATH:
-            file_type_string = "ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_PATH"
-        case ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_FILE:
-            file_type_string = "ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_FILE"
-        default:
-            file_type_string = "Unknown"
-        }
+        file_type_string = Self.fileTypeNames.name(of: Int(file_type))
     }
+
+    /// The names of `es_gatekeeper_user_override_file_type_t`'s values.
+    static let fileTypeNames = ConstantNames([
+        ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_PATH.rawValue: "ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_PATH",
+        ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_FILE.rawValue: "ES_GATEKEEPER_USER_OVERRIDE_FILE_TYPE_FILE",
+    ], unknown: "Unknown")
 }

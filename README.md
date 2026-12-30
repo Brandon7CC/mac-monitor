@@ -66,6 +66,8 @@ sudo macmonitor stream exec --for 30s      # 30 seconds of execs
 sudo macmonitor stream close --every close # every close, not only those of modified files
 sudo macmonitor stream new_flow flow_closed # the connections each process opens and closes
 sudo macmonitor stream close exec --yara-scan # with what XProtect's rules found in written files and scripts
+sudo macmonitor stream --tree $$           # this shell and every process it launches
+sudo macmonitor stream exec --for 1h --summary run.json  # then what was written and lost, as JSON
 
 # an osascript script asking for a password
 sudo macmonitor stream exec --target '/osascript$' --predicate '
@@ -102,14 +104,15 @@ macmonitor status                          # versions, what the Security Extensi
 
 - **Event facts**: double click any event for its metadata, script, correlated events, process group and JSON. Right click for filtering, muting and unsubscribing.
 - **Event correlation**: every event a process caused, linked to it, with a summary and indicator cards.
-- **Process subtree**: Event Facts' sidebar shows the process's lineage. Click any process to open its facts.
+- **Process subtree**: Event Facts' sidebar shows the process's lineage, with each process's PID, user and signer. Click any process to open its facts.
 
-![Event facts overview](./Resources/v3.0.0/event-metadata-overview-v3.0.png)
+![Event facts overview](./Resources/v3.4.0/event-metadata-overview-v3.4.png)
 
 - **Indicators**: predicates that point out events worth a look. Change Mac Monitor's own or write your own in Settings > Indicators.
   - They run in the Security Extension, so every record and every `macmonitor` stream lists what it matched. 48 ship by default, each with a severity and an ATT&CK tactic.
+  - One can match one event, a sequence of events, or a threshold: the same match many times within a window. Write its predicate as text or build it from rows, and name a set of values once as a collection for any predicate to use.
 
-![Custom indicators](./Resources/v3.1.0/indicators-v3.1.png)
+![Custom indicators](./Resources/v3.4.0/indicators-v3.4.png)
 
 - **Filtering**: hide events by type, process or path without losing them, or drop events while recording.
   - Or filter with a predicate in the predicate editor (View > Predicate Editor, ⌥⌘F).

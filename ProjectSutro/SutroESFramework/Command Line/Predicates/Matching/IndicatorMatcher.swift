@@ -9,11 +9,13 @@ import Foundation
 
 
 // MARK: - Matching
-/// The indicators that are on, parsed once, to find which an event is part of. Not thread-safe: use one per queue, on
-/// the events' context's queue.
+/// The indicators that are on, parsed once, to find which an event is part of. Each predicate is read with its uses of
+/// collections expanded (``IndicatorSet``), and what's found is the indicator itself, which says `$name` as it was
+/// written. Not thread-safe: use one per queue, on the events' context's queue.
 public final class IndicatorMatcher {
-    /// An indicator that's on, with its parsed predicate, the store predicate that rules most events out first, and
-    /// whether the predicate compares only values the stored event holds as its record does (``StoredEventValues``).
+    /// An indicator that's on, as the set has it, with its parsed predicate, expanded, the store predicate that rules
+    /// most events out first, and whether the predicate compares only values the stored event holds as its record
+    /// does (``StoredEventValues``).
     private typealias Item = (indicator: Indicator, predicate: StreamFilter.Predicate, narrow: NSPredicate?,
                               exact: Bool)
     /// The indicators that are on, in order.
@@ -29,17 +31,17 @@ public final class IndicatorMatcher {
     /// The indicators it looks for, in their cards' order.
     public var order: [Indicator] { indicators.map(\.indicator) }
 
-    /// - Parameter indicators: The indicators, in the order their cards show. Those off, or whose predicate can't be
-    ///   used, are left out, and so are sequences: only the Security Extension, which sees events in order, matches
-    ///   one, and an event's record lists its verdict.
-    public init(_ indicators: [Indicator]) {
-        self.indicators = indicators.filter(\.isEnabled).compactMap { indicator in
-            guard let source = indicator.eventPredicate,
-                  let predicate = try? StreamFilter.Predicate(source, for: .indicator) else { return nil }
+    /// - Parameter set: The indicators, in the order their cards show, and the collections they name. Those off, or
+    ///   whose predicate can't be used, are left out, one whose uses of collections can't be expanded included, and
+    ///   so are sequences and thresholds: only the Security Extension, which sees events in order, matches one, and
+    ///   an event's record lists its verdict.
+    public init(_ set: IndicatorSet) {
+        indicators = set.enabledEventPredicates.compactMap { indicator, source in
+            guard let predicate = try? StreamFilter.Predicate(source, for: .indicator) else { return nil }
             return (indicator, predicate, predicate.storePredicate, StoredEventValues.canEvaluate(predicate.parsed))
         }
         var byType: [String: [Int]] = [:], anyType: [Int] = []
-        for (index, item) in self.indicators.enumerated() {
+        for (index, item) in indicators.enumerated() {
             guard let types = PredicateEventTypes.eventTypes(of: item.predicate.parsed) else {
                 anyType.append(index)
                 continue
@@ -49,7 +51,7 @@ public final class IndicatorMatcher {
         self.byType = byType
         self.anyType = anyType
         var first: [CompiledIndicators.Source: Int] = [:], sameAs: [Int: Int] = [:]
-        for (index, item) in self.indicators.enumerated() {
+        for (index, item) in indicators.enumerated() {
             let source = CompiledIndicators.Source(item.predicate.source)
             if let earlier = first[source] { sameAs[index] = earlier } else { first[source] = index }
         }
@@ -64,7 +66,7 @@ public final class IndicatorMatcher {
     /// exec row, which Mac Monitor's own indicators and marks never need.
     ///
     /// - Parameter message: The event.
-    /// - Returns: Its indicators, in order.
+    /// - Returns: Its indicators, in order, as the set has them.
     public func matches(_ message: ESMessage) -> [Indicator] {
         let typed = message.es_event_type.flatMap { byType[$0] } ?? []
         let indices = anyType.isEmpty ? typed : typed.isEmpty ? anyType : (typed + anyType).sorted()

@@ -68,6 +68,7 @@ final class TelemetrySchemaDriftTests: XCTestCase {
         assertValid(try indicatedExports(), with: try generatedValidator(), coverage: coverage)
         assertValid(try lineageExports(), with: try generatedValidator(), coverage: coverage)
         assertValid(try snapshotLines(), with: try generatedValidator(), coverage: coverage)
+        assertValid(summaryLines(), with: try generatedValidator(), coverage: coverage)
         let seen = coverage.observations
         let (document, generator) = TelemetrySchemaSource.generate()
         let parts = SchemaParts(document.foundation)
@@ -257,6 +258,32 @@ final class TelemetrySchemaDriftTests: XCTestCase {
             let record = ProcessSnapshotRecord(entry.1, sensorID: index == 0 ? "SENSOR" : nil,
                                                bootSession: index == 0 ? SyntheticValues.uuid.uuidString : nil)
             return (entry.0, String(decoding: try XCTUnwrap(record.line), as: UTF8.self))
+        }
+    }
+
+    /// A stream's summary lines: one with every key, every field filter and flow losses, one from a stream with no
+    /// field filters (`--every all`), and one with only the keys always written, from a stream the Security Extension
+    /// never answered.
+    ///
+    /// - Returns: Each line's label and JSON text.
+    private func summaryLines() -> [(label: String, json: String)] {
+        let filtered = Dictionary(uniqueKeysWithValues: FieldFilter.allCases.map { filter in
+            (eventTypeToString(from: filter.event), 1)
+        })
+        let answer = StreamSummary(captured: 9, delivered: 8, droppedByEndpointSecurity: 1, droppedWhileBehind: 0,
+                                   skippedWhilePaused: 0, pauses: 0, fieldFiltered: filtered, networkSocketsLost: 1,
+                                   networkFlowsOverBudget: 2)
+        let full = StreamEndSummary(ending: .signal, signal: SIGINT, drainCompleted: true, exitStatus: 130,
+                                    failure: "None.", toolVersion: "3.4.0 (1)", sensorVersion: "3.4.0 (1)",
+                                    startedAt: Date(timeIntervalSince1970: 0), endedAt: Date(timeIntervalSince1970: 1),
+                                    counts: StreamPipeline.Counts(written: 8), sensorSummary: answer)
+        var unfiltered = full
+        unfiltered.sensorSummary?.fieldFiltered = [:]
+        var bare = full
+        (bare.signal, bare.failure, bare.sensorVersion, bare.startedAt, bare.sensorSummary) = (nil, nil, nil, nil, nil)
+        return [("a full stream summary", full), ("a stream summary without field filters", unfiltered),
+                ("a stream summary without an answer", bare)].map { label, summary in
+            (label, String(decoding: summary.line, as: UTF8.self))
         }
     }
 

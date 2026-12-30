@@ -68,7 +68,7 @@ public struct LaunchItem: Codable, IdentityHashable {
 // MARK: - Mac Monitor enrichment
 extension LaunchItem: ESEnrichable {
     /// `es_btm_item_type_t`: what kind of launch item it is.
-    private static let itemTypeNames = ConstantNames([
+    static let itemTypeNames = ConstantNames([
         ES_BTM_ITEM_TYPE_USER_ITEM.rawValue: "ES_BTM_ITEM_TYPE_USER_ITEM",
         ES_BTM_ITEM_TYPE_APP.rawValue: "ES_BTM_ITEM_TYPE_APP",
         ES_BTM_ITEM_TYPE_AGENT.rawValue: "ES_BTM_ITEM_TYPE_AGENT",

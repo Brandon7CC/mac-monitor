@@ -175,11 +175,7 @@ extension Message: ESEnrichable {
             es_event_type = eventTypeToString(from: es_event_type_t(rawValue: UInt32(truncatingIfNeeded: event_type)))
         }
         /// `ES_ACTION_TYPE_AUTH` vs. `ES_ACTION_TYPE_NOTIFY`
-        action_type_string = switch es_action_type_t(rawValue: UInt32(truncatingIfNeeded: action_type)) {
-        case ES_ACTION_TYPE_AUTH: "ES_ACTION_TYPE_AUTH"
-        case ES_ACTION_TYPE_NOTIFY: "ES_ACTION_TYPE_NOTIFY"
-        default: "UNKNOWN_ACTION"
-        }
+        action_type_string = Self.actionTypeNames.name(of: action_type)
         (context, target_path) = event.summary(initiatingPath: process.executable?.path ?? "")
     }
     
@@ -297,6 +293,17 @@ struct ConstantNames {
     func rawValue(of name: String) -> Int? {
         names.first { $0.value == name }?.key
     }
+
+    /// Each value's name, in value order, without ``unknown``.
+    var named: [String] {
+        var seen = Set<String>()
+        return names.sorted { $0.key < $1.key }.map(\.value).filter { seen.insert($0).inserted }
+    }
+
+    /// Every name ``name(of:)`` returns: each value's, in value order, then ``unknown``.
+    var all: [String] {
+        named.contains(unknown) ? named : named + [unknown]
+    }
 }
 
 extension ConstantNames {
@@ -309,4 +316,11 @@ extension ConstantNames {
     init<T: BinaryInteger>(_ names: KeyValuePairs<T, String>, unknown: String = "UNKNOWN") {
         self.init(names: Dictionary(names.map { (Int($0.key), $0.value) }) { first, _ in first }, unknown: unknown)
     }
+}
+
+extension Message {
+    /// The names of `es_action_type_t`'s values.
+    static let actionTypeNames = ConstantNames([
+        ES_ACTION_TYPE_AUTH.rawValue: "ES_ACTION_TYPE_AUTH", ES_ACTION_TYPE_NOTIFY.rawValue: "ES_ACTION_TYPE_NOTIFY",
+    ], unknown: "UNKNOWN_ACTION")
 }

@@ -28,7 +28,8 @@ public extension IndicatorSequence {
     }
 
     /// Why it can't be used, or `nil` when it can: its shape, as ``shapeProblem`` checks it, then each step's
-    /// predicate, as a rule on one event's is checked (``Indicator/problem``).
+    /// predicate, as a rule on one event's is checked (``Indicator/problem(with:)``). Its predicates are read as they
+    /// are, so an indicator's uses of collections are expanded before this is asked.
     var problem: String? {
         shapeProblem ?? steps.lazy.compactMap { step in
             Indicator.problem(with: step.predicate).map { "The step \(step.name): \($0)" }
@@ -36,7 +37,8 @@ public extension IndicatorSequence {
     }
 
     /// Why the Security Extension can't run it, or `nil` when it can: its shape, then each step's predicate, as the
-    /// Security Extension compiles a rule on one event's (``IndicatorCompiler``).
+    /// Security Extension compiles a rule on one event's (``IndicatorCompiler``). Its predicates are read as they are,
+    /// as ``problem`` reads them.
     var sensorProblem: String? {
         shapeProblem ?? steps.lazy.compactMap { step in
             IndicatorCompiler.problem(with: step.predicate).map { "The step \(step.name): \($0.description)" }
@@ -63,7 +65,7 @@ public extension IndicatorSequence {
         guard joined.count <= Limits.joinedFields else {
             return "The joins read at most \(Limits.joinedFields) fields of earlier steps, not \(joined.count)."
         }
-        if let problem = stepsProblem ?? by.lazy.compactMap(Self.keyPathProblem).first { return problem }
+        if let problem = stepsProblem ?? by.lazy.compactMap(Indicator.keyPathProblem).first { return problem }
         if order == .unordered, by.isEmpty {
             return "An unordered sequence needs by: the key paths every step's event shares."
         }
@@ -96,7 +98,7 @@ public extension IndicatorSequence {
                 guard earlier.contains(join.step) else {
                     return "The step \(step.name) joins \(join.step), which isn't a step before it."
                 }
-                if let problem = Self.keyPathProblem(join.field) ?? Self.keyPathProblem(join.stepField) {
+                if let problem = Indicator.keyPathProblem(join.field) ?? Indicator.keyPathProblem(join.stepField) {
                     return "The step \(step.name)'s join: \(problem)"
                 }
             }
@@ -106,18 +108,5 @@ public extension IndicatorSequence {
             earlier.insert(step.name)
         }
         return nil
-    }
-
-    /// Why a key path can't be compared, or `nil` when it can.
-    ///
-    /// - Parameter path: A record's key path, as `by` or a join names one.
-    /// - Returns: The reason, such as a key the telemetry schema doesn't have.
-    private static func keyPathProblem(_ path: String) -> String? {
-        do {
-            _ = try IndicatorField.record(path)
-            return nil
-        } catch {
-            return error.description
-        }
     }
 }
