@@ -296,7 +296,7 @@ public enum CommandLineCommand: String, CaseIterable, Sendable {
                 """)
         case .schema:
             return ("Print Mac Monitor's telemetry schema.", "macmonitor schema", """
-                Writes the JSON Schema (draft 2020-12) of every record Mac Monitor and macmonitor write, telemetry \
+                Writes the JSON Schema (2020-12) of every record Mac Monitor and macmonitor write, telemetry \
                 \(TelemetrySchema.version), byte for byte as Mac Monitor ships it. Save it with 'macmonitor schema > \
                 \(TelemetrySchema.fileName)'.
                 """)
