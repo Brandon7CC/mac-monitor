@@ -25,3 +25,62 @@ extension ProcessLineage {
         }
     }
 }
+
+
+// MARK: - Launchers
+extension ProcessLineage {
+    /// Say who really caused a program to run, once it's known: Launch Services answers after an app's exec.
+    ///
+    /// - Parameters:
+    ///   - launcher: The process that caused it to run, or `nil` for the one that forked it.
+    ///   - key: The program.
+    public func setLauncher(_ launcher: ProcessKey?, of key: ProcessKey) {
+        lock.withLock {
+            guard let node = nodes[key] else { return }
+            setLauncher(launcher, on: node, replacing: node)
+        }
+    }
+
+    /// Set a program's launcher, and keep the launcher's program with it. Call under the lock.
+    ///
+    /// - Parameters:
+    ///   - launcher: The process that caused it to run, which is kept only when it isn't the one that forked it.
+    ///   - node: The program.
+    ///   - old: The program held under the same key until now, whose launcher's program is carried over when the
+    ///     launcher is the same and has been forgotten since.
+    func setLauncher(_ launcher: ProcessKey?, on node: Node, replacing old: Node?) {
+        let launcher = launcher == node.parent?.program.key ? nil : launcher
+        let program = launcher.flatMap { nodes[$0] ?? (old?.launcher == $0 ? old?.launcherNode : nil) }
+        node.launcher = launcher
+        node.launcherNode = program.flatMap { canKeep($0, with: node) ? $0 : nil }
+    }
+
+    /// Can a program keep its launcher's program? Not when that one leads back to it, which would keep both for
+    /// good, nor when it leads to ``walkLimit`` programs, as an app that relaunches itself does in time.
+    ///
+    /// - Parameters:
+    ///   - launcher: The launcher's program.
+    ///   - node: The program that would keep it.
+    /// - Returns: Whether it can.
+    private func canKeep(_ launcher: Node, with node: Node) -> Bool {
+        var pending = [launcher], walked = Set<ObjectIdentifier>()
+        while let next = pending.popLast() {
+            guard next !== node, walked.count < Self.walkLimit else { return false }
+            guard walked.insert(ObjectIdentifier(next)).inserted else { continue }
+            pending += [next.launcherNode, next.parent].compactMap { $0 }
+        }
+        return true
+    }
+
+    /// The next program up a chain. Call under the lock.
+    ///
+    /// - Parameters:
+    ///   - node: A program.
+    ///   - chain: The chain.
+    /// - Returns: The program that forked it, or along the launched-by chain the one that caused it to run when
+    ///   that's another the table knows. `nil` at launchd.
+    func step(from node: Node, along chain: Chain) -> Node? {
+        guard chain == .launchedBy, let launcher = node.launcher else { return node.parent }
+        return node.launcherNode ?? (launcher.isRoot ? nil : find(launcher) ?? node.parent)
+    }
+}
